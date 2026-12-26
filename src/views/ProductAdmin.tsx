@@ -1,0 +1,853 @@
+import { useMemo, useRef, useState } from "react";
+import { fieldLabel, kindFor, type PriceUnit, useKinds } from "../lib/kinds";
+import type { Nav } from "../App";
+import { Icon, ProductArt } from "../components/Icon";
+import {
+  api,
+  ApiError,
+  type CatalogueSetup,
+  type ManageProduct,
+  type ManageProductRow,
+  type Me,
+  type ProductStatus,
+} from "../lib/api";
+import { t } from "../lib/i18n";
+import { useLoad, useOffFeatures } from "../lib/load";
+import { etb } from "../lib/money";
+import { uploadPhoto } from "../lib/photo";
+import { haptic, hapticNotify } from "../lib/telegram";
+import { Chev, Failed, Fab, Loading, Notice, PageTitle } from "./common";
+import { combos, fromSantim, keyOf, remapRows, toSantim, type Row } from "../lib/variants";
+import { SaleTag } from "../components/Price";
+import { allowLeave, useLeaveGuard } from "../lib/leave-guard";
+
+// ── Product list ─────────────────────────────────────────────
+
+/** The owner's products: newest changes first, with stock warnings. */
+export function ProductsView({ code, me, nav }: { code: string; me: Me; nav: Nav }) {
+  const w = t();
+  const addingOff = useOffFeatures().has("products");
+  const [status, setStatus] = useState<"" | "active" | "hidden">("");
+  const role = me.shops.find((s) => s.code === code)?.role;
+  const canEdit = role === "owner" || role === "manager";
+  const list = useLoad(() => {
+    const params = new URLSearchParams();
+    if (status) params.set("status", status);
+    return api<{ products: ManageProductRow[] }>(`/manage/${code}/products?${params}`);
+  }, [code, status]);
+  const setup = useLoad(() => api<CatalogueSetup>(`/manage/${code}/catalogue`), [code]);
+
+  if (list.error && !list.data) return <Failed text={list.error} retry={list.reload} />;
+
+  return (
+    <div className="app">
+      <PageTitle text={w.products} />
+      {canEdit && addingOff && <Notice text={w.addingProductsPaused} />}
+      <div className="seg">
+        {(["", "active", "hidden"] as const).map((s) => (
+          <button key={s || "all"} className={status === s ? "s" : ""} onClick={() => setStatus(s)}>
+            {s === "" ? w.all : s === "active" ? w.inShopFilter : w.hiddenFilter}
+          </button>
+        ))}
+      </div>
+
+      {!list.data ? (
+        <Loading />
+      ) : list.data.products.length === 0 ? (
+        <p className="empty">{status ? w.noResults : w.noProductsYet}</p>
+      ) : (
+        <div className="g">
+          {list.data.products.map((p) => (
+            <OwnerProductRow
+              key={p.publicId}
+              p={p}
+              type={setup.data?.type ?? "general"}
+              code={code}
+              nav={nav}
+            />
+          ))}
+        </div>
+      )}
+      {canEdit && (
+        <Fab
+          label={w.addProduct}
+          aboveTabs
+          disabled={addingOff}
+          onClick={() => nav.go({ name: "manageProduct", code })}
+        />
+      )}
+    </div>
+  );
+}
+
+/** One product in the owner's lists: photo, name, price, stock, and any label. */
+export function OwnerProductRow({
+  p,
+  type,
+  code,
+  nav,
+}: {
+  p: ManageProductRow;
+  type: CatalogueSetup["type"];
+  code: string;
+  nav: Nav;
+}) {
+  const w = t();
+  const kinds = useKinds();
+  // "Ask the seller" items (cars, houses) have no stock to show.
+  const stocked = kindFor(type, kinds)?.mode !== "ask";
+  return (
+    <button
+      className="ci"
+      style={{ width: "100%", textAlign: "left" }}
+      onClick={() => nav.go({ name: "manageProduct", code, id: p.publicId })}
+    >
+      <div className="ph" style={{ display: "grid", placeItems: "center" }}>
+        <ProductArt src={p.photo} type={type} size={26} />
+      </div>
+      <div className="m">
+        <div className="n">
+          {p.name}
+          <SaleTag inline pct={p.salePct} />
+        </div>
+        <div className="v">
+          {p.priceFrom === null
+            ? "—"
+            : p.priceFrom === p.priceTo
+              ? etb(p.priceFrom)
+              : `${w.from} ${etb(p.priceFrom)}`}
+          {stocked && p.status === "active" && p.available > 0 ? ` · ${w.nInStock(p.available)}` : ""}
+          {/* Which versions need stock, in orange in the grey line: the total above stays true. */}
+          {p.status === "active" && p.available > 0 && p.soldOutCount > 0 ? (
+            <span className="low"> · {w.nSoldOut(p.soldOutCount)}</span>
+          ) : p.status === "active" && p.available > 0 && p.lowCount > 0 ? (
+            <span className="low"> · {w.nRunningLow(p.lowCount)}</span>
+          ) : null}
+        </div>
+      </div>
+      <div style={{ display: "grid", gap: 4, justifyItems: "end", flex: "none" }}>
+        {p.hiddenByYeneStore ? (
+          <span className="cp no">{w.hiddenByYeneStore}</span>
+        ) : p.status !== "active" ? (
+          <span className="cp">{w.productStatus[p.status]}</span>
+        ) : p.available <= 0 ? (
+          <span className="cp no">{w.soldOut}</span>
+        ) : null}
+      </div>
+      <Chev />
+    </button>
+  );
+}
+
+// ── Add and edit ─────────────────────────────────────────────
+
+/** Product editor (picture 3, screen 4). Without an id it adds a new product. */
+export function ProductEditView({ code, id, me, nav }: { code: string; id?: string; me: Me; nav: Nav }) {
+  const setup = useLoad(() => api<CatalogueSetup>(`/manage/${code}/catalogue`), [code]);
+  const product = useLoad(
+    () => (id ? api<ManageProduct>(`/manage/${code}/products/${id}`) : Promise.resolve(null)),
+    [code, id],
+  );
+  if (setup.error && !setup.data) return <Failed text={setup.error} retry={setup.reload} />;
+  if (product.error && !product.data) return <Failed text={product.error} retry={product.reload} />;
+  if (!setup.data || (id && !product.data)) return <Loading />;
+  const role = me.shops.find((s) => s.code === code)?.role;
+  return (
+    <Editor
+      // A reload (after "stock changed" or another editor's save) starts the form again.
+      key={product.data ? `${product.data.version}|${JSON.stringify(product.data.variants)}` : "new"}
+      code={code}
+      setup={setup.data}
+      product={product.data}
+      canEdit={role === "owner" || role === "manager"}
+      nav={nav}
+      reload={product.reload}
+    />
+  );
+}
+
+function initialState(setup: CatalogueSetup, p: ManageProduct | null) {
+  const names = setup.options.length ? setup.options : (p?.optionNames ?? []);
+  const values: Record<string, string[]> = Object.fromEntries(names.map((n) => [n, [] as string[]]));
+  const rows: Record<string, Row> = {};
+  for (const v of p?.variants ?? []) {
+    const byName = Object.fromEntries((p?.optionNames ?? []).map((n, i) => [n, v.options[i]!]));
+    for (const n of p?.optionNames ?? []) {
+      const list = (values[n] ??= []);
+      if (!list.some((x) => x.toLowerCase() === byName[n]!.toLowerCase())) list.push(byName[n]!);
+    }
+    const used = names.filter((n) => byName[n] !== undefined);
+    rows[keyOf(used.map((n) => byName[n]!))] = {
+      id: v.id,
+      price: fromSantim(v.priceSantim),
+      was: v.wasPriceSantim ? fromSantim(v.wasPriceSantim) : "",
+      stock: String(v.onHand),
+      seen: v.onHand,
+      held: v.held,
+    };
+  }
+  // Combinations the product never had stay hidden until the owner shows them.
+  const used = names.filter((n) => values[n]!.length > 0);
+  const hidden = new Set(
+    p
+      ? combos(used.map((n) => values[n]!))
+          .map(keyOf)
+          .filter((k) => !(k in rows))
+      : [],
+  );
+  return { names, values, rows, hidden };
+}
+
+function Editor({
+  code,
+  setup,
+  product,
+  canEdit,
+  nav,
+  reload,
+}: {
+  code: string;
+  setup: CatalogueSetup;
+  product: ManageProduct | null;
+  canEdit: boolean;
+  nav: Nav;
+  reload: () => void;
+}) {
+  const w = t();
+  const start = useMemo(() => initialState(setup, product), [setup, product]);
+  const [name, setName] = useState(product?.name ?? "");
+  const [categoryId, setCategoryId] = useState<number | null>(product?.categoryId ?? null);
+  const [categories, setCategories] = useState(setup.categories);
+  const [newCategory, setNewCategory] = useState<string | null>(null);
+  const [description, setDescription] = useState(product?.description ?? "");
+  const [facts, setFacts] = useState<Record<string, string>>(product?.facts ?? {});
+  const [shown, setShown] = useState<boolean>(product ? product.status === "active" : true);
+  const [photos, setPhotos] = useState(product?.photos ?? []);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(0);
+  const [names, setNames] = useState<string[]>(start.names);
+  const [values, setValues] = useState(start.values);
+  const [rows, setRows] = useState<Record<string, Row>>(start.rows);
+  const [hidden, setHidden] = useState<Set<string>>(start.hidden);
+  const [typing, setTyping] = useState<Record<string, string>>({});
+  const [newOption, setNewOption] = useState("");
+  const [notice, setNotice] = useState<{ text: string; error?: boolean; reload?: boolean } | null>(null);
+  const [busy, setBusy] = useState(false);
+  /** The "before discount" inputs show once the owner asks, or when a version already has one. */
+  const [sale, setSale] = useState(() => Object.values(start.rows).some((r) => r.was));
+  const fileInput = useRef<HTMLInputElement>(null);
+
+  // Cars, rentals and houses (kinds.png): one listing is one thing, so no versions and no stock.
+  const ask = setup.kind?.mode === "ask";
+  const units = setup.kind?.units ?? ["item"];
+  // A product whose unit the kind no longer offers starts on the kind's first unit, so it can
+  // still be saved (the picker is hidden when only one unit is left).
+  const [priceUnit, setPriceUnit] = useState<PriceUnit>(
+    product?.priceUnit && units.includes(product.priceUnit) ? product.priceUnit : (units[0] ?? "item"),
+  );
+  const ownOptions = setup.options.length === 0 && !ask;
+  const used = names.filter((n) => (values[n]?.length ?? 0) > 0);
+  const all = combos(used.map((n) => values[n]!));
+  const visible = all.filter((c) => !hidden.has(keyOf(c)));
+  // What is on the page now, against what it opened with: Back asks first when they differ.
+  const snapshot = JSON.stringify([
+    name,
+    categoryId,
+    description,
+    facts,
+    shown,
+    photos.map((x) => x.key),
+    names,
+    values,
+    rows,
+    [...hidden],
+    sale,
+    priceUnit,
+  ]);
+  const [opened] = useState(snapshot);
+  useLeaveGuard(canEdit && !busy && snapshot !== opened);
+  const first = visible.map((c) => rows[keyOf(c)]).find(Boolean);
+  const rowFor = (c: string[]): Row => rows[keyOf(c)] ?? { price: first?.price ?? "", stock: "0", held: 0 };
+  const setRow = (c: string[], patch: Partial<Row>) =>
+    setRows((r) => ({ ...r, [keyOf(c)]: { ...rowFor(c), ...patch } }));
+
+  /**
+   * When an option starts or stops being used, every row's key changes. Carry the rows over, so
+   * existing versions keep their id, price and stock (giving a phone sold by storage its first
+   * colour must not switch off every version it already has).
+   */
+  const remap = (toUsed: string[], fill: Record<string, string>) => {
+    const next = remapRows(rows, hidden, new Set(visible.map(keyOf)), used, toUsed, fill);
+    setRows(next.rows);
+    setHidden(next.hidden);
+  };
+
+  const addValue = (option: string, raw: string) => {
+    const v = raw.trim().replace(/\s+/g, " ").slice(0, 40);
+    const list = values[option] ?? [];
+    if (!v || list.length >= 12 || list.some((x) => x.toLowerCase() === v.toLowerCase())) return;
+    haptic();
+    if (list.length === 0)
+      remap(
+        names.filter((n) => n === option || used.includes(n)),
+        { [option]: v },
+      );
+    setValues({ ...values, [option]: [...list, v] });
+    setTyping((s) => ({ ...s, [option]: "" }));
+  };
+  const removeValue = (option: string, v: string) => {
+    const list = (values[option] ?? []).filter((x) => x !== v);
+    if (list.length === 0)
+      remap(
+        used.filter((n) => n !== option),
+        {},
+      );
+    setValues({ ...values, [option]: list });
+  };
+
+  const pickPhotos = async (files: FileList | null) => {
+    if (!files) return;
+    const room = setup.maxPhotos - photos.length - uploading;
+    const list = Array.from(files).slice(0, Math.max(0, room));
+    setNotice(null);
+    setUploading((n) => n + list.length);
+    // A few at a time, so a slow connection isn't flooded.
+    const queue = [...list];
+    const worker = async () => {
+      for (let file = queue.shift(); file; file = queue.shift()) {
+        try {
+          const up = await uploadPhoto(code, file);
+          setPhotos((p) => [...p, { key: up.key, url: up.preview }]);
+        } catch (err) {
+          setNotice({ text: err instanceof Error ? err.message : String(err), error: true });
+        } finally {
+          setUploading((n) => n - 1);
+        }
+      }
+    };
+    await Promise.all([worker(), worker(), worker()]);
+  };
+
+  const addCategory = async () => {
+    const n = newCategory?.trim();
+    if (!n) return;
+    try {
+      const cat = await api<{ id: number; name: string }>(`/manage/${code}/categories`, {
+        body: { name: n },
+      });
+      setCategories((c) => [...c, cat]);
+      setCategoryId(cat.id);
+      setNewCategory(null);
+    } catch (err) {
+      setNotice({ text: err instanceof Error ? err.message : String(err), error: true });
+    }
+  };
+
+  const save = async () => {
+    setNotice(null);
+    let wasWrong = false;
+    const variants = visible.map((c) => {
+      const r = rowFor(c);
+      const priceSantim = toSantim(r.price);
+      const typed = sale ? (r.was ?? "").trim() : "";
+      const wasPriceSantim = typed ? toSantim(typed) : null;
+      if (typed && (wasPriceSantim === null || priceSantim === null || wasPriceSantim <= priceSantim))
+        wasWrong = true;
+      return {
+        ...(r.id !== undefined ? { id: r.id, onHandSeen: r.seen } : {}),
+        options: c,
+        priceSantim,
+        wasPriceSantim,
+        onHand: Math.max(0, Math.floor(Number(r.stock) || 0)),
+      };
+    });
+    if (variants.length === 0 || variants.some((v) => v.priceSantim === null)) {
+      window.scrollTo(0, 0);
+      return setNotice({ text: w.priceMissing, error: true });
+    }
+    if (wasWrong) {
+      window.scrollTo(0, 0);
+      return setNotice({ text: w.wasTooLow, error: true });
+    }
+    const status: ProductStatus = shown ? "active" : product?.status === "draft" ? "draft" : "hidden";
+    const body = {
+      name,
+      categoryId,
+      description: description.trim() || null,
+      facts,
+      optionNames: used,
+      variants,
+      photos: photos.map((p) => p.key),
+      status,
+      priceUnit,
+      ...(product ? { version: product.version } : {}),
+    };
+    setBusy(true);
+    haptic("medium");
+    try {
+      if (product) {
+        await api(`/manage/${code}/products/${product.publicId}`, { method: "PUT", body });
+      } else {
+        await api(`/manage/${code}/products`, { body });
+      }
+      hapticNotify("success");
+      allowLeave();
+      nav.back();
+    } catch (err) {
+      hapticNotify("error");
+      // The message is shown at the top of the page.
+      window.scrollTo(0, 0);
+      setNotice({
+        text: err instanceof Error ? err.message : String(err),
+        error: true,
+        // Stock moved while editing: offer to load the current numbers.
+        reload:
+          Boolean(product) &&
+          err instanceof ApiError &&
+          (err.code === "stock_changed" || err.code === "conflict"),
+      });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const sel = photos.findIndex((p) => p.key === selected);
+
+  return (
+    <div className="app" style={{ paddingBottom: canEdit ? 120 : 40 }}>
+      <PageTitle text={product ? w.editProduct : w.newProduct} />
+      {product?.hiddenByYeneStore && <Notice text={w.hiddenByYeneStoreNote(product.hiddenReason)} error />}
+      {notice && (
+        <>
+          <Notice text={notice.text} error={notice.error} />
+          {notice.reload && (
+            <div style={{ padding: "0 20px 12px" }}>
+              <button className="linkb" onClick={reload}>
+                {t().tryAgain}
+              </button>
+            </div>
+          )}
+        </>
+      )}
+
+      <div className="pstrip">
+        {photos.map((p, i) => (
+          <button
+            key={p.key}
+            className={`pthumb${selected === p.key ? " sel" : ""}`}
+            onClick={() => setSelected(selected === p.key ? null : p.key)}
+            disabled={!canEdit}
+          >
+            {p.url ? <img src={p.url} alt="" /> : <ProductArt type={setup.type} size={30} />}
+            {i === 0 && <span className="main">{w.mainPhoto}</span>}
+          </button>
+        ))}
+        {Array.from({ length: uploading }, (_, i) => (
+          <div key={`u${i}`} className="pthumb skel">
+            {w.uploading}
+          </div>
+        ))}
+        {canEdit && photos.length + uploading < setup.maxPhotos && (
+          <button className="pthumb add" onClick={() => fileInput.current?.click()}>
+            <Icon name="camera" size={22} />
+            {w.photo}
+          </button>
+        )}
+        <input
+          ref={fileInput}
+          type="file"
+          accept="image/*"
+          multiple
+          hidden
+          onChange={(e) => {
+            void pickPhotos(e.target.files);
+            e.target.value = "";
+          }}
+        />
+      </div>
+      {sel >= 0 && (
+        <div className="pactions">
+          {sel > 0 && (
+            <button
+              onClick={() => {
+                setPhotos((p) => [p[sel]!, ...p.filter((_, i) => i !== sel)]);
+                setSelected(null);
+              }}
+            >
+              {w.makeMain}
+            </button>
+          )}
+          <button
+            style={{ color: "var(--red)" }}
+            onClick={() => {
+              setPhotos((p) => p.filter((_, i) => i !== sel));
+              setSelected(null);
+            }}
+          >
+            {w.remove}
+          </button>
+        </div>
+      )}
+
+      <div className="g nt">
+        <label className="it">
+          <label>{w.name}</label>
+          <input value={name} onChange={(e) => setName(e.target.value)} maxLength={120} disabled={!canEdit} />
+        </label>
+        <label className="it">
+          <label>{w.category}</label>
+          <select
+            className={categoryId ? "set" : ""}
+            value={newCategory !== null ? "new" : (categoryId ?? "")}
+            disabled={!canEdit}
+            onChange={(e) => {
+              if (e.target.value === "new") return setNewCategory("");
+              setNewCategory(null);
+              setCategoryId(e.target.value ? Number(e.target.value) : null);
+            }}
+          >
+            <option value="">{w.noCategory}</option>
+            {categories.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+            <option value="new">{w.newCategory}</option>
+          </select>
+        </label>
+        {newCategory !== null && (
+          <div className="it">
+            <input
+              autoFocus
+              style={{ textAlign: "left" }}
+              value={newCategory}
+              onChange={(e) => setNewCategory(e.target.value)}
+              placeholder={w.categoryPrompt}
+              maxLength={60}
+              onKeyDown={(e) => e.key === "Enter" && void addCategory()}
+            />
+            <button className="linkb" onClick={() => void addCategory()}>
+              {w.addValue}
+            </button>
+          </div>
+        )}
+        {setup.fields.map((f) => (
+          <label className="it" key={f.key}>
+            <label>{fieldLabel(f)}</label>
+            {f.choices ? (
+              <select
+                className={facts[f.key] ? "set" : ""}
+                value={facts[f.key] ?? ""}
+                disabled={!canEdit}
+                onChange={(e) => setFacts((x) => ({ ...x, [f.key]: e.target.value }))}
+              >
+                <option value="">{w.choose}</option>
+                {[...new Set([...(facts[f.key] ? [facts[f.key]!] : []), ...f.choices])].map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <input
+                value={facts[f.key] ?? ""}
+                onChange={(e) => setFacts((x) => ({ ...x, [f.key]: e.target.value }))}
+                maxLength={120}
+                placeholder={w.optional}
+                disabled={!canEdit}
+              />
+            )}
+          </label>
+        ))}
+      </div>
+
+      {names.map((option) => (
+        <div key={option}>
+          <div className="gl">{option}</div>
+          <div className="g nt">
+            <div className="vals">
+              {(values[option] ?? []).map((v) => (
+                <span className="val" key={v}>
+                  {v}
+                  {canEdit && (
+                    <button aria-label={`${w.remove} ${v}`} onClick={() => removeValue(option, v)}>
+                      <b>×</b>
+                    </button>
+                  )}
+                </span>
+              ))}
+              {canEdit &&
+                (setup.suggestions[option] ?? [])
+                  .filter((s) => !(values[option] ?? []).some((v) => v.toLowerCase() === s.toLowerCase()))
+                  .slice(0, 6)
+                  .map((s) => (
+                    <button className="val sug" key={s} onClick={() => addValue(option, s)}>
+                      + {s}
+                    </button>
+                  ))}
+            </div>
+            {canEdit && (
+              <div className="addv">
+                <input
+                  value={typing[option] ?? ""}
+                  onChange={(e) => setTyping((s) => ({ ...s, [option]: e.target.value }))}
+                  placeholder={w.valueHint}
+                  maxLength={40}
+                  onKeyDown={(e) => e.key === "Enter" && addValue(option, typing[option] ?? "")}
+                />
+                <button onClick={() => addValue(option, typing[option] ?? "")}>{w.addValue}</button>
+              </div>
+            )}
+          </div>
+        </div>
+      ))}
+      {ownOptions && canEdit && names.length < 2 && (
+        <div className="g nt">
+          <div className="addv" style={{ paddingTop: 12 }}>
+            <input
+              value={newOption}
+              onChange={(e) => setNewOption(e.target.value)}
+              placeholder={w.addOption}
+              maxLength={30}
+            />
+            <button
+              onClick={() => {
+                const n = newOption.trim();
+                if (!n || names.some((x) => x.toLowerCase() === n.toLowerCase())) return;
+                setNames((x) => [...x, n]);
+                setValues((v) => ({ ...v, [n]: [] }));
+                setNewOption("");
+              }}
+            >
+              {w.addValue}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {used.length === 0 ? (
+        <>
+          <div className="g nt">
+            <label className="it">
+              <label>{w.price}</label>
+              <input
+                inputMode="decimal"
+                value={rowFor([]).price}
+                onChange={(e) => setRow([], { price: e.target.value })}
+                placeholder="ETB"
+                disabled={!canEdit}
+              />
+            </label>
+            <label className="it">
+              <label>{w.wasLabel}</label>
+              <input
+                inputMode="decimal"
+                value={rowFor([]).was ?? ""}
+                onChange={(e) => {
+                  setSale(true);
+                  setRow([], { was: e.target.value });
+                }}
+                placeholder={w.wasPlaceholder}
+                disabled={!canEdit}
+              />
+            </label>
+            {units.length > 1 ? (
+              <div className="it kv">
+                <span>{w.priceUnitLabel}</span>
+                <div className="seg" style={{ margin: 0, flex: "0 0 auto" }}>
+                  {units.map((u) => (
+                    <button
+                      key={u}
+                      className={priceUnit === u ? "s" : ""}
+                      disabled={!canEdit}
+                      onClick={() => setPriceUnit(u)}
+                    >
+                      {u === "day" ? w.unitDayOpt : u === "month" ? w.unitMonthOpt : w.unitItemOpt}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : units[0] !== "item" ? (
+              <div className="it kv">
+                <span>{w.priceUnitLabel}</span>
+                <em>{units[0] === "day" ? w.unitDayOpt : w.unitMonthOpt}</em>
+              </div>
+            ) : null}
+            {!ask && (
+              <label className="it">
+                <label>{w.stockLabel}</label>
+                <input
+                  inputMode="numeric"
+                  value={rowFor([]).stock}
+                  onChange={(e) => setRow([], { stock: e.target.value.replace(/\D/g, "") })}
+                  disabled={!canEdit}
+                />
+              </label>
+            )}
+            {rowFor([]).held > 0 && (
+              <div className="it">
+                <em style={{ textAlign: "left" }}>{w.heldNote(rowFor([]).held)}</em>
+              </div>
+            )}
+          </div>
+          <p className="gl" style={{ marginTop: -10, marginBottom: 14 }}>
+            {w.wasHint}
+          </p>
+        </>
+      ) : (
+        <>
+          <div className="gl" style={{ display: "flex", justifyContent: "space-between" }}>
+            <span>{w.priceAndStock}</span>
+            {canEdit && visible.length > 1 && first && (
+              <button
+                className="linkb"
+                style={{ fontSize: 13 }}
+                onClick={() =>
+                  setRows((r) => {
+                    const next = { ...r };
+                    for (const c of visible) next[keyOf(c)] = { ...rowFor(c), price: first.price };
+                    return next;
+                  })
+                }
+              >
+                {w.samePrice}
+              </button>
+            )}
+          </div>
+          <div className="vhead">
+            <span />
+            <span>{w.price}</span>
+            <span>{w.stockLabel}</span>
+          </div>
+          <div className="g nt">
+            {visible.map((c) => {
+              const r = rowFor(c);
+              return (
+                <div className="vrow" key={keyOf(c)}>
+                  <div className="vn">
+                    {c.join(" · ")}
+                    {r.held > 0 && <small>{w.heldNote(r.held)}</small>}
+                    {sale && (
+                      <input
+                        className="wasin"
+                        inputMode="decimal"
+                        value={r.was ?? ""}
+                        placeholder={w.wasLabel}
+                        aria-label={`${w.wasLabel}: ${c.join(" · ")}`}
+                        onChange={(e) => setRow(c, { was: e.target.value })}
+                        disabled={!canEdit}
+                      />
+                    )}
+                  </div>
+                  <input
+                    inputMode="decimal"
+                    value={r.price}
+                    placeholder="ETB"
+                    onChange={(e) => setRow(c, { price: e.target.value })}
+                    disabled={!canEdit}
+                  />
+                  <input
+                    className="qty"
+                    inputMode="numeric"
+                    value={r.stock}
+                    onChange={(e) => setRow(c, { stock: e.target.value.replace(/\D/g, "") })}
+                    disabled={!canEdit}
+                  />
+                  {canEdit && visible.length > 1 && (
+                    <button
+                      className="x"
+                      aria-label={w.remove}
+                      onClick={() => setHidden((h) => new Set(h).add(keyOf(c)))}
+                    >
+                      ×
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+          {canEdit && (
+            <div style={{ padding: "0 24px 12px" }}>
+              <button className="linkb" style={{ fontSize: 15 }} onClick={() => setSale((s) => !s)}>
+                {sale ? w.removeDiscount : w.addDiscount}
+              </button>
+              {sale && (
+                <p className="gl" style={{ padding: "6px 0 0", margin: 0 }}>
+                  {w.wasHint}
+                </p>
+              )}
+            </div>
+          )}
+          {all.length > visible.length && canEdit && (
+            // Combinations not sold yet, added back one at a time.
+            <div className="vals" style={{ padding: "0 24px 16px" }}>
+              {all
+                .filter((c) => hidden.has(keyOf(c)))
+                .map((c) => (
+                  <button
+                    key={keyOf(c)}
+                    className="val sug"
+                    onClick={() =>
+                      setHidden((h) => {
+                        const next = new Set(h);
+                        next.delete(keyOf(c));
+                        return next;
+                      })
+                    }
+                  >
+                    + {c.join(" · ")}
+                  </button>
+                ))}
+            </div>
+          )}
+        </>
+      )}
+
+      <div className="g nt">
+        <label className="it">
+          <textarea
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            placeholder={w.descriptionHint}
+            maxLength={4000}
+            disabled={!canEdit}
+          />
+        </label>
+      </div>
+
+      <div className="g nt">
+        <div className="it">
+          <span>{w.showInShop}</span>
+          <button
+            className={`tgl${shown ? " on" : ""}`}
+            role="switch"
+            aria-checked={shown}
+            aria-label={w.showInShop}
+            disabled={!canEdit}
+            onClick={() => setShown((s) => !s)}
+          >
+            <i />
+          </button>
+        </div>
+      </div>
+      {!shown && (
+        <p className="gl" style={{ marginTop: -10 }}>
+          {w.showInShopNote}
+        </p>
+      )}
+
+      {canEdit && (
+        <div className="bar col">
+          <button
+            className="pill blue"
+            disabled={busy || uploading > 0 || name.trim().length < 2}
+            onClick={() => void save()}
+          >
+            {busy ? w.loading : uploading > 0 ? w.uploading : w.saveProduct}
+          </button>
+          {!busy && name.trim().length < 2 && <p>{w.needProductName}</p>}
+        </div>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,3928 @@
+/*
+ * Yene Store look (approved pictures 1 and 3, 24 Dec): the Peace Ride Apple style.
+ * White pages, no shadows, grey grouped lists, small colour tiles, one accent per shop.
+ * --a is the shop's colour, --at its light tint; both are set from the shop at runtime.
+ */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+:root {
+  --a: #2a78c0;
+  --at: #e8f1fa;
+  --ink: #1c1c1e;
+  --grey: #8a8a8e;
+  --grey2: #6c6c70;
+  --fill: #f2f2f7;
+  --line: #d1d1d6;
+  --red: #ff3b30;
+  --green: #248a3d;
+  /* Light look; the dark look below changes only these. */
+  --bg: #fff;
+  --sheet: #fff;
+  --card2: #fff;
+  --ph: #f5f5f7;
+  --ph-ink: #b8bcc4;
+  --mute: #c7c7cc;
+  --track: #e5e5ea;
+  --press-row: #d1d1d6;
+  --desc: #3a3a3c;
+  --seg: #ededf1;
+  --seg-on: #fff;
+  --hair: #d6d6db;
+  --hairline: rgba(60, 60, 67, 0.18);
+  --glass: rgba(255, 255, 255, 0.92);
+  --glass-line: rgba(60, 60, 67, 0.29);
+  --toast: #1c1c1ee6;
+  --swatch-line: rgba(0, 0, 0, 0.13);
+  --blue: #2a78c0;
+  --ok-bg: #dff1e4;
+  --wa-ink: #b25000;
+  --wa-bg: #fdebd7;
+  --no-ink: #c4291e;
+  --no-bg: #fde3e1;
+  --warn-ink: #8a5300;
+  --warn-bg: #fff4e0;
+  --wait-bg: #fff4e5;
+  --mark-bg: #111111;
+  --mark-fg: #ffffff;
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  /* Latin from the phone's own font; Ethiopic letters fall through to an Ethiopic font. */
+  font-family:
+    -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", Roboto, Helvetica, Arial, "Noto Sans Ethiopic",
+    "Kefa", "Nyala", sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+}
+html,
+body,
+#root {
+  min-height: 100%;
+}
+body {
+  overscroll-behavior: none;
+}
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+/* A Yene Store blue blinking cursor in every place to type, so it's easy to see where the words go. */
+input,
+textarea,
+[contenteditable] {
+  caret-color: var(--blue);
+}
+.app {
+  max-width: 560px;
+  margin: 0 auto;
+  min-height: 100dvh;
+  padding-bottom: calc(96px + var(--safe-b));
+}
+
+/* Headings */
+.big {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 20px 4px;
+}
+.logo {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--a);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font-size: 22px;
+  font-weight: 700;
+  flex: none;
+  overflow: hidden;
+}
+.logo.xl {
+  width: 72px;
+  height: 72px;
+  border-radius: 18px;
+  font-size: 32px;
+  margin: 0 auto 12px;
+}
+.logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.big h1 {
+  font-size: 34px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+  line-height: 1.1;
+}
+.big .m,
+.muted {
+  font-size: 15px;
+  color: var(--grey);
+  margin-top: 2px;
+}
+.title {
+  font-size: 34px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+  padding: 16px 20px 12px;
+}
+.welcome {
+  font-size: 15px;
+  color: var(--grey2);
+  padding: 4px 20px 0;
+  line-height: 1.4;
+}
+
+/* Search and chips */
+.search {
+  margin: 12px 16px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--fill);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  color: var(--grey);
+}
+.search input {
+  flex: 1;
+  border: 0;
+  background: none;
+  outline: none;
+  font-size: 16px;
+  color: var(--ink);
+  min-width: 0;
+}
+.chips {
+  display: flex;
+  gap: 8px;
+  padding: 0 16px 16px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.chips::-webkit-scrollbar {
+  display: none;
+}
+.chip {
+  height: 34px;
+  border-radius: 17px;
+  padding: 0 15px;
+  display: grid;
+  place-items: center;
+  font-size: 15px;
+  font-weight: 500;
+  background: var(--fill);
+  white-space: nowrap;
+  flex: none;
+}
+.chip.s {
+  background: var(--a);
+  color: #fff;
+  font-weight: 600;
+}
+
+/* Product grid */
+.sh {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 0 20px 10px;
+}
+.sh b {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.4px;
+}
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px 12px;
+  padding: 0 16px 22px;
+}
+.card {
+  text-align: left;
+  min-width: 0;
+}
+.ph {
+  background: var(--ph);
+  border-radius: 18px;
+  display: grid;
+  place-items: center;
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 1 / 1;
+  color: var(--ph-ink);
+}
+.ph img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.ct {
+  font-size: 15px;
+  font-weight: 600;
+  margin-top: 9px;
+  letter-spacing: -0.2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cm {
+  font-size: 13px;
+  color: var(--grey);
+  margin-top: 2px;
+}
+.pr {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--ink);
+  margin-top: 2px;
+}
+.soldout {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+}
+
+/* Grouped lists */
+.gl {
+  font-size: 13px;
+  color: var(--grey2);
+  padding: 0 32px 7px;
+}
+.g {
+  margin: 0 16px 18px;
+  background: var(--fill);
+  border-radius: 14px;
+  overflow: hidden;
+}
+.it {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 0 14px;
+  min-height: 48px;
+  position: relative;
+  width: 100%;
+  text-align: left;
+}
+.it + .it::before {
+  content: "";
+  position: absolute;
+  left: 57px;
+  right: 0;
+  top: 0;
+  border-top: 0.5px solid var(--line);
+}
+.g.nt .it + .it::before {
+  left: 16px;
+}
+.it span {
+  flex: 1;
+  font-size: 17px;
+  letter-spacing: -0.2px;
+  min-width: 0;
+}
+.it em {
+  font-style: normal;
+  font-size: 17px;
+  color: var(--grey);
+  text-align: right;
+}
+/* Rows with a second line get room above and below, as iPhone subtitle cells do. */
+.it.tall {
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+/* A second, smaller grey line under a row's text (e.g. pickup hours under the address). */
+.it span .sub {
+  display: block;
+  font-size: 15px;
+  color: var(--grey);
+  margin-top: 1px;
+}
+/* Label-and-value rows: the label keeps its words, a long value wraps on the right (iOS value cell). */
+.it.kv > span {
+  flex: none;
+  max-width: 58%;
+}
+.it.kv > em {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.it strong {
+  font-size: 17px;
+  font-weight: 600;
+}
+.it label {
+  min-width: 92px;
+  white-space: nowrap;
+  color: var(--ink);
+  flex: none;
+  font-size: 17px;
+}
+.it input,
+.it select,
+.it textarea {
+  flex: 1;
+  border: 0;
+  background: none;
+  outline: none;
+  font-size: 17px;
+  min-width: 0;
+  text-align: right;
+}
+.it textarea {
+  text-align: left;
+  resize: none;
+  padding: 12px 0;
+  min-height: 70px;
+}
+.it select {
+  appearance: none;
+  -webkit-appearance: none;
+  color: var(--grey);
+  direction: rtl;
+}
+.it select.set {
+  color: var(--ink);
+}
+.tile {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  color: #fff;
+}
+.chev,
+.it .chev {
+  color: var(--mute);
+  flex: none;
+  display: grid;
+  place-items: center;
+}
+
+/* Product page */
+.hero {
+  aspect-ratio: 1 / 1;
+  max-height: 420px;
+  width: 100%;
+  background: var(--fill);
+  display: grid;
+  place-items: center;
+  color: var(--ph-ink);
+  overflow: hidden;
+}
+.hero img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.photos {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.photos > * {
+  scroll-snap-align: start;
+  flex: none;
+}
+.dt {
+  padding: 14px 20px 10px;
+}
+.dt h1 {
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+}
+.dt .pr {
+  color: var(--a-ink, var(--a));
+  font-weight: 600;
+  font-size: 22px;
+  margin-top: 3px;
+}
+.desc {
+  font-size: 17px;
+  line-height: 1.4;
+  color: var(--desc);
+  padding: 0 20px 16px;
+  white-space: pre-line;
+}
+.cap2 {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 10px;
+  padding: 3px 8px;
+  margin-top: 7px;
+  margin-right: 4px;
+}
+.ok {
+  color: var(--green);
+  background: var(--ok-bg);
+}
+.ac {
+  color: var(--a-ink, var(--a));
+  background: var(--at);
+}
+.wa {
+  color: var(--wa-ink);
+  background: var(--wa-bg);
+}
+.no {
+  color: var(--no-ink);
+  background: var(--no-bg);
+}
+.lbl {
+  font-size: 13px;
+  color: var(--grey2);
+  padding: 4px 32px 7px;
+}
+.opts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0 16px 14px;
+}
+.opt {
+  min-width: 76px;
+  flex: none;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 20px;
+  background: var(--fill);
+  border: 1.5px solid transparent;
+  display: grid;
+  place-items: center;
+  font-size: 15px;
+  font-weight: 500;
+}
+.opt.s {
+  background: var(--at);
+  border-color: var(--a);
+  color: var(--a-ink, var(--a));
+  font-weight: 600;
+}
+.opt.x {
+  color: var(--mute);
+  text-decoration: line-through;
+}
+
+/* Bottom bars */
+.bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: var(--bg);
+  border-top: 0.5px solid var(--line);
+  padding: 12px 16px calc(12px + var(--safe-b));
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  max-width: 560px;
+  margin: 0 auto;
+  z-index: 10;
+}
+.bar.col {
+  flex-direction: column;
+  align-items: stretch;
+}
+/* In a column, flex: 1 would ignore the button's height and squash it. */
+.bar.col .pill {
+  flex: none;
+}
+.bar p {
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--grey);
+}
+.pill {
+  height: 50px;
+  border-radius: 25px;
+  display: grid;
+  place-items: center;
+  font-size: 17px;
+  font-weight: 600;
+  flex: 1;
+  width: 100%;
+}
+.pill.blue {
+  background: var(--a);
+  color: #fff;
+}
+.pill.grey {
+  background: var(--fill);
+}
+.pill:disabled {
+  opacity: 0.45;
+}
+.circ {
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  background: var(--fill);
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.tab {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: var(--bg);
+  border-top: 0.5px solid var(--line);
+  display: flex;
+  padding: 7px 6px calc(6px + var(--safe-b));
+  max-width: 560px;
+  margin: 0 auto;
+  z-index: 10;
+}
+.tab button {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--grey);
+  position: relative;
+  padding: 2px 0;
+}
+.tab .on {
+  color: var(--a-ink, var(--a));
+}
+.badge {
+  position: absolute;
+  top: -3px;
+  left: 54%;
+  min-width: 18px;
+  height: 18px;
+  border-radius: 9px;
+  background: var(--red);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  padding: 0 5px;
+}
+
+/* Cart lines */
+.ci {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 14px;
+  position: relative;
+}
+.ci + .ci::before {
+  content: "";
+  position: absolute;
+  left: 80px;
+  right: 0;
+  top: 0;
+  border-top: 0.5px solid var(--line);
+}
+.ci .ph {
+  width: 54px;
+  height: 54px;
+  border-radius: 10px;
+  background: var(--card2);
+  flex: none;
+  aspect-ratio: auto;
+}
+.ci .m {
+  flex: 1;
+  min-width: 0;
+}
+.ci .n {
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.2px;
+}
+.ci .v {
+  font-size: 13px;
+  color: var(--grey);
+  margin-top: 1px;
+}
+/* One line each, cut short with "…" as iPhone lists do. */
+.ci .n,
+.ci .v {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ci .pr {
+  font-size: 15px;
+  margin-top: 2px;
+}
+.step {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--card2);
+  border-radius: 15px;
+  height: 30px;
+  padding: 0 4px;
+  font-size: 15px;
+  font-weight: 600;
+  border: 0.5px solid var(--hair);
+}
+.step button {
+  width: 26px;
+  height: 26px;
+  color: var(--a-ink, var(--a));
+  font-size: 18px;
+  line-height: 1;
+}
+.seg {
+  margin: 0 16px 14px;
+  height: 36px;
+  border-radius: 18px;
+  background: var(--seg);
+  padding: 3px;
+  display: flex;
+}
+.seg button {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  font-size: 14.5px;
+  font-weight: 500;
+  color: var(--grey2);
+  border-radius: 15px;
+}
+.seg .s {
+  background: var(--seg-on);
+  color: var(--ink);
+  font-weight: 600;
+  border: 0.5px solid var(--hair);
+}
+.seg em {
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 700;
+  color: #fff;
+  background: var(--red);
+  border-radius: 8px;
+  padding: 1px 6px;
+}
+.tot {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 0 30px 10px;
+}
+.tot span {
+  font-size: 14.5px;
+  color: var(--grey2);
+}
+.tot b {
+  font-size: 21px;
+  letter-spacing: -0.3px;
+}
+
+/* Order status */
+.done {
+  text-align: center;
+  padding: 28px 24px 18px;
+}
+.done .ring {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--at);
+  color: var(--a-ink, var(--a));
+  display: grid;
+  place-items: center;
+  margin: 0 auto 14px;
+}
+.done h1 {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+}
+.done p {
+  font-size: 15px;
+  color: var(--grey2);
+  margin-top: 6px;
+  line-height: 1.4;
+}
+.tl .it span {
+  color: var(--grey);
+}
+.tl .it.on span {
+  color: var(--ink);
+  font-weight: 600;
+}
+.dot {
+  width: 30px;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.dot i {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--line);
+  display: block;
+}
+.on .dot i {
+  background: var(--a);
+}
+.cx {
+  display: block;
+  width: calc(100% - 32px);
+  margin: 0 16px 18px;
+  text-align: center;
+  color: var(--red);
+  font-size: 15.5px;
+  font-weight: 500;
+  background: var(--fill);
+  border-radius: 14px;
+  height: 48px;
+}
+
+/* Owner orders */
+.or {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 11px 14px;
+  position: relative;
+  width: 100%;
+  text-align: left;
+}
+.or + .or::before {
+  content: "";
+  position: absolute;
+  left: 14px;
+  right: 0;
+  top: 0;
+  border-top: 0.5px solid var(--line);
+}
+.or .m {
+  flex: 1;
+  min-width: 0;
+}
+.or b {
+  font-size: 15.5px;
+  font-weight: 600;
+  letter-spacing: -0.2px;
+}
+.or .v {
+  font-size: 13px;
+  color: var(--grey);
+  margin-top: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.or .rt {
+  text-align: right;
+  flex: none;
+}
+.or .rt b {
+  display: block;
+  font-size: 15px;
+}
+.or .rt small {
+  font-size: 12.5px;
+  color: var(--grey);
+}
+.cp {
+  display: inline-block;
+  font-size: 11.5px;
+  font-weight: 600;
+  border-radius: 9px;
+  padding: 2px 8px;
+}
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin: 0 16px 18px;
+  background: var(--fill);
+  border-radius: 14px;
+}
+.stats div {
+  padding: 12px 14px;
+}
+.stats div + div {
+  border-left: 0.5px solid var(--line);
+}
+.stats b {
+  display: block;
+  font-size: 19px;
+  letter-spacing: -0.3px;
+}
+.stats small {
+  font-size: 12.5px;
+  color: var(--grey);
+}
+.callb {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--at);
+  color: var(--a-ink, var(--a));
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+
+/* Sheets, notices, empty states */
+.sheet-bg {
+  position: fixed;
+  inset: 0;
+  background: #0006;
+  z-index: 20;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.sheet {
+  background: var(--sheet);
+  width: 100%;
+  max-width: 560px;
+  border-radius: 16px 16px 0 0;
+  padding: 18px 0 calc(16px + var(--safe-b));
+}
+.sheet h2 {
+  font-size: 17px;
+  font-weight: 600;
+  text-align: center;
+  padding: 0 20px 14px;
+}
+.notice {
+  margin: 0 16px 16px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--at);
+  color: var(--a-ink, var(--a));
+  font-size: 14.5px;
+  line-height: 1.4;
+}
+.notice.err {
+  background: var(--no-bg);
+  color: var(--no-ink);
+}
+.empty {
+  text-align: center;
+  color: var(--grey);
+  font-size: 15.5px;
+  padding: 48px 24px;
+  line-height: 1.45;
+}
+.center {
+  min-height: 70dvh;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  padding: 24px;
+}
+.center h1 {
+  font-size: 22px;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+.center p {
+  color: var(--grey2);
+  font-size: 15px;
+  line-height: 1.45;
+}
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(110px + var(--safe-b));
+  transform: translateX(-50%);
+  background: var(--toast);
+  color: #fff;
+  font-size: 14.5px;
+  font-weight: 500;
+  padding: 10px 16px;
+  border-radius: 20px;
+  z-index: 30;
+  white-space: nowrap;
+}
+.skel {
+  background: var(--fill);
+  border-radius: 12px;
+}
+.lang {
+  padding-top: 12dvh;
+}
+.lang h1 {
+  font-size: 26px;
+}
+.lang .it span {
+  font-size: 18px;
+  font-weight: 500;
+}
+
+/* ── Owner tools (step 2), from picture 3 screen 4 ── */
+.tgl {
+  width: 51px;
+  height: 31px;
+  border-radius: 16px;
+  background: var(--track);
+  position: relative;
+  flex: none;
+  transition: background 0.2s;
+}
+.tgl i {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 27px;
+  height: 27px;
+  border-radius: 50%;
+  background: #fff;
+  border: 0.5px solid rgba(0, 0, 0, 0.06);
+  transition: left 0.2s;
+}
+/* Switches use the shop colour, as Peace Ride uses its brand blue. */
+.tgl.on {
+  background: var(--a);
+}
+.tgl.on i {
+  left: 22px;
+}
+.pstrip {
+  display: flex;
+  gap: 10px;
+  padding: 0 16px 16px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.pstrip::-webkit-scrollbar {
+  display: none;
+}
+.pthumb {
+  width: 84px;
+  height: 84px;
+  border-radius: 14px;
+  background: var(--fill);
+  flex: none;
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  color: var(--grey);
+  font-size: 12px;
+}
+.pthumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.pthumb.sel {
+  outline: 2.5px solid var(--a);
+  outline-offset: -2.5px;
+}
+.pthumb .main {
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+  background: var(--glass);
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 600;
+  border-radius: 6px;
+  padding: 1px 6px;
+}
+.pthumb.add {
+  border: 1.5px dashed var(--mute);
+  background: var(--card2);
+  gap: 2px;
+  align-content: center;
+}
+.pactions {
+  display: flex;
+  gap: 8px;
+  padding: 0 16px 16px;
+}
+.pactions button {
+  height: 34px;
+  border-radius: 17px;
+  padding: 0 14px;
+  background: var(--fill);
+  font-size: 14px;
+  font-weight: 600;
+}
+.vals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 14px;
+}
+.val {
+  height: 34px;
+  border-radius: 17px;
+  padding: 0 12px 0 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--card2);
+  border: 0.5px solid var(--line);
+  font-size: 15px;
+}
+.val b {
+  font-weight: 400;
+  color: var(--grey);
+  font-size: 17px;
+  line-height: 1;
+}
+.val.sug {
+  border: 0;
+  background: none;
+  color: var(--a-ink, var(--a));
+  padding: 0 8px;
+}
+.addv {
+  display: flex;
+  gap: 8px;
+  padding: 0 14px 12px;
+}
+.addv input {
+  flex: 1;
+  height: 36px;
+  border-radius: 10px;
+  border: 0;
+  background: var(--card2);
+  padding: 0 12px;
+  font-size: 16px;
+  outline: none;
+  min-width: 0;
+}
+.addv button {
+  color: var(--a-ink, var(--a));
+  font-weight: 600;
+  font-size: 15px;
+  padding: 0 6px;
+}
+.vrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  min-height: 52px;
+  position: relative;
+}
+.vrow + .vrow::before {
+  content: "";
+  position: absolute;
+  left: 14px;
+  right: 0;
+  top: 0;
+  border-top: 0.5px solid var(--line);
+}
+.vrow .vn {
+  flex: 1;
+  min-width: 0;
+  font-size: 15px;
+}
+.vrow .vn small {
+  display: block;
+  color: var(--grey);
+  font-size: 12px;
+}
+.vrow input {
+  width: 92px;
+  height: 36px;
+  border-radius: 10px;
+  border: 0;
+  background: var(--card2);
+  padding: 0 10px;
+  font-size: 16px;
+  text-align: right;
+  outline: none;
+}
+.vrow input.qty {
+  width: 56px;
+}
+.vrow .x {
+  width: 28px;
+  height: 28px;
+  color: var(--grey);
+  font-size: 18px;
+  flex: none;
+}
+.vhead {
+  display: flex;
+  gap: 8px;
+  padding: 0 46px 6px 30px;
+  font-size: 12.5px;
+  color: var(--grey2);
+}
+.vhead span:first-child {
+  flex: 1;
+}
+.vhead span:nth-child(2) {
+  width: 92px;
+  text-align: right;
+}
+.vhead span:nth-child(3) {
+  width: 56px;
+  text-align: right;
+}
+.linkb {
+  color: var(--a-ink, var(--a));
+  font-weight: 600;
+  font-size: 15px;
+}
+
+/* Look page (step 2b): live preview, colour circles */
+.lookpv {
+  margin: 0 16px 18px;
+  border: 0.5px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--bg);
+  pointer-events: none;
+}
+.lookpv .big {
+  padding-top: 14px;
+}
+.lookpv .search span {
+  font-size: 15px;
+}
+.swatches {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 14px;
+  padding: 14px 16px;
+}
+.swatch {
+  aspect-ratio: 1;
+  border-radius: 50%;
+  outline: 2px solid transparent;
+  outline-offset: 3px;
+}
+.it .dot {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  flex: none;
+}
+.seg button:disabled {
+  opacity: 0.55;
+}
+
+/* Delivery areas (step 2c): name · fee · ETB · switch on one line */
+.it.zone > span,
+.it.zone > .zn {
+  flex: 1;
+  min-width: 0;
+}
+.it.zone .zn {
+  text-align: left;
+}
+.it.zone .fee {
+  flex: none;
+  width: 72px;
+  text-align: right;
+}
+.it.zone em {
+  flex: none;
+  margin-right: 4px;
+}
+
+/* Team (step 2d) */
+.tile.av {
+  border-radius: 50%;
+  font-size: 13px;
+  font-weight: 600;
+  position: relative;
+  overflow: hidden;
+  font-family:
+    ui-rounded,
+    "SF Pro Rounded",
+    -apple-system,
+    system-ui,
+    sans-serif;
+}
+.it .ck {
+  color: var(--a-ink, var(--a));
+  flex: none;
+  display: grid;
+}
+.lnk {
+  flex: none;
+  font-size: 16px;
+  color: var(--a-ink, var(--a));
+  padding: 8px 0 8px 8px;
+}
+.lnk.red {
+  color: var(--red);
+}
+.linkline {
+  font-size: 14px;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+  user-select: all;
+  -webkit-user-select: all;
+  padding: 12px 0;
+}
+.who {
+  text-align: center;
+  padding: 24px 24px 10px;
+}
+.av.big {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  margin: 0 auto 12px;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-size: 30px;
+  font-weight: 600;
+  object-fit: cover;
+}
+.who h1 {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+}
+.who p {
+  font-size: 15px;
+  color: var(--grey2);
+  margin-top: 4px;
+  line-height: 1.4;
+}
+
+/* Applying to sell (step 3a) */
+.steps {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 20px 0;
+}
+.steps small {
+  font-size: 13px;
+  color: var(--grey2);
+}
+.steps div {
+  display: flex;
+  gap: 5px;
+}
+.steps i {
+  width: 22px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--line);
+}
+.steps i.on {
+  background: var(--a);
+}
+.lead {
+  font-size: 15px;
+  color: var(--grey2);
+  line-height: 1.4;
+  padding: 0 20px 14px;
+}
+.h-big {
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: -0.6px;
+  line-height: 1.15;
+}
+.it .num {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--at);
+  color: var(--a-ink, var(--a));
+  font-size: 15px;
+  font-weight: 600;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.it .thumb {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  object-fit: cover;
+  flex: none;
+}
+.it .good,
+.it em.good {
+  color: var(--green);
+  font-weight: 500;
+}
+.it .box {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1.5px solid var(--mute);
+  display: grid;
+  place-items: center;
+  flex: none;
+  color: #fff;
+}
+.it .box.on {
+  background: var(--a);
+  border-color: var(--a);
+}
+.done .ring.wait {
+  background: var(--wait-bg);
+  color: #ff9500;
+}
+.dot.past i {
+  background: var(--green);
+}
+.dot.now i {
+  background: var(--a);
+  outline: 4px solid var(--at);
+}
+.it[aria-pressed="true"] span {
+  font-weight: 500;
+}
+.center p {
+  white-space: pre-line;
+}
+/* A label row whose value is read-only text or a link: the value sits on the right. */
+.it > label ~ em,
+.it > label ~ .lnk {
+  margin-left: auto;
+}
+
+/* Super admin (step 3b) */
+.or .tile {
+  font-size: 15px;
+  font-weight: 600;
+}
+.it .ck.good {
+  color: var(--green);
+}
+.it .ck.bad {
+  color: var(--no-ink);
+}
+img.paper {
+  display: block;
+  width: calc(100% - 32px);
+  margin: 0 16px 14px;
+  border-radius: 14px;
+  background: var(--fill);
+}
+.pill.blue.red {
+  background: var(--red);
+}
+/* Two buttons side by side in a bottom bar (Ask for more · Approve). */
+.bar .pair {
+  display: flex;
+  gap: 10px;
+}
+.bar .pair .pill {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+}
+.it em.lnk {
+  color: var(--a-ink, var(--a));
+}
+
+/* Setting up and opening a shop (step 3c) */
+.qr {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 18px 16px 16px;
+}
+.qr img {
+  width: 220px;
+  height: 220px;
+  image-rendering: pixelated;
+}
+.qr b {
+  font-size: 17px;
+  font-weight: 600;
+}
+.it .post {
+  white-space: pre-line;
+  font-size: 15px;
+  line-height: 1.4;
+  padding: 12px 0;
+}
+.it.policy {
+  align-items: flex-start;
+  padding-top: 11px;
+  padding-bottom: 11px;
+}
+.it.policy > div:last-child {
+  flex: 1;
+  min-width: 0;
+}
+.it.policy p {
+  white-space: pre-line;
+  font-size: 14.5px;
+  color: var(--grey2);
+  line-height: 1.4;
+  margin-top: 4px;
+}
+.it .box.tick30 {
+  width: 30px;
+  height: 30px;
+}
+a.it {
+  color: inherit;
+  text-decoration: none;
+}
+/* Super admin (step 3d): wider on a computer (Telegram Desktop), two columns */
+.app.wide .cols > div {
+  min-width: 0;
+}
+@media (min-width: 900px) {
+  .app.wide {
+    max-width: 1080px;
+  }
+  .app.wide .cols {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    align-items: start;
+  }
+  .app.wide .bar {
+    max-width: 1080px;
+  }
+}
+.it em.badge-em {
+  color: #fff;
+  background: var(--red);
+  border-radius: 10px;
+  padding: 1px 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.big > .tile {
+  width: 52px;
+  height: 52px;
+  border-radius: 13px;
+  font-size: 22px;
+  font-weight: 700;
+  color: #fff;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.pill.red {
+  background: var(--red);
+  color: #fff;
+}
+.pill.grey.danger {
+  color: var(--red);
+}
+textarea.reason {
+  width: 100%;
+  border: 0;
+  outline: none;
+  resize: none;
+  background: var(--fill);
+  border-radius: 12px;
+  padding: 10px 12px;
+  font-size: 16px;
+}
+
+/* Admin page headers sit a little apart from the first group */
+.big.hd {
+  padding-bottom: 14px;
+}
+
+/* Reports (step 3d-3): sales bars, flat on the grouped-list grey like the rest of the page */
+.chart {
+  margin: 0 16px 18px;
+  background: var(--fill);
+  border-radius: 14px;
+  padding: 12px 14px 10px;
+}
+.chart-head b {
+  display: block;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.2px;
+}
+.chart-head small {
+  display: block;
+  font-size: 13px;
+  color: var(--grey);
+  min-height: 17px;
+}
+.bars {
+  height: 120px;
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  margin-top: 10px;
+}
+.bars button {
+  flex: 1;
+  max-width: 28px;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+}
+.bars i {
+  display: block;
+  width: 100%;
+  border-radius: 3px 3px 1px 1px;
+  background: var(--a);
+  opacity: 0.3;
+}
+.bars button.on i {
+  opacity: 1;
+}
+.bars button.zero i {
+  background: var(--mute);
+  opacity: 1;
+}
+.seg.sm button {
+  font-size: 13.5px;
+  padding: 0 2px;
+  white-space: nowrap;
+}
+/* The Excel bar is taller than most bottom bars: keep the last line clear of it. */
+.app.reports {
+  padding-bottom: calc(150px + var(--safe-b));
+}
+.chart-foot {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--grey);
+  margin-top: 6px;
+}
+.it input[type="date"] {
+  color: var(--ink);
+  font-family: inherit;
+  -webkit-appearance: none;
+  appearance: none;
+  min-height: 34px;
+}
+p.foot {
+  font-size: 12.5px;
+  color: var(--grey);
+  padding: 0 32px 18px;
+  line-height: 1.4;
+}
+.bar .notice {
+  margin: 0;
+}
+
+/*
+ * Phone-app feel (25 Dec): what separates an iPhone app from a web page.
+ * Nothing is selected or called up by a long press, rows grey while held, buttons dim,
+ * pages slide in and back, bars are see-through white, and a small title bar appears once
+ * the big title scrolls away.
+ */
+body {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+input,
+textarea,
+[contenteditable],
+.linkline,
+.sel {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+img {
+  -webkit-user-drag: none;
+}
+#root {
+  overflow-x: clip;
+}
+button.it,
+a.it {
+  transition: background-color 0.3s;
+}
+button.it:active:not(:disabled),
+a.it:active {
+  background-color: var(--press-row);
+  transition: none;
+}
+.card .ph {
+  transition: opacity 0.2s;
+}
+.card:active .ph {
+  opacity: 0.7;
+  transition: none;
+}
+.pill,
+.chip,
+.opt,
+.circ,
+.lnk,
+.cx,
+.tab button {
+  transition: opacity 0.2s;
+}
+.pill:active:not(:disabled),
+.chip:active,
+.opt:active,
+.circ:active,
+.lnk:active,
+.cx:active:not(:disabled),
+.tab button:active {
+  opacity: 0.55;
+  transition: none;
+}
+button:disabled {
+  cursor: default;
+}
+/* Moving "left", not "transform": a transform would carry the fixed bottom bars with the page. */
+.page.push {
+  position: relative;
+  animation: page-in 0.34s cubic-bezier(0.32, 0.72, 0, 1);
+}
+.page.pop {
+  position: relative;
+  animation: page-back 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+}
+@keyframes page-in {
+  from {
+    left: 28%;
+    opacity: 0;
+  }
+  to {
+    left: 0;
+    opacity: 1;
+  }
+}
+@keyframes page-back {
+  from {
+    left: -18%;
+    opacity: 0;
+  }
+  to {
+    left: 0;
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .page.push,
+  .page.pop {
+    animation: none;
+  }
+}
+.bar,
+.tab,
+/* Shop home: the shop's logo and name centred at the top, as an iPhone profile page. */
+.shop-head {
+  text-align: center;
+  padding: 22px 24px 4px;
+}
+.shop-head .logo {
+  width: 80px;
+  height: 80px;
+  border-radius: 20px;
+  font-size: 34px;
+  margin: 0 auto 12px;
+}
+.shop-head .logo.pic {
+  background: #fff;
+  border: 0.5px solid var(--hairline);
+}
+.shop-head h1 {
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.15;
+}
+.shop-head .m {
+  font-size: 15px;
+  color: var(--grey);
+  margin-top: 3px;
+}
+.shop-head .welcome {
+  padding: 10px 0 0;
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--grey2);
+}
+.shop-head + .search,
+.shop-head ~ .notice + .search {
+  margin-top: 16px;
+}
+
+/* Owner pages: the big title on the left, the shop's round logo on the right. */
+.big {
+  align-items: flex-end;
+}
+.logo.round {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  font-size: 15px;
+  margin-bottom: 6px;
+}
+.big .linkb {
+  margin-bottom: 12px;
+}
+
+/*
+ * The shop's picture is a circle, as an Apple Account or Contacts picture (owner, 25 Dec):
+ * a soft shade of the shop's colour from top to bottom, the initials in Apple's rounded
+ * font, and an uploaded logo cropped to the circle with a thin edge.
+ */
+.shop-head .logo,
+.logo.round {
+  border-radius: 50%;
+  background: var(--a);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--a) 62%, #fff), var(--a));
+  font-family:
+    ui-rounded,
+    "SF Pro Rounded",
+    -apple-system,
+    system-ui,
+    sans-serif;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+}
+.shop-head .logo {
+  width: 96px;
+  height: 96px;
+  font-size: 38px;
+  margin-bottom: 14px;
+}
+.logo.round {
+  font-size: 15px;
+}
+.shop-head .logo.pic,
+.logo.round.pic {
+  background: #fff;
+  border: 0.5px solid var(--hairline);
+}
+
+/* People and shop pictures in lists: the same soft light-to-colour shade as the shop circle. */
+.tile.av::after,
+.av.big::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.32), rgba(255, 255, 255, 0) 75%);
+  pointer-events: none;
+}
+.av.big {
+  position: relative;
+  overflow: hidden;
+  font-family:
+    ui-rounded,
+    "SF Pro Rounded",
+    -apple-system,
+    system-ui,
+    sans-serif;
+}
+.tile.av.pic {
+  border: 0.5px solid var(--hairline);
+}
+.logo.xl {
+  border-radius: 50%;
+  background: var(--a);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--a) 62%, #fff), var(--a));
+  font-family:
+    ui-rounded,
+    "SF Pro Rounded",
+    -apple-system,
+    system-ui,
+    sans-serif;
+  font-weight: 600;
+}
+.logo.xl.pic {
+  background: #fff;
+  border: 0.5px solid var(--hairline);
+}
+/* The Look page preview is a small copy of the shop home. */
+.lookpv .shop-head {
+  padding-top: 18px;
+}
+.lookpv .shop-head .logo {
+  width: 72px;
+  height: 72px;
+  font-size: 28px;
+}
+.lookpv .shop-head h1 {
+  font-size: 22px;
+}
+
+/* Low stock in a product row's grey line (owner's product list). */
+.ci .v .low {
+  color: var(--wa-ink);
+}
+
+/*
+ * Picture 1 (owner, 25 Dec: "it should look exactly like" 1-first-look.png, with the logo as a
+ * circle). Sizes and colours are the picture's own. Classic bars: a white tab bar across the
+ * bottom with a hairline on top, and the same for the bottom buttons.
+ */
+.title {
+  font-size: 28px;
+  letter-spacing: -0.6px;
+  padding: 14px 20px 12px;
+}
+.shop-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  padding: 16px 20px 4px;
+}
+.shop-head .logo {
+  width: 44px;
+  height: 44px;
+  margin: 0;
+  font-size: 18px;
+  flex: none;
+}
+.shop-head h1 {
+  font-size: 28px;
+  letter-spacing: -0.6px;
+  line-height: 1.1;
+}
+.shop-head .m {
+  font-size: 13.5px;
+  margin-top: 2px;
+}
+.shop-welcome {
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--grey2);
+  padding: 8px 20px 0;
+}
+.shop-head + .search,
+.shop-head ~ .notice + .search,
+.shop-welcome + .search {
+  margin-top: 12px;
+}
+.search {
+  height: 40px;
+  border-radius: 12px;
+  margin: 12px 16px;
+  font-size: 16px;
+}
+.chips {
+  gap: 8px;
+  padding: 0 16px 16px;
+}
+.chip {
+  height: 34px;
+  border-radius: 17px;
+  padding: 0 15px;
+  font-size: 14.5px;
+  font-weight: 500;
+}
+.chip.s {
+  font-weight: 600;
+}
+/* "New arrivals" with "See all", then the cards side by side. */
+.sh {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 0 20px 10px;
+}
+.sh b {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.4px;
+}
+.sh button {
+  font-size: 15px;
+  color: var(--a-ink, var(--a));
+}
+.ph {
+  background: var(--fill);
+  border-radius: 16px;
+}
+.ct {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.2px;
+  margin-top: 9px;
+}
+.card .cm {
+  font-size: 13.5px;
+  color: var(--grey);
+  margin-top: 2px;
+}
+.pr {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--a-ink, var(--a));
+  margin-top: 4px;
+}
+.gl {
+  font-size: 13px;
+  padding: 0 32px 7px;
+}
+.g {
+  margin: 0 16px 18px;
+  border-radius: 14px;
+}
+.it {
+  min-height: 48px;
+  gap: 13px;
+  padding: 0 14px;
+}
+.it span {
+  font-size: 16px;
+  letter-spacing: -0.2px;
+}
+.it em {
+  font-size: 15.5px;
+}
+.tile {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+}
+/* A short value on the right may take two lines, right-aligned, never squeezing the name. */
+.it.kv > em {
+  text-align: right;
+  max-width: 55%;
+  padding: 6px 0;
+  margin-left: auto;
+}
+
+/* Product page */
+.hero {
+  height: auto;
+  aspect-ratio: 8 / 5;
+}
+.dots {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin-top: -20px;
+  height: 20px;
+  position: relative;
+}
+.dots i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--mute);
+}
+.dots i.s {
+  background: var(--grey2);
+}
+.dt {
+  padding: 14px 20px 10px;
+}
+.dt h1 {
+  font-size: 25px;
+  letter-spacing: -0.5px;
+}
+.dt .pr {
+  font-size: 21px;
+  margin-top: 3px;
+}
+.cap2 {
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 10px;
+  padding: 3px 8px;
+  margin: 7px 4px 0 0;
+}
+.lbl {
+  font-size: 13px;
+  padding: 4px 32px 7px;
+  display: flex;
+  justify-content: space-between;
+}
+.lbl b {
+  font-weight: 400;
+  color: var(--ink);
+}
+/* Few short choices (storage): one segmented control, as in the picture. */
+.optseg {
+  margin: 0 16px 14px;
+}
+/* Sizes: equal tiles, the chosen one in the shop's colour, sold-out ones struck through. */
+.sizes {
+  display: flex;
+  gap: 8px;
+  padding: 0 16px 14px;
+}
+.sizes button {
+  flex: 1;
+  height: 42px;
+  border-radius: 12px;
+  background: var(--fill);
+  font-size: 15.5px;
+  font-weight: 600;
+}
+.sizes button.s {
+  background: var(--a);
+  color: #fff;
+}
+.sizes button.x {
+  color: var(--mute);
+  text-decoration: line-through;
+}
+/* Colours: round swatches, the chosen one ringed in the shop's colour. */
+.sw {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 2px 20px 16px;
+  align-items: center;
+}
+.sw button {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 0.5px solid var(--swatch-line);
+  outline-offset: 3px;
+}
+.sw button.s {
+  outline: 2px solid var(--a);
+}
+.sw button.x {
+  opacity: 0.35;
+}
+
+/* Cart */
+.ci .ph {
+  width: 54px;
+  height: 54px;
+  border-radius: 10px;
+  background: var(--card2);
+}
+.ci .n {
+  font-size: 15.5px;
+}
+.ci .v {
+  font-size: 13px;
+}
+.ci .pr {
+  font-size: 15px;
+  margin-top: 2px;
+}
+.it .chev {
+  margin-left: auto;
+}
+.it input.inl,
+.it select.inl {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 16px;
+  color: var(--ink);
+  padding: 0;
+  text-align: left;
+}
+.it select.inl:not(.set) {
+  color: var(--grey);
+}
+.tot.p1 {
+  font-size: 15.5px;
+  color: var(--grey);
+}
+
+/* Order placed */
+.placed {
+  text-align: center;
+}
+.placed .ok-ring {
+  width: 74px;
+  height: 74px;
+  border-radius: 50%;
+  background: #34c759;
+  color: #fff;
+  display: grid;
+  place-items: center;
+  margin: 22px auto 12px;
+}
+.placed h1 {
+  font-size: 25px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+}
+.placed p {
+  font-size: 15px;
+  color: var(--grey2);
+  line-height: 1.4;
+  padding: 6px 34px 18px;
+}
+.prog .it {
+  min-height: 52px;
+}
+.prog .pdot {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--track);
+  display: grid;
+  place-items: center;
+  flex: none;
+  color: #fff;
+}
+.prog .it.on .pdot {
+  background: #34c759;
+}
+.prog .it:not(.on) span {
+  color: var(--grey);
+}
+.prog .it em {
+  font-size: 14.5px;
+}
+.p1note {
+  font-size: 12.5px;
+  color: var(--grey);
+  padding: 0 32px 14px;
+  line-height: 1.35;
+  margin-top: -10px;
+}
+.shop-head .logo:not(.pic) {
+  font-size: 16px;
+}
+/* A note under a list, then the next list's label: the picture's gap between them. */
+p.gl + .gl {
+  margin-top: 10px;
+}
+
+/* Owner pages, picture 3 */
+.or .rt small {
+  font-size: 13px;
+  color: var(--grey);
+}
+.or .rt .cap2 {
+  margin: 2px 0 0;
+}
+.dt .muted .cap2 {
+  margin: 0 8px 0 0;
+}
+.collect {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 2px 32px 6px;
+}
+.collect span {
+  font-size: 15.5px;
+  color: var(--grey);
+}
+.collect b {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.4px;
+}
+.cx.plain {
+  background: none;
+  height: 36px;
+  font-size: 17px;
+  font-weight: 400;
+}
+/*
+ * Forms, picture 3 screen 4 ("Add a product"): the label in grey on the left in a fixed column,
+ * the value straight after it in black, and a › on rows that open a choice.
+ */
+.it > label {
+  min-width: 110px;
+  color: var(--grey2);
+  font-size: 16px;
+}
+.it > label ~ input,
+.it > label ~ select,
+.it > label ~ textarea {
+  text-align: left;
+  direction: ltr;
+  font-size: 16px;
+}
+.it > label ~ select {
+  padding-right: 20px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='13' viewBox='0 0 8 13'%3E%3Cpath d='M1.5 1.5 6.5 6.5 1.5 11.5' fill='none' stroke='%23c4c4c7' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    no-repeat right 2px center;
+}
+/* Small status labels inside a row keep their own size (picture 3: "1 left", "Sold out"). */
+.it span.cap2 {
+  flex: none;
+  font-size: 12px;
+  letter-spacing: 0;
+}
+/* Segmented controls: the picture's size, so four tabs fit on a phone. */
+.seg button {
+  font-size: 14.5px;
+}
+/* Detail lists (picture 5): grey label in a fixed column, the value in black right after it. */
+.g.lvs .it.kv > span:first-child {
+  flex: none;
+  width: 110px;
+  max-width: none;
+  color: var(--grey2);
+}
+.g.lvs .it.kv > em {
+  flex: 1;
+  max-width: none;
+  margin-left: 0;
+  text-align: left;
+  color: var(--ink);
+}
+
+/* Picture 4: the step bar is three full-width bars under "Step 1 of 3". */
+.steps {
+  display: block;
+  padding: 14px 20px 0;
+}
+.steps div {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+}
+.steps i {
+  flex: 1;
+  width: auto;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--track);
+}
+.steps i.on {
+  background: var(--a);
+}
+/* Picture 4: a solid round mark with a white icon. */
+.done .ring.wait,
+.ring.solid {
+  width: 74px;
+  height: 74px;
+  border-radius: 50%;
+  background: #ff9500;
+  color: #fff;
+  display: grid;
+  place-items: center;
+  margin: 0 auto 16px;
+}
+.ring.solid.green {
+  background: var(--green);
+}
+.ring.solid.grey {
+  background: #8e8e93;
+}
+
+/* The Look preview is a small copy of the shop home (picture 1): logo beside the name. */
+.lookpv .shop-head {
+  padding-top: 16px;
+}
+.lookpv .shop-head .logo {
+  width: 44px;
+  height: 44px;
+  font-size: 16px;
+}
+.lookpv .shop-head h1 {
+  font-size: 22px;
+}
+
+/* Shop pictures in page headers are circles too (owner, 25 Dec), the size of the shop home's. */
+.big > .tile.av {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  font-size: 19px;
+  font-weight: 600;
+}
+
+/* Review 25 Dec: tab labels never wrap (smaller on narrow phones), and product photos show whole. */
+.seg button,
+.optseg button {
+  white-space: nowrap;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-width: 359px) {
+  .seg button,
+  .optseg button {
+    font-size: 13px;
+  }
+}
+.hero img {
+  object-fit: contain;
+  background: var(--fill);
+}
+
+/* On/off switches are iPhone green when on, as in pictures 2 and 3, whatever the shop's colour. */
+.tgl.on {
+  background: #34c759;
+}
+
+/* The three-line menu (25 Dec), like the Peace Ride apps: a round button top left, and a menu page
+   with who you are at the top, then coloured-tile rows in groups. */
+.menu-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--fill);
+  color: var(--ink, #000);
+  display: grid;
+  place-items: center;
+  border: 0;
+}
+.menu-btn:active {
+  opacity: 0.6;
+}
+.me-head {
+  text-align: center;
+  padding: 28px 24px 22px;
+}
+.me-pic {
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  margin: 0 auto 12px;
+  display: grid;
+  place-items: center;
+  font-family: ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
+  font-size: 34px;
+  font-weight: 600;
+  color: #fff;
+  background: linear-gradient(180deg, #a5adb8, #858d99);
+}
+.me-head h1 {
+  font-size: 22px;
+  font-weight: 700;
+  margin: 0;
+}
+.me-head p {
+  font-size: 15px;
+  color: var(--grey2);
+  margin: 4px 0 0;
+}
+.app.menu .it .tile {
+  color: #fff;
+}
+
+/* The top bar on every page: menu on the left, the title in the middle, one button on the right. */
+.topmark {
+  height: 1px;
+  margin-bottom: -1px;
+}
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: var(--glass);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+  border-bottom: 0.5px solid transparent;
+  transition: border-color 0.2s;
+}
+.topbar.scrolled {
+  border-bottom-color: var(--glass-line);
+}
+.tb-in {
+  max-width: 560px;
+  margin: 0 auto;
+  height: 52px;
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) 52px;
+  align-items: center;
+  padding: 0 8px;
+}
+@media (min-width: 900px) {
+  .page:has(.app.wide) .tb-in {
+    max-width: 1080px;
+  }
+}
+.tb-l {
+  justify-self: start;
+  display: flex;
+}
+.tb-r {
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.tb-slot {
+  display: flex;
+}
+.tb-slot:empty {
+  display: none;
+}
+.yene-mark {
+  display: block;
+  flex: none;
+}
+.tb-r .yene-mark {
+  margin-right: 6px;
+}
+.brand-xl {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 16px;
+}
+.tb-t {
+  margin: 0;
+  text-align: center;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.4px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bar-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 0;
+  background: var(--fill);
+  color: var(--a-ink, var(--a));
+  display: grid;
+  place-items: center;
+}
+.bar-btn:active:not(:disabled) {
+  opacity: 0.6;
+}
+.bar-btn:disabled {
+  opacity: 0.35;
+}
+.app > .lead:first-child {
+  padding-top: 10px;
+}
+/* A shop's own page in the admin: its picture, name and state centred, like a profile. */
+.who > .tile.av {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  margin: 0 auto 12px;
+  font-size: 26px;
+}
+/* A value already sits on the right with its own automatic margin; the arrow then follows it. */
+.it > em + .chev {
+  margin-left: 0;
+}
+/* Elements marked hidden stay hidden even when their class sets a display. */
+[hidden] {
+  display: none !important;
+}
+
+/* ── Marketplace and reviews (design-renders-2026-12-25/marketplace.png) ── */
+.lg {
+  border-radius: 50%;
+  flex: none;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-weight: 600;
+  object-fit: cover;
+  font-family:
+    ui-rounded,
+    "SF Pro Rounded",
+    -apple-system,
+    system-ui,
+    sans-serif;
+}
+.lg.pic {
+  border: 0.5px solid var(--hairline);
+  background: #fff;
+}
+button.search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: calc(100% - 32px);
+  text-align: left;
+}
+button.search .ph-text {
+  color: var(--grey);
+}
+.circles {
+  display: flex;
+  gap: 14px;
+  padding: 0 16px 18px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.circles::-webkit-scrollbar {
+  display: none;
+}
+.circles .s1 {
+  width: 74px;
+  flex: none;
+  text-align: center;
+}
+.circles .s1 .lg {
+  margin: 0 auto;
+}
+.circles .s1:active .lg {
+  opacity: 0.7;
+}
+.circles .nm {
+  font-size: 12.5px;
+  font-weight: 500;
+  margin-top: 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.circles .rt {
+  font-size: 11.5px;
+  color: var(--grey);
+}
+.star {
+  color: #ff9500;
+}
+.shopl {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12.5px;
+  color: var(--grey);
+  margin-top: 3px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.shopl > span:first-of-type {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.shopl i {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  flex: none;
+}
+.pr.plain {
+  color: var(--ink, #1c1c1e);
+}
+.ci .pr.plain {
+  margin-top: 0;
+  flex: none;
+}
+.grid .card .ph {
+  height: 150px;
+  aspect-ratio: auto;
+}
+.sl {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 14px;
+  position: relative;
+  width: 100%;
+  text-align: left;
+}
+.sl:active {
+  background: var(--press, var(--track));
+}
+.sl + .sl::before {
+  content: "";
+  position: absolute;
+  left: 80px;
+  right: 0;
+  top: 0;
+  border-top: 0.5px solid var(--line);
+}
+.sl .m {
+  flex: 1;
+  min-width: 0;
+}
+.sl .n {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sl .v {
+  font-size: 13px;
+  color: var(--grey);
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sl .rt {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  font-size: 15px;
+  flex: none;
+}
+.st {
+  color: #ff9500;
+  letter-spacing: 1px;
+}
+.st .off {
+  color: var(--line);
+}
+/* Reviews: the average, how the stars spread, then each review. */
+.avg {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  padding: 8px 20px 16px;
+}
+.avg .n {
+  font-size: 56px;
+  font-weight: 700;
+  letter-spacing: -2px;
+  line-height: 1;
+}
+.avg .o {
+  font-size: 13px;
+  color: var(--grey);
+  margin-top: 4px;
+}
+.spread {
+  flex: 1;
+}
+.spread div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11.5px;
+  color: var(--grey);
+  height: 15px;
+}
+.spread s {
+  flex: 1;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--track);
+  position: relative;
+  text-decoration: none;
+  overflow: hidden;
+}
+.spread s u {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  background: var(--grey);
+}
+.rv {
+  padding: 12px 14px;
+  position: relative;
+}
+.rv + .rv::before {
+  content: "";
+  position: absolute;
+  left: 14px;
+  right: 0;
+  top: 0;
+  border-top: 0.5px solid var(--line);
+}
+.rv .top {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--grey);
+}
+.rv .st {
+  font-size: 14px;
+}
+.rv p {
+  font-size: 15px;
+  line-height: 1.35;
+  margin-top: 4px;
+}
+.rv .rp {
+  margin-top: 8px;
+  background: var(--card2);
+  border-radius: 10px;
+  padding: 8px 10px;
+  font-size: 14px;
+  line-height: 1.35;
+}
+.rv .rp b {
+  display: block;
+  font-size: 12.5px;
+  color: var(--grey);
+  font-weight: 500;
+  margin-bottom: 2px;
+}
+.rv .act {
+  display: flex;
+  gap: 18px;
+  margin-top: 8px;
+}
+.rv .act button {
+  font-size: 15px;
+  color: var(--a-ink, var(--a));
+}
+.rv .act button.red {
+  color: var(--red);
+}
+.rv .act button:disabled {
+  opacity: 0.4;
+}
+.rv.hid > .top,
+.rv.hid > p {
+  opacity: 0.5;
+}
+.rv .hid-note {
+  font-size: 13px;
+  color: var(--grey);
+}
+.reply-box textarea {
+  width: 100%;
+  margin-top: 8px;
+  min-height: 72px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--card2);
+  padding: 8px 10px;
+  font: inherit;
+  font-size: 16px;
+  resize: none;
+}
+/* Rate an order: big stars, then the optional words. */
+.ctr {
+  text-align: center;
+  padding-top: 10px;
+}
+.ctr h2 {
+  font-size: 25px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+}
+.ctr p {
+  font-size: 15px;
+  color: var(--grey2, #6c6c70);
+  line-height: 1.4;
+  padding: 6px 34px 8px;
+}
+.bigstars {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  padding: 6px 0;
+}
+.bigstars button {
+  font-size: 40px;
+  line-height: 1;
+  color: #ff9500;
+}
+.bigstars button.off {
+  color: var(--line);
+}
+.bigstars button:active {
+  transform: scale(0.9);
+}
+.mini {
+  font-size: 12.5px;
+  color: var(--grey);
+  text-align: center;
+  padding: 2px 0 14px;
+}
+textarea.ta {
+  display: block;
+  width: calc(100% - 32px);
+  margin: 0 16px 8px;
+  background: var(--fill);
+  border: 0;
+  border-radius: 14px;
+  height: 120px;
+  padding: 12px 14px;
+  font: inherit;
+  font-size: 16px;
+  resize: none;
+}
+.app > .note {
+  font-size: 12.5px;
+  color: var(--grey);
+  padding: 0 32px 14px;
+  line-height: 1.35;
+}
+/* Cards of different heights line up at the top (a button centres its content by default). */
+.grid {
+  align-items: start;
+}
+button.ci {
+  width: 100%;
+  text-align: left;
+}
+.rv .act button.grey {
+  color: var(--grey);
+}
+
+/* No-internet line, just above the tab bar (R2). */
+.offline {
+  position: fixed;
+  bottom: calc(96px + var(--safe-b));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 40;
+  background: var(--toast);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 500;
+  padding: 6px 14px;
+  border-radius: 14px;
+  white-space: nowrap;
+}
+
+/* Item alerts (alerts.png). Why a match came: New, Back in stock, or the new lower price. */
+.lbl2 {
+  display: inline-block;
+  font-size: 11.5px;
+  font-weight: 600;
+  border-radius: 7px;
+  padding: 1px 7px;
+  margin-top: 3px;
+}
+.lbl2.ok {
+  color: var(--green);
+  background: var(--ok-bg);
+}
+.lbl2.ac {
+  color: var(--a-ink, var(--a));
+  background: var(--at);
+}
+.lbl2.wa {
+  color: var(--wa-ink);
+  background: var(--wa-bg);
+}
+.lbl2.no {
+  color: var(--grey);
+  background: var(--fill);
+}
+/* Two small labels on one item sit side by side with a gap. */
+.lbl2 + .lbl2 {
+  margin-left: 6px;
+}
+/* A row that opens its page on the left and has its own small action (Keep, Again) on the right. */
+.it .row-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  border: 0;
+  background: none;
+  padding: 0;
+  text-align: left;
+  color: inherit;
+  font: inherit;
+}
+.it .row-act {
+  flex: none;
+  border: 0;
+  background: none;
+  padding: 8px 0 8px 10px;
+  color: var(--a-ink, var(--a));
+  font-size: 17px;
+}
+.it .row-act:disabled {
+  opacity: 0.4;
+}
+.badge.inl {
+  position: static;
+  flex: none;
+  margin-right: 4px;
+  display: grid;
+  place-items: center;
+  padding: 0 5px;
+}
+.bar-btn.text {
+  width: auto;
+  height: 36px;
+  border-radius: 18px;
+  padding: 0 14px;
+  font-size: 16px;
+  font-weight: 500;
+}
+.it .chk {
+  margin-left: auto;
+  flex: none;
+  color: var(--a-ink, var(--a));
+  font-size: 18px;
+  font-weight: 600;
+}
+
+/* Discounts: a red "−15%" on the card's picture and the old price crossed out by the price. */
+.sale {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  background: var(--red);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  padding: 5px 7px;
+  border-radius: 9px;
+  letter-spacing: -0.1px;
+}
+.sale.inl {
+  position: static;
+  display: inline-block;
+  vertical-align: 2px;
+  margin-left: 8px;
+}
+.was {
+  color: var(--grey);
+  font-weight: 400;
+  font-size: 0.87em;
+  margin-left: 6px;
+  text-decoration-thickness: 1px;
+}
+.rowpr {
+  text-align: right;
+  flex: none;
+}
+.rowpr .was {
+  display: block;
+  margin-left: 0;
+}
+/* The "before discount" input under a version's name in the price table. */
+.vrow input.wasin {
+  display: block;
+  width: 132px;
+  height: 32px;
+  margin-top: 6px;
+  text-align: left;
+  font-size: 16px;
+}
+/* On a card the price stays in one piece; the old price drops under it when the line is full. */
+.cardpr {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 6px;
+}
+.cardpr .now {
+  white-space: nowrap;
+}
+.cardpr .was {
+  margin-left: 0;
+}
+
+/* A notice that warns without being an error, and one that can be tapped. */
+.notice.warn {
+  background: var(--warn-bg);
+  color: var(--warn-ink);
+}
+button.notice.tap {
+  display: block;
+  width: calc(100% - 32px);
+  border: 0;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* A quieter text link (cancel, or an action that should not shout). */
+.linkb.grey {
+  color: var(--grey);
+  font-weight: 500;
+}
+
+/* Share: a small round button beside the shop's name, and over an item's photo. */
+.sharebtn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--fill);
+  color: var(--a-ink, var(--a));
+  display: grid;
+  place-items: center;
+  flex: none;
+  margin-left: auto;
+  align-self: flex-start;
+  transition: opacity 0.2s;
+}
+.sharebtn:active {
+  opacity: 0.55;
+  transition: none;
+}
+.photos-wrap {
+  position: relative;
+}
+.sharebtn.over {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  margin: 0;
+  background: var(--glass);
+  border: 0.5px solid var(--hairline);
+}
+
+/* Orders show what was ordered: the item's photo and name, as product lists do. */
+.ph.thumb {
+  width: 60px;
+  height: 60px;
+  border-radius: 12px;
+  background: var(--card2);
+  flex: none;
+  aspect-ratio: auto;
+}
+.or.pic {
+  gap: 12px;
+  padding: 10px 14px;
+}
+.or.pic + .or.pic::before {
+  left: 86px;
+}
+.or.pic .m > b {
+  display: block;
+  font-size: 16px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* The total and the step sit under the name, so a long name keeps the row's full width. */
+.or.pic .ft {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 5px;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.2px;
+}
+.or.pic .ft small {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--grey);
+}
+.or.pic .ft .cap2 {
+  margin: 0;
+}
+.oi {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 9px 14px;
+  position: relative;
+}
+.oi + .oi::before,
+.oi + .it::before {
+  content: "";
+  position: absolute;
+  left: 86px;
+  right: 0;
+  top: 0;
+  border-top: 0.5px solid var(--line);
+}
+.oi + .it::before {
+  left: 16px;
+}
+.oi .m {
+  flex: 1;
+  min-width: 0;
+}
+.oi .n {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.2px;
+}
+.oi .v {
+  font-size: 13px;
+  color: var(--grey);
+  margin-top: 1px;
+}
+.oi .n,
+.oi .v {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.oi em {
+  font-style: normal;
+  font-size: 16px;
+  flex: none;
+}
+
+/* Follow shops (follow.png): the pill beside the shop's name, its sheet, Following, Post. */
+.fpill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 32px;
+  padding: 0 14px 0 11px;
+  border-radius: 16px;
+  background: var(--a);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+  flex: none;
+  margin-left: auto;
+  align-self: flex-start;
+  transition: opacity 0.2s;
+}
+.fpill.on {
+  background: var(--fill);
+  color: var(--ink);
+}
+.fpill:active {
+  opacity: 0.55;
+  transition: none;
+}
+.fpill:disabled {
+  opacity: 0.45;
+}
+.fpill + .sharebtn {
+  margin-left: 0;
+}
+.follow-sheet .grab {
+  display: block;
+  width: 36px;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--mute);
+  margin: -8px auto 12px;
+}
+.follow-sheet h2 small {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 400;
+  color: var(--grey);
+  margin-top: 3px;
+}
+.lg.grad {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--a) 62%, #fff), var(--a));
+}
+.cnt {
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: var(--red);
+  color: #fff;
+  font-size: 12.5px;
+  font-weight: 600;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.stats.two {
+  grid-template-columns: repeat(2, 1fr);
+  text-align: center;
+}
+.post-box {
+  padding: 12px 14px 8px;
+}
+.post-box textarea {
+  width: 100%;
+  border: 0;
+  outline: none;
+  resize: none;
+  background: transparent;
+  font-size: 16px;
+  line-height: 1.4;
+}
+.post-box .cnt-l {
+  text-align: right;
+  font-size: 12.5px;
+  color: var(--grey);
+}
+.addph {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: calc(100% - 32px);
+  margin: 0 16px 18px;
+  height: 72px;
+  border: 1.5px dashed var(--line);
+  border-radius: 14px;
+  color: var(--a-ink, var(--a));
+  font-size: 16px;
+  font-weight: 600;
+}
+.addph:disabled {
+  opacity: 0.5;
+}
+.post-photo {
+  margin: 0 16px 18px;
+  text-align: center;
+}
+.post-photo img {
+  display: block;
+  width: 100%;
+  max-height: 260px;
+  object-fit: cover;
+  border-radius: 14px;
+  margin-bottom: 8px;
+}
+/* The Follow pill above the share button, so the shop's name keeps its width. */
+.shop-acts {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  flex: none;
+  align-self: flex-start;
+}
+.shop-acts .fpill,
+.shop-acts .sharebtn {
+  margin-left: 0;
+}
+/* The Unfollow button on a closed shop's row in Following. */
+.sl .row-act {
+  flex: none;
+  padding: 6px 4px;
+  font-size: 15px;
+  font-weight: 500;
+}
+.sl .row-act:disabled {
+  opacity: 0.45;
+}
+
+/* ── Verified badge ── */
+.seal {
+  display: inline-block;
+  flex: none;
+  vertical-align: -2px;
+  margin-left: 4px;
+}
+.shop-head h1 .sealbtn {
+  border: 0;
+  background: none;
+  padding: 0;
+  margin: 0;
+  display: inline-flex;
+  vertical-align: -2px;
+  cursor: pointer;
+}
+.shop-head h1 .sealbtn .seal {
+  margin-left: 6px;
+}
+.shopl .seal {
+  margin-left: 3px;
+  vertical-align: -1px;
+}
+.sl .n .seal {
+  vertical-align: -2px;
+}
+.seal-hero {
+  text-align: center;
+  padding: 14px 28px 8px;
+}
+.seal-hero .seal {
+  margin: 0;
+}
+.seal-hero h3 {
+  font-size: 20px;
+  font-weight: 700;
+  margin-top: 10px;
+}
+.seal-hero p {
+  font-size: 14.5px;
+  color: var(--grey);
+  margin-top: 4px;
+  line-height: 1.4;
+}
+.seal-sheet .g {
+  margin-top: 6px;
+}
+.vr {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 16px;
+  font-size: 15.5px;
+  text-align: left;
+}
+.vr + .vr {
+  border-top: 0.5px solid var(--line, #d1d1d6);
+}
+.vr > span {
+  flex: 1;
+  min-width: 0;
+}
+.vr small {
+  display: block;
+  font-size: 13px;
+  color: var(--grey);
+  margin-top: 2px;
+}
+.vr .ic {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex: none;
+  font-style: normal;
+  font-size: 13px;
+  font-weight: 700;
+  color: #fff;
+  background: var(--mute);
+}
+.vr .ic.ok {
+  background: #34c759;
+}
+.vr .ic.bad {
+  background: #ff3b30;
+}
+.vr .meter {
+  display: block;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--track);
+  margin-top: 6px;
+  overflow: hidden;
+}
+.vr .meter i {
+  display: block;
+  height: 100%;
+  background: var(--blue);
+  border-radius: 3px;
+}
+.bar .bar-note {
+  font-size: 13.5px;
+  color: var(--grey);
+  text-align: center;
+  margin: 0 0 8px;
+}
+.it.kv .num-in {
+  width: 84px;
+  text-align: right;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--a-ink, var(--a));
+  padding: 0;
+}
+.seal-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.seal-line .seal {
+  margin: 0;
+}
+.red-text {
+  color: #ff3b30;
+}
+.g.pad {
+  padding: 12px 16px;
+}
+.nowrap {
+  white-space: nowrap;
+}
+
+/* Shop profile, TikTok style: centred round picture, name, place, three numbers, then
+   Follow (wide) and Share side by side, then the shop's own words, centred. */
+.shop-head.tt {
+  display: block;
+  text-align: center;
+  padding: 20px 20px 4px;
+}
+.shop-head.tt .logo {
+  width: 96px;
+  height: 96px;
+  font-size: 38px;
+  margin: 0 auto 12px;
+}
+.shop-head.tt h1 {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+  line-height: 1.2;
+}
+.shop-head.tt .sealbtn {
+  vertical-align: -3px;
+}
+.shop-head.tt .m {
+  font-size: 14px;
+  margin-top: 4px;
+}
+.tt-stats {
+  display: flex;
+  justify-content: center;
+  margin: 16px auto 0;
+  max-width: 320px;
+}
+.tt-stat {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 0 6px;
+  position: relative;
+  background: none;
+  color: var(--ink);
+}
+.tt-stat + .tt-stat::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 22%;
+  height: 56%;
+  width: 0.5px;
+  background: var(--hairline);
+}
+.tt-stat b {
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.tt-stat b .st {
+  font-size: 15px;
+  letter-spacing: 0;
+}
+.tt-stat > span {
+  font-size: 13px;
+  color: var(--grey);
+}
+button.tt-stat:active {
+  opacity: 0.55;
+}
+.tt-acts {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin: 16px auto 0;
+  max-width: 320px;
+}
+.tt-acts .fpill {
+  flex: 1;
+  height: 44px;
+  border-radius: 10px;
+  justify-content: center;
+  font-size: 16px;
+  margin: 0;
+  align-self: auto;
+}
+.tt-acts .sharebtn {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  margin: 0;
+  align-self: auto;
+}
+.shop-head.tt + .shop-welcome,
+.shop-head.tt ~ .shop-welcome {
+  text-align: center;
+  padding: 12px 28px 0;
+}
+
+/* Sign-up: "‹ Back" before "Step 2 of 3", to fix an earlier step. */
+.steps-l {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+.step-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 16px;
+  color: var(--a-ink, var(--a));
+  margin-left: -4px;
+}
+.step-back svg {
+  transform: rotate(180deg);
+}
+.step-back:active {
+  opacity: 0.55;
+}
+
+/* Under a reason box: "Write at least 5 letters." */
+.need-l {
+  font-size: 13px;
+  color: var(--grey);
+  margin: 6px 4px 0;
+  text-align: left;
+}
+
+/* "Leave without saving?" */
+.leave-sheet h2 small {
+  display: block;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--grey);
+  margin-top: 4px;
+}
+.leave-acts {
+  display: grid;
+  gap: 8px;
+  padding: 4px 16px 0;
+}
+
+/* A "needs N letters" hint under a grouped box lines up with the group's text. */
+.g + .need-l {
+  margin: -12px 20px 16px;
+}
+
+/* A number in a row that needs attention (the dashboard's failed messages). */
+.it em.red-text {
+  color: var(--red);
+}
+
+/*
+ * Dark look (approved design, 25 Dec): iOS dark colours. Black pages, dark grey lists, grey
+ * text #98989F, a lighter blue; a shop's own colour stays (set in code, App.tsx).
+ */
+:root[data-theme="dark"] {
+  /* Defaults before App sets the shop's colour (lib/colour.ts accentFor/textAccent/tint). */
+  --a: #4a9be0;
+  --a-ink: #64a9e4;
+  --at: rgb(40, 60, 77);
+  --ink: #fff;
+  --grey: #98989f;
+  --grey2: #aeaeb2;
+  --fill: #1c1c1e;
+  --line: #38383a;
+  --red: #ff453a;
+  --green: #30d158;
+  --bg: #000;
+  --sheet: #1c1c1e;
+  --card2: #2c2c2e;
+  --ph: #1c1c1e;
+  --ph-ink: #48484a;
+  --mute: #48484a;
+  --track: #39393d;
+  --press-row: #2c2c2e;
+  --desc: #d1d1d6;
+  --seg: #1c1c1e;
+  --seg-on: #636366;
+  --hair: #38383a;
+  --hairline: rgba(84, 84, 88, 0.6);
+  --glass: rgba(0, 0, 0, 0.85);
+  --glass-line: rgba(84, 84, 88, 0.65);
+  --toast: #3a3a3ce6;
+  --swatch-line: rgba(255, 255, 255, 0.28);
+  --blue: #4a9be0;
+  --ok-bg: #12331d;
+  --wa-ink: #ff9f0a;
+  --wa-bg: #3a2810;
+  --no-ink: #ff6961;
+  --no-bg: #3b1917;
+  --warn-ink: #ffd60a;
+  --warn-bg: #3a2e0a;
+  --wait-bg: #3a2a12;
+  --mark-bg: #ffffff;
+  --mark-fg: #111111;
+}
+/* Inside a sheet, lists sit one step lighter than the sheet itself, as on iPhone. */
+:root[data-theme="dark"] .sheet {
+  --fill: #2c2c2e;
+  --card2: #3a3a3c;
+}
+/* The Yene Store mark: white on black in the light look, black on white in the dark one. */
+.yene-mark circle {
+  fill: var(--mark-bg);
+}
+.yene-mark path {
+  fill: var(--mark-fg);
+}
+
+/* Ads (design-renders-2026-12-25/ads.png) */
+.adtag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-size: 10.5px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--grey);
+  background: var(--fill);
+  vertical-align: 2px;
+}
+.adban {
+  margin: 0 16px 14px;
+}
+.adban-strip {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  border-radius: 16px;
+}
+.adban-strip::-webkit-scrollbar {
+  display: none;
+}
+.adban-one {
+  position: relative;
+  flex: 0 0 100%;
+  scroll-snap-align: start;
+  aspect-ratio: 5 / 2;
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--fill);
+  display: block;
+  padding: 0;
+}
+.adban-one img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.adban-by {
+  position: absolute;
+  left: 10px;
+  top: 10px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.42);
+}
+.adban-dots {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  padding-top: 8px;
+}
+.adban-dots i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--mute);
+}
+.adban-dots i.s {
+  background: var(--grey2);
+}
+/* A round choice marker (Promote's "Where"), like iOS's radio rows. */
+.radio {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1.5px solid var(--mute);
+  box-sizing: border-box;
+}
+.radio.on {
+  border: 6px solid var(--a);
+}
+.it:disabled .radio {
+  opacity: 0.45;
+}
+.bar.promo .pill {
+  flex: none;
+  width: auto;
+  padding: 0 30px;
+}
+.promo-sum {
+  flex: 1;
+  min-width: 0;
+}
+.promo-sum small {
+  display: block;
+  font-size: 12.5px;
+  color: var(--grey);
+}
+.promo-sum b {
+  font-size: 18px;
+  letter-spacing: -0.3px;
+}
+.ad-stats {
+  text-align: center;
+}
+
+/* Ad times (adtimes.png) */
+.chips.wrap {
+  flex-wrap: wrap;
+  overflow: visible;
+}
+.chip.two {
+  height: auto;
+  min-height: 46px;
+  padding: 6px 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 1px;
+  line-height: 1.2;
+}
+.chip.two small {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--grey);
+}
+.chip.two.s small {
+  color: rgba(255, 255, 255, 0.85);
+}
+.stepper {
+  flex: none;
+  display: inline-flex;
+  margin-left: 12px;
+  border-radius: 9px;
+  background: var(--seg);
+  overflow: hidden;
+}
+.stepper button {
+  width: 46px;
+  height: 32px;
+  font-size: 20px;
+  line-height: 1;
+  color: var(--a-ink, var(--a));
+}
+.stepper button + button {
+  border-left: 0.5px solid var(--hairline);
+}
+.stepper button:disabled {
+  color: var(--grey);
+  opacity: 0.5;
+}
+.it.kv.step > span {
+  flex: 1;
+  max-width: none;
+}
+.it.kv.step > em {
+  flex: none;
+  white-space: nowrap;
+}
+.kv-btn {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-right: 12px;
+  padding: 0;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+}
+.kv-btn em {
+  font-style: normal;
+  font-size: 17px;
+  color: var(--grey);
+}
+.gl.ad-change {
+  margin-top: -8px;
+  padding-bottom: 12px;
+}
+
+/* The main "add" action: a blue capsule floating bottom right, above the tab bar when there is one. */
+.fab-space {
+  height: 76px;
+}
+.fab {
+  position: fixed;
+  z-index: 11;
+  right: max(18px, calc((100vw - 560px) / 2 + 18px));
+  bottom: calc(var(--safe-b) + 22px);
+  height: 52px;
+  padding: 0 22px 0 17px;
+  border: 0;
+  border-radius: 26px;
+  background: var(--a);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 17px;
+  font-weight: 600;
+}
+.fab.up {
+  bottom: calc(var(--safe-b) + 78px);
+}
+.fab:active:not(:disabled) {
+  transform: scale(0.96);
+}
+.fab:disabled {
+  opacity: 0.45;
+}
+/* Second buttons are tinted with the accent, not grey, so they never look switched off. */
+.pill.grey {
+  background: var(--fill);
+  background: color-mix(in srgb, var(--a-ink, var(--a)) 13%, transparent);
+  color: var(--a-ink, var(--a));
+}
+.pill.grey.danger,
+.pill.grey.red-text {
+  background: color-mix(in srgb, var(--red) 12%, transparent);
+  color: var(--red);
+}
+/* On white the tinted text is darkened so it stays easy to read (dark mode keeps the bright one). */
+:root:not([data-theme="dark"]) .pill.grey {
+  background: color-mix(in srgb, var(--a-ink, var(--a)) 10%, transparent);
+  color: color-mix(in srgb, var(--a-ink, var(--a)) 78%, #000);
+}
+:root:not([data-theme="dark"]) .pill.grey.danger,
+:root:not([data-theme="dark"]) .pill.grey.red-text {
+  background: color-mix(in srgb, var(--red) 10%, transparent);
+  color: color-mix(in srgb, var(--red) 72%, #000);
+}
+
+/* "Ask the seller" (kinds.png): a pill with an icon before its words, as a tel: link. */
+.pill.ic {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-decoration: none;
+  color: var(--a-ink, var(--a));
+}
+/* One request in the shop's list (K5): who, what, when, then Call and Mark handled. */
+.rq .two2 {
+  display: flex;
+  gap: 10px;
+  padding: 10px 16px;
+}
+.rq .two2 .pill {
+  height: 40px;
+  font-size: 15px;
+  flex: 1 1 0;
+}
+
+/* Shop kinds editor (super admin): picture choices, remove and add rows */
+.kind-ic {
+  aspect-ratio: 1;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  background: var(--fill);
+  color: var(--ink);
+}
+.kind-ic.s {
+  color: #fff;
+}
+.it.danger {
+  color: var(--red);
+  justify-content: center;
+}
+.it.link {
+  color: var(--blue);
+  gap: 8px;
+}
+.pill.small {
+  height: 32px;
+  padding: 0 14px;
+  font-size: 15px;
+  flex: none;
+  width: auto;
+}
+/* Requests (ask the seller): a row's name with its details stacked under it */
+.it .tx {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.it .tx small {
+  color: var(--grey);
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+/* For you (foryou.png): a "•••" on each card for "Why you see this", and the reason line. */
+.fy-card {
+  position: relative;
+  min-width: 0;
+}
+.fy-card > .card {
+  width: 100%;
+}
+.fy-more {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  height: 26px;
+  min-width: 34px;
+  padding: 0 8px;
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  color: var(--ink);
+  font-size: 11px;
+  letter-spacing: 1px;
+  line-height: 26px;
+}
+.fy-more:active {
+  opacity: 0.55;
+}
+.fy-why {
+  margin: -4px 20px 10px;
+  font-size: 13px;
+  color: var(--grey);
+}

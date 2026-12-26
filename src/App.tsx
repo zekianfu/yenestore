@@ -1,0 +1,1124 @@
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { kindFor, loadKinds, useKinds } from "./lib/kinds";
+import { MyRequestsView, RequestFormView, ShopRequestsView } from "./views/RequestViews";
+import {
+  api,
+  ApiError,
+  hasSession,
+  onSessionEnded,
+  setToken,
+  type AdPlace,
+  type Entry,
+  type Language,
+  type Me,
+  type PaymentTab,
+  type OrderFilter,
+  type ShopFilter,
+  type ShopPage,
+} from "./lib/api";
+import { addToCart, loadCart, saveCart, setQty, type CartItem } from "./lib/cart";
+import { accentFor, textAccent, tint } from "./lib/colour";
+import { useTheme } from "./lib/theme";
+import { LANGUAGES, setLanguage, t } from "./lib/i18n";
+import { stackFor } from "./lib/start-stack";
+import {
+  closeApp,
+  isInTelegram,
+  rawInitData,
+  showBackButton,
+  startTelegram,
+  storageGet,
+  storageSet,
+} from "./lib/telegram";
+import { AdminDecideView, AdminPaperView, AdminRequestView, AdminRequestsView } from "./views/AdminViews";
+import { AdminHomeView, AdminShopsView, AdminShopView } from "./views/AdminShopViews";
+import {
+  AdminBlocksView,
+  AdminBuyersView,
+  AdminBuyerView,
+  AdminOrdersView,
+  AdminOrderView,
+} from "./views/AdminOrderViews";
+import { AdminReportsView } from "./views/AdminReportViews";
+import { AdminBuyerReportView, AdminBuyerReportsView } from "./views/AdminBuyerReportViews";
+import { AdminStuckView } from "./views/AdminStuckView";
+import { HelpView, ReportView } from "./views/HelpViews";
+import {
+  AdminRecordView,
+  AdminSwitchesView,
+  AdminMessagesView,
+  AdminSettingsView,
+  AdminSettingView,
+  AdminStaffInviteView,
+  AdminStaffMemberView,
+  AdminStaffView,
+  StaffJoinView,
+} from "./views/AdminStaffViews";
+import { AdminKindView, AdminKindsView } from "./views/AdminKindViews";
+import { ForYouView } from "./views/ForYouViews";
+import { ApplyView, HomeView } from "./views/ApplyView";
+import { CartView } from "./views/CartView";
+import { LanguageView } from "./views/LanguageView";
+import { ManageOrderView, ManageOrdersView, ManagePickView } from "./views/ManageViews";
+import { DeliveryView } from "./views/DeliveryView";
+import { LookView, ManageShopView } from "./views/LookView";
+import { InviteView, JoinView, MemberView, TeamView } from "./views/TeamView";
+import { ProductEditView, ProductsView } from "./views/ProductAdmin";
+import { OrderView, OrdersView } from "./views/OrderViews";
+import { BlocksView } from "./views/BlocksView";
+import { PauseView } from "./views/PauseView";
+import { ProductView } from "./views/ProductView";
+import { ContactView, PoliciesView, SetupLinkView, SetupView, ShareKitView } from "./views/SetupViews";
+import { ShopAboutView, ShopView } from "./views/ShopView";
+import { AdminSearchView, ManageSearchView } from "./views/SearchViews";
+import {
+  AdminTabBar,
+  Center,
+  ManageTabBar,
+  PageTitle,
+  TabBar,
+  TopBar,
+  type AdminTab,
+  type BuyerTab,
+  type ManageTab,
+} from "./views/common";
+import { AlertEditView, AlertView, AlertsView } from "./views/AlertViews";
+import { FollowingView, PostView } from "./views/FollowViews";
+import {
+  AdminVerifyListView,
+  AdminVerifyRulesView,
+  AdminVerifyView,
+  OwnerVerifyView,
+} from "./views/VerifyViews";
+import {
+  AdminAdPlaceView,
+  AdminAdsView,
+  AdminAdView,
+  AdminHouseBannerView,
+  ManageAdsView,
+  PromoteView,
+  type PromoteStart,
+} from "./views/AdViews";
+import { AppearanceView, MenuView, SettingsView, type MenuArea } from "./views/MenuView";
+import {
+  AdminBillingView,
+  AdminPaymentsView,
+  AdminPaymentView,
+  AdminPlanView,
+  ManageBillingView,
+  ManagePayView,
+} from "./views/BillingViews";
+import { cancelRestoreScroll, restoreScroll } from "./lib/scroll";
+import { ErrorBoundary } from "./components/ErrorBoundary";
+import { OfflineBar } from "./components/OfflineBar";
+import {
+  AdminShopReviewsView,
+  ManageReviewsView,
+  MarketHomeView,
+  MarketOrdersView,
+  MarketSearchView,
+  MarketShopsView,
+  MarketTabBar,
+  RateView,
+  ReviewsView,
+} from "./views/MarketViews";
+import { allowLeave, leaveBlocked, setLeaveAsker } from "./lib/leave-guard";
+
+export type Route =
+  | { name: "home" }
+  | { name: "shop"; code: string }
+  | { name: "search"; code: string }
+  | { name: "product"; code: string; id: string; from?: "market" }
+  | { name: "cart"; code: string }
+  | { name: "orders"; code: string }
+  /** "Ask the seller" shops (kinds.png): the request form, and the buyer's requests there. */
+  | { name: "request"; code: string; id: string }
+  | { name: "requests"; code: string }
+  | { name: "order"; code: string; id: string; fresh?: boolean }
+  | { name: "managePick" }
+  | { name: "manage"; code: string }
+  | { name: "manageOrder"; code: string; number: number }
+  | { name: "manageProducts"; code: string }
+  | { name: "manageProduct"; code: string; id?: string }
+  | { name: "manageShop"; code: string }
+  | { name: "manageLook"; code: string }
+  | { name: "manageDelivery"; code: string }
+  | { name: "manageTeam"; code: string }
+  | { name: "manageMember"; code: string; userId: number }
+  | { name: "manageInvite"; code: string }
+  | { name: "manageSetup"; code: string }
+  | { name: "manageSetupLink"; code: string }
+  | { name: "manageContact"; code: string }
+  | { name: "managePause"; code: string }
+  | { name: "manageBlocks"; code: string }
+  | { name: "managePolicies"; code: string }
+  | { name: "manageShare"; code: string }
+  | { name: "manageSearch"; code: string }
+  | { name: "manageBilling"; code: string }
+  | { name: "managePay"; code: string }
+  | { name: "join"; token: string }
+  | { name: "apply" }
+  | { name: "adminHome" }
+  | { name: "adminShops"; status?: ShopFilter }
+  | { name: "adminShop"; id: number }
+  | { name: "adminOrders"; status?: OrderFilter }
+  | { name: "adminOrder"; id: number }
+  | { name: "adminBuyers" }
+  | { name: "adminBuyer"; id: number }
+  | { name: "adminBlocks" }
+  | { name: "adminReports" }
+  | { name: "adminStaff" }
+  | { name: "adminStaffMember"; userId: number }
+  | { name: "adminStaffInvite" }
+  | { name: "adminRecord" }
+  | { name: "adminSwitches" }
+  | { name: "adminKinds" }
+  | { name: "adminKind"; key?: string }
+  | { name: "adminMessages" }
+  | { name: "adminSettings" }
+  | { name: "adminSetting"; key: "cities" | "ask_reasons" | "decline_reasons" | "support_contact" }
+  | { name: "adminBuyerReports" }
+  | { name: "adminBuyerReport"; id: number }
+  | { name: "adminStuck" }
+  | { name: "help" }
+  | { name: "report"; code: string; product?: string; title: string }
+  | { name: "shopAbout"; code: string }
+  | { name: "deleted" }
+  | { name: "staffJoin"; token: string }
+  | { name: "adminRequests" }
+  | { name: "adminSearch" }
+  | { name: "adminRequest"; id: number }
+  | { name: "adminPaper"; id: number; kind: "licence" | "id" | "shop" | "receipt"; title: string }
+  | { name: "adminBilling" }
+  | { name: "adminPlan"; id?: number }
+  | { name: "adminPayments"; tab?: PaymentTab }
+  | { name: "adminPayment"; id: number }
+  | { name: "adminReceipt"; id: number; title: string }
+  | { name: "adminDecide"; id: number; kind: "ask" | "decline"; shopName: string; feeWaiting?: boolean }
+  | { name: "language" }
+  | { name: "menu"; area: MenuArea; code?: string }
+  | { name: "settings" }
+  | { name: "forYou" }
+  | { name: "appearance" }
+  | { name: "message"; title: string; text?: string }
+  | { name: "market" }
+  | { name: "marketSearch" }
+  | { name: "marketShops" }
+  | { name: "marketOrders" }
+  | { name: "reviews"; code: string }
+  | { name: "rate"; code: string; id: string }
+  | { name: "manageReviews"; code: string }
+  | { name: "adminShopReviews"; id: number; shopName: string }
+  | { name: "alerts" }
+  | { name: "following" }
+  | { name: "managePost"; code: string }
+  | { name: "manageVerify"; code: string }
+  | { name: "adminVerifyList" }
+  | { name: "adminVerify"; id: number }
+  | { name: "adminVerifyRules" }
+  | { name: "manageAds"; code: string }
+  | { name: "managePromote"; code: string; again?: PromoteStart }
+  | { name: "adminAds" }
+  | { name: "adminAd"; id: number }
+  | { name: "adminAdPlace"; place: AdPlace }
+  | { name: "adminHouseBanner" }
+  | { name: "alert"; id: number }
+  | { name: "alertEdit"; id?: number; label?: string };
+
+export interface Nav {
+  go: (r: Route) => void;
+  replace: (r: Route) => void;
+  back: () => void;
+  /** Back to this page if it is open below (closing the pages above it), else start again from it. */
+  backTo: (r: Route) => void;
+}
+
+/** Exchanges Telegram's signed data for an API session, and finds the saved language. */
+async function openSession(initData: string) {
+  const res = await api<{ token: string; entry: Entry; me: Me }>("/session", { body: { initData } });
+  setToken(res.token);
+  void loadKinds(); // what shops sell (kinds.png), needed by most pages
+  const saved = (res.me.language ?? (await storageGet("language"))) as Language | null;
+  // A language no longer offered (Afaan Oromoo, until it is written) is asked for again.
+  const language = saved && LANGUAGES.some((l) => l.id === saved) ? saved : null;
+  return { ...res, language };
+}
+
+/** Read once at start: Telegram passes the signed data in the launch address. */
+function launchData(): string | null {
+  startTelegram();
+  return rawInitData();
+}
+
+type PageMotion = "push" | "pop" | "none";
+
+export function App() {
+  const [initData] = useState(launchData);
+  const [state, setState] = useState<"loading" | "ready" | "outside" | "error">(
+    initData ? "loading" : "outside",
+  );
+  const [error, setError] = useState("");
+  const [me, setMe] = useState<Me | null>(null);
+  const kinds = useKinds();
+  const [stack, setStack] = useState<Route[]>([]);
+  const [needLanguage, setNeedLanguage] = useState(false);
+  const [shops, setShops] = useState<Record<string, ShopPage>>({});
+  const [carts, setCarts] = useState<Record<string, CartItem[]>>({});
+
+  const [attempt, setAttempt] = useState(0);
+  // The session lasts an hour without use. While the app is on screen a light request every ten
+  // minutes keeps it going; when it has run out, one clear page says so.
+  const [ended, setEnded] = useState(false);
+  useEffect(() => {
+    onSessionEnded(() => setEnded(true));
+    const ping = () => {
+      if (document.visibilityState === "visible" && hasSession()) void api("/me").catch(() => {});
+    };
+    const timer = setInterval(ping, 10 * 60_000);
+    document.addEventListener("visibilitychange", ping);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", ping);
+    };
+  }, []);
+  // Where each page below the top one was scrolled to, so back returns to the same place.
+  const scrolls = useRef<number[]>([]);
+  // How deep the stack is, counted at every tap (not after drawing), so two quick taps
+  // in a row still save and restore the right page's place. Read only in taps.
+  const depth = useRef(1);
+  useEffect(() => {
+    if (!initData) return;
+    let alive = true;
+    openSession(initData).then(
+      (res) => {
+        if (!alive) return;
+        setToken(res.token);
+        setMe(res.me);
+        if (res.language) setLanguage(res.language);
+        setNeedLanguage(!res.language);
+        // A link that opens deep starts with pages under it: Back counts them too.
+        const start = stackFor(res.entry, res.me);
+        depth.current = start.length;
+        scrolls.current = [];
+        setStack(start);
+        setState("ready");
+      },
+      (err: unknown) => {
+        if (!alive) return;
+        setError(err instanceof ApiError ? err.message : t().openFromTelegram);
+        setState("error");
+      },
+    );
+    return () => {
+      alive = false;
+    };
+  }, [initData, attempt]);
+
+  const route = stack[stack.length - 1];
+  // How the current page arrived: slid in from the right (go), back from the left (back),
+  // or in place (replace, as switching tabs on an iPhone).
+  const [motion, setMotion] = useState<PageMotion>("none");
+  // The stack as last drawn, for backTo (read only in taps).
+  const stackNow = useRef(stack);
+  useLayoutEffect(() => {
+    stackNow.current = stack;
+  }, [stack]);
+  // "Leave without saving?": the move that waits for their answer.
+  const [leaving, setLeaving] = useState<null | (() => void)>(null);
+  // Moves inside a page (a sign-up step's Back) ask the same question as page changes.
+  useEffect(() => {
+    setLeaveAsker((move) => {
+      if (!leaveBlocked()) return move();
+      setLeaving(() => () => {
+        allowLeave();
+        move();
+      });
+    });
+    return () => setLeaveAsker(null);
+  }, []);
+  const nav: Nav = useMemo(() => {
+    const raw: Nav = {
+      go: (r) => {
+        cancelRestoreScroll();
+        scrolls.current[depth.current - 1] = window.scrollY;
+        depth.current += 1;
+        setStack((s) => [...s, r]);
+        setMotion("push");
+        window.scrollTo(0, 0);
+      },
+      replace: (r) => {
+        cancelRestoreScroll();
+        setStack((s) => [...s.slice(0, -1), r]);
+        setMotion("none");
+        window.scrollTo(0, 0);
+      },
+      back: () => {
+        if (depth.current <= 1) return;
+        depth.current -= 1;
+        restoreScroll(scrolls.current[depth.current - 1] ?? 0);
+        setStack((s) => (s.length > 1 ? s.slice(0, -1) : s));
+        setMotion("pop");
+      },
+      backTo: (r) => {
+        cancelRestoreScroll();
+        const s = stackNow.current;
+        const key = JSON.stringify(r);
+        // The nearest copy (a page can be open twice, e.g. the shop opened again from Look).
+        let at = -1;
+        for (let i = s.length - 1; i >= 0; i--) {
+          if (JSON.stringify(s[i]) === key) {
+            at = i;
+            break;
+          }
+        }
+        if (at >= 0 && at < s.length - 1) {
+          depth.current = at + 1;
+          restoreScroll(scrolls.current[at] ?? 0);
+          setStack(s.slice(0, at + 1));
+          setMotion("pop");
+        } else {
+          depth.current = 1;
+          scrolls.current = [];
+          setStack([r]);
+          setMotion("none");
+          window.scrollTo(0, 0);
+        }
+      },
+    };
+    // Any move away from a form with unsaved changes asks first.
+    const ask = (move: () => void) => {
+      if (!leaveBlocked()) return move();
+      setLeaving(() => () => {
+        allowLeave();
+        move();
+      });
+    };
+    return {
+      go: (r) => ask(() => raw.go(r)),
+      replace: (r) => ask(() => raw.replace(r)),
+      back: () => ask(() => raw.back()),
+      backTo: (r) => ask(() => raw.backTo(r)),
+    };
+  }, []);
+
+  useEffect(() => (stack.length > 1 ? showBackButton(nav.back) : undefined), [stack.length, nav]);
+  // Outside Telegram there is no Back button. While developing, Escape goes back.
+  useEffect(() => {
+    if (!import.meta.env.DEV || isInTelegram()) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") nav.back();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [nav]);
+
+  // The shop's colour (plan: one accent per shop).
+  const code = route && "code" in route ? route.code : undefined;
+  const shopPage = code ? shops[code] : undefined;
+  // Owner screens use the colour of the shop they manage, so they look like that shop too.
+  const managedColour = code ? me?.shops.find((s) => s.code === code)?.accentColor : undefined;
+  const theme = useTheme();
+  useEffect(() => {
+    const chosen = shopPage?.shop.accentColor ?? managedColour;
+    const color = accentFor(chosen, theme);
+    document.documentElement.style.setProperty("--a", color);
+    document.documentElement.style.setProperty("--a-ink", textAccent(chosen, theme));
+    document.documentElement.style.setProperty("--at", tint(color, theme));
+  }, [shopPage?.shop.accentColor, managedColour, theme]);
+
+  const cartsLoaded = useRef(new Set<string>());
+  const loadShop = useCallback(async (c: string) => {
+    const page = await api<ShopPage>(`/shops/${c}`);
+    setShops((s) => ({ ...s, [c]: page }));
+    if (!cartsLoaded.current.has(c)) {
+      cartsLoaded.current.add(c);
+      const items = await loadCart(c);
+      setCarts((s) => ({ ...s, [c]: s[c] ?? items }));
+    }
+    return page;
+  }, []);
+
+  const updateCart = useCallback((c: string, fn: (items: CartItem[]) => CartItem[]) => {
+    setCarts((s) => {
+      const next = fn(s[c] ?? []);
+      void saveCart(c, next);
+      return { ...s, [c]: next };
+    });
+  }, []);
+
+  const chooseLanguage = async (l: Language) => {
+    setLanguage(l);
+    setNeedLanguage(false);
+    void storageSet("language", l);
+    await api("/me/language", { method: "PUT", body: { language: l } }).catch(() => {});
+  };
+
+  if (ended)
+    return (
+      <Center
+        brand
+        title={t().sessionEnded}
+        text={t().sessionEndedText}
+        action={isInTelegram() ? { label: t().closeApp, onClick: closeApp } : undefined}
+      />
+    );
+  if (state === "loading") return <Center brand title={t().loading} />;
+  if (state === "outside") return <Center brand title="Yene Store" text={t().openFromTelegram} />;
+  if (state === "error" || !me || !route)
+    return (
+      <Center
+        brand
+        title={error || t().openFromTelegram}
+        action={{
+          label: t().tryAgain,
+          onClick: () => {
+            setState("loading");
+            setAttempt((n) => n + 1);
+          },
+        }}
+      />
+    );
+  if (needLanguage) return <LanguageView onPick={(l) => void chooseLanguage(l)} />;
+
+  const cart = code ? (carts[code] ?? []) : [];
+  // Cars, rentals and houses take requests, not orders: the owner's first tab shows them.
+  const askShop = (c: string) => kindFor(me?.shops.find((s) => s.code === c)?.type, kinds)?.mode === "ask";
+  const tabs = (active: BuyerTab, c: string) => (
+    <TabBar
+      active={active}
+      cartCount={cart.reduce((n, i) => n + i.qty, 0)}
+      ask={shops[c]?.shop.kind?.mode === "ask"}
+      onPick={(tab) => nav.replace({ name: tab, code: c })}
+      onExplore={shops[c]?.shop.otherShops === true ? () => nav.go({ name: "market" }) : undefined}
+    />
+  );
+
+  const manageTabs = (active: ManageTab, c: string) => (
+    <ManageTabBar
+      active={active}
+      ask={askShop(c)}
+      onPick={(tab) =>
+        nav.replace(
+          tab === "orders"
+            ? { name: "manage", code: c }
+            : tab === "products"
+              ? { name: "manageProducts", code: c }
+              : tab === "search"
+                ? { name: "manageSearch", code: c }
+                : { name: "manageShop", code: c },
+        )
+      }
+    />
+  );
+
+  const adminTabs = (active: AdminTab) => (
+    <AdminTabBar
+      active={active}
+      showRequests={me.platformRole !== "support"}
+      onPick={(tab) =>
+        nav.replace(
+          tab === "dashboard"
+            ? { name: "adminHome" }
+            : tab === "requests"
+              ? { name: "adminRequests" }
+              : tab === "search"
+                ? { name: "adminSearch" }
+                : { name: "adminShops" },
+        )
+      }
+    />
+  );
+
+  // Arrow, not a function declaration, so TypeScript keeps route and me narrowed inside.
+  const page = () => {
+    switch (route.name) {
+      case "home":
+        return <HomeView nav={nav} isAdmin={me.isAdmin} />;
+      case "market":
+        return (
+          <>
+            {/* Draws its own tab bar: none while the marketplace is switched off. */}
+            <MarketHomeView me={me} nav={nav} />
+          </>
+        );
+      case "marketSearch":
+        return (
+          <>
+            <MarketSearchView nav={nav} />
+            <MarketTabBar active="marketSearch" nav={nav} />
+          </>
+        );
+      case "forYou":
+        return <ForYouView nav={nav} />;
+      case "marketShops":
+        return (
+          <>
+            <MarketShopsView nav={nav} />
+            <MarketTabBar active="marketShops" nav={nav} />
+          </>
+        );
+      case "marketOrders":
+        return (
+          <>
+            <MarketOrdersView nav={nav} />
+            <MarketTabBar active="marketOrders" nav={nav} />
+          </>
+        );
+      case "alerts":
+        return <AlertsView nav={nav} />;
+      case "following":
+        return <FollowingView nav={nav} />;
+      case "managePost":
+        return (
+          <PostView
+            code={route.code}
+            isOwner={me.shops.find((s) => s.code === route.code)?.role === "owner"}
+            nav={nav}
+          />
+        );
+      case "alert":
+        return <AlertView id={route.id} nav={nav} />;
+      case "manageVerify":
+        return <OwnerVerifyView code={route.code} />;
+      case "adminVerifyList":
+        return <AdminVerifyListView nav={nav} />;
+      case "adminVerify":
+        return <AdminVerifyView id={route.id} nav={nav} />;
+      case "adminVerifyRules":
+        return <AdminVerifyRulesView nav={nav} />;
+      case "manageAds":
+        return <ManageAdsView code={route.code} me={me} nav={nav} />;
+      case "managePromote":
+        return <PromoteView code={route.code} nav={nav} again={route.again} />;
+      case "adminAds":
+        return <AdminAdsView me={me} nav={nav} />;
+      case "adminAd":
+        return <AdminAdView id={route.id} nav={nav} />;
+      case "adminAdPlace":
+        return <AdminAdPlaceView place={route.place} nav={nav} />;
+      case "adminHouseBanner":
+        return <AdminHouseBannerView nav={nav} />;
+      case "alertEdit":
+        return <AlertEditView id={route.id} label={route.label} me={me} nav={nav} />;
+      case "reviews":
+        return <ReviewsView code={route.code} shopName={shopPage?.shop.name ?? ""} />;
+      case "rate":
+        return <RateView code={route.code} id={route.id} shopName={shopPage?.shop.name ?? ""} nav={nav} />;
+      case "manageReviews":
+        return <ManageReviewsView code={route.code} me={me} />;
+      case "adminShopReviews":
+        return <AdminShopReviewsView id={route.id} shopName={route.shopName} me={me} />;
+      case "adminHome":
+        return (
+          <>
+            <AdminHomeView me={me} nav={nav} />
+            {adminTabs("dashboard")}
+          </>
+        );
+      case "adminShops":
+        return (
+          <>
+            <AdminShopsView nav={nav} status={route.status} />
+            {adminTabs("shops")}
+          </>
+        );
+      case "adminSearch":
+        return (
+          <>
+            <AdminSearchView nav={nav} />
+            {adminTabs("search")}
+          </>
+        );
+      case "adminShop":
+        return <AdminShopView id={route.id} nav={nav} />;
+      case "adminOrders":
+        return <AdminOrdersView nav={nav} status={route.status} />;
+      case "adminOrder":
+        return <AdminOrderView id={route.id} nav={nav} />;
+      case "adminBuyers":
+        return <AdminBuyersView nav={nav} />;
+      case "adminBuyer":
+        return <AdminBuyerView id={route.id} nav={nav} />;
+      case "adminBlocks":
+        return <AdminBlocksView />;
+      case "adminReports":
+        return <AdminReportsView me={me} setMe={setMe} nav={nav} />;
+      case "adminBuyerReports":
+        return <AdminBuyerReportsView nav={nav} />;
+      case "adminBuyerReport":
+        return <AdminBuyerReportView id={route.id} me={me} nav={nav} />;
+      case "adminStuck":
+        return <AdminStuckView me={me} />;
+      case "help":
+        return <HelpView />;
+      case "report":
+        return <ReportView code={route.code} product={route.product} title={route.title} />;
+      case "deleted":
+        return (
+          <Center
+            title={t().accountDeleted}
+            text={t().accountDeletedSub}
+            action={isInTelegram() ? { label: t().closeApp, onClick: closeApp } : undefined}
+          />
+        );
+      case "adminStaff":
+        return <AdminStaffView nav={nav} />;
+      case "adminStaffMember":
+        return <AdminStaffMemberView userId={route.userId} nav={nav} />;
+      case "adminStaffInvite":
+        return <AdminStaffInviteView />;
+      case "adminRecord":
+        return <AdminRecordView />;
+      case "adminSwitches":
+        return <AdminSwitchesView />;
+      case "adminKinds":
+        return <AdminKindsView nav={nav} />;
+      case "adminKind":
+        return <AdminKindView nav={nav} kindKey={route.key} />;
+      case "adminMessages":
+        return <AdminMessagesView />;
+      case "adminSettings":
+        return <AdminSettingsView nav={nav} />;
+      case "adminSetting":
+        return <AdminSettingView settingKey={route.key} nav={nav} />;
+      case "staffJoin":
+        return (
+          <StaffJoinView
+            token={route.token}
+            nav={nav}
+            onJoined={(next) => {
+              setMe(next);
+              nav.replace({ name: "adminHome" });
+            }}
+          />
+        );
+      case "adminRequests":
+        return (
+          <>
+            <AdminRequestsView nav={nav} />
+            {adminTabs("requests")}
+          </>
+        );
+      case "adminRequest":
+        return <AdminRequestView id={route.id} nav={nav} />;
+      case "adminPaper":
+        return (
+          <AdminPaperView path={`/admin/requests/${route.id}/papers/${route.kind}`} title={route.title} />
+        );
+      case "adminReceipt":
+        return <AdminPaperView path={`/admin/payments/${route.id}/receipt`} title={route.title} />;
+      case "adminBilling":
+        return <AdminBillingView nav={nav} />;
+      case "adminPlan":
+        return <AdminPlanView id={route.id} nav={nav} />;
+      case "adminPayments":
+        return <AdminPaymentsView nav={nav} tab={route.tab} />;
+      case "adminPayment":
+        return <AdminPaymentView id={route.id} me={me} nav={nav} />;
+      case "adminDecide":
+        return (
+          <AdminDecideView
+            id={route.id}
+            kind={route.kind}
+            shopName={route.shopName}
+            feeWaiting={route.feeWaiting === true}
+            nav={nav}
+          />
+        );
+      case "apply":
+        return <ApplyView me={me} setMe={setMe} nav={nav} />;
+      case "menu":
+        return (
+          <MenuView
+            me={me}
+            area={route.area}
+            code={route.code}
+            nav={nav}
+            // The way to the marketplace, unless this shop's plan hides other shops.
+            showMarket={
+              route.area === "home" ||
+              (route.area === "buyer" && !!route.code && shops[route.code]?.shop.otherShops === true)
+            }
+          />
+        );
+      case "settings":
+        return <SettingsView me={me} setMe={setMe} nav={nav} />;
+      case "appearance":
+        return <AppearanceView />;
+      case "language":
+        return (
+          <LanguageView
+            onPick={(l) => {
+              void chooseLanguage(l);
+              nav.back();
+            }}
+          />
+        );
+      case "message":
+        return <Center title={route.title} text={route.text} />;
+      case "shop":
+        return (
+          <>
+            <ShopView code={route.code} page={shopPage} loadShop={loadShop} nav={nav} />
+            {shopPage && tabs("shop", route.code)}
+          </>
+        );
+      case "shopAbout":
+        return (
+          <ShopAboutView
+            code={route.code}
+            page={shopPage}
+            loadShop={loadShop}
+            onReport={
+              me.shops.some((s) => s.code === route.code)
+                ? undefined
+                : () => nav.go({ name: "report", code: route.code, title: shopPage?.shop.name ?? "" })
+            }
+          />
+        );
+      case "search":
+        return (
+          <>
+            <ShopView code={route.code} page={shopPage} loadShop={loadShop} nav={nav} searching />
+            {shopPage && tabs("search", route.code)}
+          </>
+        );
+      case "product":
+        return (
+          <ProductView
+            code={route.code}
+            id={route.id}
+            fromMarket={route.from === "market"}
+            page={shopPage}
+            loadShop={loadShop}
+            nav={nav}
+            cartCount={cart.reduce((n, i) => n + i.qty, 0)}
+            onReport={
+              me.shops.some((s) => s.code === route.code)
+                ? undefined
+                : (name) => nav.go({ name: "report", code: route.code, product: route.id, title: name })
+            }
+            onAdd={(item) =>
+              updateCart(route.code, (items) => addToCart(items, item, shopPage?.shop.maxQtyPerItem ?? 10))
+            }
+          />
+        );
+      case "request":
+        return (
+          <RequestFormView
+            code={route.code}
+            id={route.id}
+            page={shopPage}
+            loadShop={loadShop}
+            nav={nav}
+            me={me}
+            setMe={setMe}
+          />
+        );
+      case "requests":
+        return (
+          <>
+            <MyRequestsView code={route.code} type={shopPage?.shop.type} nav={nav} />
+            {shopPage && tabs("requests", route.code)}
+          </>
+        );
+      case "cart":
+        return (
+          <>
+            <CartView
+              code={route.code}
+              page={shopPage}
+              loadShop={loadShop}
+              nav={nav}
+              items={cart}
+              me={me}
+              setMe={setMe}
+              onQty={(variantId, qty) => updateCart(route.code, (items) => setQty(items, variantId, qty))}
+              onReplace={(items) => updateCart(route.code, () => items)}
+            />
+            {shopPage && cart.length === 0 && tabs("cart", route.code)}
+          </>
+        );
+      case "orders":
+        return (
+          <>
+            <OrdersView code={route.code} page={shopPage} loadShop={loadShop} nav={nav} />
+            {shopPage && tabs("orders", route.code)}
+          </>
+        );
+      case "order":
+        return (
+          <OrderView
+            code={route.code}
+            id={route.id}
+            fresh={route.fresh}
+            page={shopPage}
+            loadShop={loadShop}
+            nav={nav}
+            canMessage={me.canMessage}
+            onAllowed={() => setMe({ ...me, canMessage: true })}
+          />
+        );
+      case "managePick":
+        return <ManagePickView me={me} nav={nav} />;
+      case "manage":
+        return (
+          <>
+            {askShop(route.code) ? (
+              <ShopRequestsView code={route.code} />
+            ) : (
+              <ManageOrdersView code={route.code} nav={nav} />
+            )}
+            {manageTabs("orders", route.code)}
+          </>
+        );
+      case "manageProducts":
+        return (
+          <>
+            <ProductsView code={route.code} me={me} nav={nav} />
+            {manageTabs("products", route.code)}
+          </>
+        );
+      case "manageSearch":
+        return (
+          <>
+            <ManageSearchView code={route.code} me={me} nav={nav} />
+            {manageTabs("search", route.code)}
+          </>
+        );
+      case "manageProduct":
+        return <ProductEditView code={route.code} id={route.id} me={me} nav={nav} />;
+      case "manageShop":
+        return (
+          <>
+            <ManageShopView code={route.code} me={me} nav={nav} />
+            {manageTabs("shop", route.code)}
+          </>
+        );
+      case "manageLook":
+        return (
+          <LookView
+            code={route.code}
+            me={me}
+            onPublished={(look) => {
+              // The shop page buyers see is loaded again next time; owner screens show the new look now.
+              setShops((s) => {
+                const next = { ...s };
+                delete next[route.code];
+                return next;
+              });
+              setMe(
+                (m) =>
+                  m && {
+                    ...m,
+                    shops: m.shops.map((s) =>
+                      s.code === route.code
+                        ? {
+                            ...s,
+                            name: look.name,
+                            accentColor: look.accentColor,
+                            logoUrl: look.logo?.url ?? null,
+                          }
+                        : s,
+                    ),
+                  },
+              );
+            }}
+          />
+        );
+      case "manageDelivery":
+        return (
+          <DeliveryView
+            code={route.code}
+            me={me}
+            // The shop page buyers see is loaded again next time, with the new areas and fees.
+            onSaved={() =>
+              setShops((s) => {
+                const next = { ...s };
+                delete next[route.code];
+                return next;
+              })
+            }
+          />
+        );
+      case "manageTeam":
+        return <TeamView code={route.code} me={me} nav={nav} />;
+      case "manageMember":
+        return <MemberView code={route.code} userId={route.userId} nav={nav} />;
+      case "manageInvite":
+        return <InviteView code={route.code} me={me} />;
+      case "join":
+        return (
+          <JoinView
+            token={route.token}
+            nav={nav}
+            onJoined={(next, code) => {
+              setMe(next);
+              nav.replace({ name: "manage", code });
+            }}
+          />
+        );
+      case "manageOrder":
+        return (
+          <ManageOrderView
+            code={route.code}
+            number={route.number}
+            canBlock={["owner", "manager"].includes(me.shops.find((s) => s.code === route.code)?.role ?? "")}
+            onOpenBlocks={() => nav.go({ name: "manageBlocks", code: route.code })}
+          />
+        );
+      case "manageBlocks":
+        return <BlocksView code={route.code} />;
+      case "manageSetup":
+        return (
+          <SetupView
+            code={route.code}
+            me={me}
+            nav={nav}
+            onOpened={() => {
+              setMe(
+                (m) =>
+                  m && {
+                    ...m,
+                    shops: m.shops.map((s) => (s.code === route.code ? { ...s, status: "open" } : s)),
+                  },
+              );
+              setShops((s) => {
+                const next = { ...s };
+                delete next[route.code];
+                return next;
+              });
+            }}
+          />
+        );
+      case "manageSetupLink":
+        return (
+          <SetupLinkView
+            code={route.code}
+            me={me}
+            onChanged={(newCode) => {
+              // Every open page holds the old code: start again from the checklist with the new one.
+              setMe(
+                (m) =>
+                  m && {
+                    ...m,
+                    shops: m.shops.map((s) => (s.code === route.code ? { ...s, code: newCode } : s)),
+                  },
+              );
+              nav.backTo({ name: "manageSetup", code: newCode });
+            }}
+          />
+        );
+      case "manageContact":
+        return (
+          <ContactView
+            code={route.code}
+            onSaved={() =>
+              setShops((s) => {
+                const next = { ...s };
+                delete next[route.code];
+                return next;
+              })
+            }
+          />
+        );
+      case "managePause":
+        return (
+          <PauseView
+            code={route.code}
+            me={me}
+            nav={nav}
+            onChanged={(status) => {
+              setMe(
+                (m) =>
+                  m && { ...m, shops: m.shops.map((s) => (s.code === route.code ? { ...s, status } : s)) },
+              );
+              // Buyers' view of the shop is loaded again next time.
+              setShops((s) => {
+                const next = { ...s };
+                delete next[route.code];
+                return next;
+              });
+            }}
+          />
+        );
+      case "managePolicies":
+        return <PoliciesView code={route.code} />;
+      case "manageShare":
+        return <ShareKitView code={route.code} me={me} />;
+      case "manageBilling":
+        return <ManageBillingView code={route.code} nav={nav} />;
+      case "managePay":
+        return <ManagePayView code={route.code} nav={nav} />;
+    }
+  };
+
+  // The three-line menu sits in the top bar of every page; the menu opens for the part you're in.
+  const menuArea: MenuArea = route.name.startsWith("admin")
+    ? "admin"
+    : route.name.startsWith("manage") && route.name !== "managePick"
+      ? "owner"
+      : ["shop", "search", "cart", "orders", "product", "order", "reviews", "rate", "report"].includes(
+            route.name,
+          )
+        ? "buyer"
+        : route.name.startsWith("market") || route.name.startsWith("alert") || route.name === "following"
+          ? "market"
+          : "home";
+  // The menu and its own pages (Settings, Language) have no menu button of their own.
+  const showMenu =
+    route.name !== "menu" &&
+    route.name !== "settings" &&
+    route.name !== "appearance" &&
+    route.name !== "language" &&
+    route.name !== "deleted";
+
+  return (
+    <>
+      <OfflineBar />
+      <div key={`${stack.length}:${JSON.stringify(route)}`} className={`page ${motion}`}>
+        <TopBar
+          onMenu={
+            showMenu
+              ? () => nav.go({ name: "menu", area: menuArea, code: "code" in route ? route.code : undefined })
+              : undefined
+          }
+        >
+          {route.name === "menu" && <PageTitle text={t().menuTitle} />}
+          <ErrorBoundary page={route.name}>{page()}</ErrorBoundary>
+        </TopBar>
+      </div>
+      {leaving && (
+        <LeaveSheet onStay={() => setLeaving(null)} onLeave={() => (setLeaving(null), leaving())} />
+      )}
+    </>
+  );
+}
+
+/** "Leave without saving?" over a form with unsaved changes. */
+function LeaveSheet({ onStay, onLeave }: { onStay: () => void; onLeave: () => void }) {
+  const w = t();
+  return (
+    <div className="sheet-bg" onClick={onStay}>
+      <div
+        className="sheet leave-sheet"
+        role="dialog"
+        aria-label={w.leaveTitle}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <h2>
+          {w.leaveTitle}
+          <small>{w.leaveNote}</small>
+        </h2>
+        <div className="leave-acts">
+          <button className="pill blue" onClick={onStay}>
+            {w.keepEditing}
+          </button>
+          <button className="pill grey red-text" onClick={onLeave}>
+            {w.leaveAnyway}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

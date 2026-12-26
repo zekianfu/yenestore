@@ -1,0 +1,945 @@
+import { YeneMark } from "../components/YeneMark";
+import { kindName, kindNote, useKinds } from "../lib/kinds";
+import { useRef, useState } from "react";
+import type { Nav } from "../App";
+import { Icon } from "../components/Icon";
+import {
+  api,
+  ApiError,
+  type Application,
+  type ApplicationFee,
+  type ApplyState,
+  type Me,
+  type PayMethod,
+} from "../lib/api";
+import { sharePhone } from "../lib/phone";
+import { t } from "../lib/i18n";
+import { useLoad, when, useOffFeatures } from "../lib/load";
+import { uploadPaper } from "../lib/photo";
+import { askToMessage, currentLocation, haptic, hapticNotify } from "../lib/telegram";
+import { Center, Chev, Failed, Loading, Notice, PageTitle } from "./common";
+import { referenceOk } from "../lib/letters";
+import { PayForm } from "./BillingViews";
+import { etb } from "../lib/money";
+import { confirmLeave, useLeaveGuard } from "../lib/leave-guard";
+
+type Step = "welcome" | "business" | "proof" | "fee" | "check";
+type Patch = Partial<
+  Record<
+    keyof Application | "proofKey" | "shopPhotoKey" | "feeMethod" | "feeReference" | "feeReceiptKey",
+    unknown
+  >
+>;
+
+/** +251 9•• ••• ••• as in the pictures: enough to recognise, not enough to copy. */
+const maskPhone = (p: string) => `${p.slice(0, 4)} ${p.slice(4, 5)}•• ••• •••`;
+const maskTin = (tin: string) => `${tin.slice(0, 2)}•• ••• •••`;
+
+/** The bot's menu for someone with no shop: shop by link, or apply to sell. */
+export function HomeView({ nav, isAdmin }: { nav: Nav; isAdmin: boolean }) {
+  const w = t();
+  return (
+    <div className="app">
+      <div className="center">
+        <div>
+          <div className="brand-xl">
+            <YeneMark size={88} />
+          </div>
+          <h1>Yene Store</h1>
+          <p>{w.welcomeHome}</p>
+          <button
+            className="pill blue"
+            style={{ marginTop: 22, padding: "0 24px" }}
+            onClick={() => nav.go({ name: "apply" })}
+          >
+            {w.sellOnYene}
+          </button>
+          {isAdmin && (
+            <button
+              className="pill grey"
+              style={{ marginTop: 10, padding: "0 24px" }}
+              onClick={() => nav.go({ name: "adminHome" })}
+            >
+              {w.adminTitle}
+            </button>
+          )}
+          <button
+            className="pill grey"
+            style={{ marginTop: 10, padding: "0 24px" }}
+            onClick={() => nav.go({ name: "language" })}
+          >
+            {w.language}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Applying to open a shop (plan section 4.1, picture 4). Saved after every step. */
+export function ApplyView({ me, setMe, nav }: { me: Me; setMe: (m: Me) => void; nav: Nav }) {
+  const w = t();
+  const state = useLoad(() => api<ApplyState>("/apply"), []);
+  const [step, setStep] = useState<Step | null>(null);
+  if (state.error && !state.data) return <Failed text={state.error} retry={state.reload} />;
+  if (!state.data) return <Loading />;
+  const data = state.data;
+  const a = data.application;
+
+  // Where they are: a sent, approved or declined application has its own page.
+  if (a?.status === "submitted") return <SentView a={a} me={me} setMe={setMe} nav={nav} />;
+  if (a?.status === "approved")
+    return (
+      <Center
+        ring={{ icon: "check", tone: "green" }}
+        title={w.applicationApproved(a.shopName ?? "")}
+        text={w.applicationApprovedNote}
+        action={{ label: w.openManage, onClick: () => nav.replace({ name: "managePick" }) }}
+      />
+    );
+  if (a?.status === "declined" && step === null) {
+    const waiting = a.reapplyAfter !== null && new Date(a.reapplyAfter) > new Date();
+    return (
+      <Center
+        ring={{ icon: "alert", tone: "grey" }}
+        title={w.applicationDeclined}
+        text={[a.decisionNote, waiting ? w.applyAgainFrom(when(a.reapplyAfter!)) : null]
+          .filter(Boolean)
+          .join("\n\n")}
+        action={waiting ? undefined : { label: w.applyAgain, onClick: () => setStep("welcome") }}
+      />
+    );
+  }
+
+  const current: Step = step ?? (a && a.status !== "declined" ? "business" : "welcome");
+  const merge = (next: ApplyState) => state.setData({ ...data, ...next });
+
+  // A declined one is in the past: the new application starts empty.
+  const draft = a && a.status !== "declined" ? a : null;
+  if (current === "welcome")
+    return <WelcomeStep started={draft !== null} onStart={() => setStep("business")} />;
+  if (current === "business")
+    return (
+      <BusinessStep
+        a={draft}
+        cities={data.cities ?? []}
+        me={me}
+        setMe={setMe}
+        phoneOk={data.phoneOk}
+        steps={data.fee ? 4 : 3}
+        onBack={() => setStep("welcome")}
+        onSaved={(next) => {
+          merge(next);
+          setStep("proof");
+        }}
+      />
+    );
+  if (current === "proof")
+    return (
+      <ProofStep
+        a={draft!}
+        onSaved={merge}
+        steps={data.fee ? 4 : 3}
+        onBack={() => setStep("business")}
+        onNext={(next) => {
+          merge(next);
+          setStep(next.fee ? "fee" : "check");
+        }}
+      />
+    );
+  if (current === "fee" && data.fee)
+    return (
+      <FeeStep
+        fee={data.fee}
+        onSaved={merge}
+        onBack={() => setStep("proof")}
+        onNext={(next) => {
+          merge(next);
+          setStep("check");
+        }}
+      />
+    );
+  return (
+    <CheckStep
+      a={draft!}
+      me={me}
+      fee={data.fee ?? null}
+      missing={data.missing}
+      onEdit={(s) => setStep(s)}
+      onBack={() => setStep(data.fee ? "fee" : "proof")}
+      onSent={(next) => {
+        merge(next);
+        setStep(null);
+      }}
+      onFeeChanged={() =>
+        void api<ApplyState>("/apply").then(
+          (next) => {
+            merge(next);
+            setStep("fee");
+          },
+          () => undefined,
+        )
+      }
+    />
+  );
+}
+
+async function save(patch: Patch): Promise<ApplyState> {
+  return api<ApplyState>("/apply", { method: "PUT", body: patch });
+}
+
+function StepHead({
+  n,
+  of = 3,
+  title,
+  text,
+  onBack,
+}: {
+  n: number;
+  of?: number;
+  title: string;
+  text?: string;
+  /** Back to the step before; what was saved there is still filled in. */
+  onBack?: () => void;
+}) {
+  const w = t();
+  return (
+    <>
+      <div className="steps">
+        <span className="steps-l">
+          {onBack && (
+            <button className="step-back" onClick={() => confirmLeave(onBack)}>
+              <Icon name="chev" size={13} stroke={2.6} />
+              {w.backWord}
+            </button>
+          )}
+          <small>{w.stepOf(n, of)}</small>
+        </span>
+        <div>
+          {Array.from({ length: of }, (_, i) => i + 1).map((i) => (
+            <i key={i} className={i <= n ? "on" : ""} />
+          ))}
+        </div>
+      </div>
+      <PageTitle text={title} />
+      {text && <p className="lead">{text}</p>}
+    </>
+  );
+}
+
+function WelcomeStep({ started, onStart }: { started: boolean; onStart: () => void }) {
+  const w = t();
+  // Closed sign-ups: someone with a request already started can still see and edit it. The server
+  // only lets a draft be sent while sign-ups are on (a request sent back for more always can be).
+  const closed = useOffFeatures().has("signups") && !started;
+  const gets = [
+    { icon: "bag", colour: "#2a78c0", text: w.getOwnShop },
+    { icon: "chat", colour: "#32ade6", text: w.getOrdersInChat },
+    { icon: "box", colour: "#ff9500", text: w.getAnything },
+    { icon: "device", colour: "#8e8e93", text: w.getFromPhone },
+  ];
+  const how = [w.howApply, w.howCheck, w.howOpen];
+  return (
+    <div className="app" style={{ paddingBottom: 120 }}>
+      <div style={{ padding: "18px 20px 0" }}>
+        <div style={{ marginBottom: 14 }}>
+          <YeneMark size={56} />
+        </div>
+        <h1 className="h-big">{w.sellOnTelegram}</h1>
+        <p className="lead" style={{ padding: "8px 0 0" }}>
+          {w.sellOnTelegramNote}
+        </p>
+      </div>
+      <div className="gl" style={{ marginTop: 16 }}>
+        {w.whatYouGet}
+      </div>
+      <div className="g">
+        {gets.map((g) => (
+          <div className="it" key={g.text}>
+            <div className="tile" style={{ background: g.colour }}>
+              <Icon name={g.icon} size={17} />
+            </div>
+            <span>{g.text}</span>
+          </div>
+        ))}
+      </div>
+      <div className="gl">{w.howItWorks}</div>
+      <div className="g">
+        {how.map((h, i) => (
+          <div className="it" key={h}>
+            <div className="num">{i + 1}</div>
+            <span>{h}</span>
+            {i === 0 && <em>{w.aboutTwoMinutes}</em>}
+          </div>
+        ))}
+      </div>
+      <div className="bar col">
+        <button className="pill blue" disabled={closed} onClick={onStart}>
+          {w.applyToOpen}
+        </button>
+        {closed && <p>{w.signupsClosed}</p>}
+      </div>
+    </div>
+  );
+}
+
+function BusinessStep({
+  a,
+  cities,
+  me,
+  setMe,
+  phoneOk,
+  steps,
+  onSaved,
+  onBack,
+}: {
+  a: Application | null;
+  cities: string[];
+  me: Me;
+  setMe: (m: Me) => void;
+  phoneOk: boolean;
+  steps: number;
+  onSaved: (next: ApplyState) => void;
+  onBack: () => void;
+}) {
+  const w = t();
+  const [name, setName] = useState(a?.shopName ?? "");
+  const [type, setType] = useState(a?.shopType ?? null);
+  const kinds = useKinds();
+  const [city, setCity] = useState(a?.city ?? "");
+  const [area, setArea] = useState(a?.area ?? "");
+  const [busy, setBusy] = useState(false);
+  // Typed but not saved yet: the menu or Back asks first (Continue saves it).
+  useLeaveGuard(
+    !busy &&
+      (name !== (a?.shopName ?? "") ||
+        type !== (a?.shopType ?? null) ||
+        city !== (a?.city ?? "") ||
+        area !== (a?.area ?? "")),
+  );
+  const [phoneWait, setPhoneWait] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const hasPhone = phoneOk || Boolean(me.phone && !me.phone.startsWith("+888"));
+
+  const askPhone = async () => {
+    haptic();
+    setPhoneWait(true);
+    try {
+      const r = await sharePhone(me);
+      if (r && "me" in r) setMe(r.me);
+      else if (r) setError(r.error);
+    } finally {
+      setPhoneWait(false);
+    }
+  };
+
+  const ready = name.trim().length >= 2 && type !== null && city !== "" && hasPhone;
+  const next = async () => {
+    setBusy(true);
+    setError(null);
+    haptic("medium");
+    try {
+      // Telegram asks once, so the answer about the application can reach them.
+      if (!me.canMessage && (await askToMessage())) setMe({ ...me, canMessage: true });
+      onSaved(await save({ shopName: name, shopType: type, city, area: area.trim() || null }));
+    } catch (err) {
+      hapticNotify("error");
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="app" style={{ paddingBottom: 120 }}>
+      <StepHead n={1} of={steps} title={w.yourBusiness} onBack={onBack} />
+      {a?.status === "needs_info" && a.decisionNote && <Notice text={w.weAskedFor(a.decisionNote)} error />}
+      {error && <Notice text={error} error />}
+      <div className="g nt">
+        <label className="it">
+          <label>{w.shopNameLabel}</label>
+          <input
+            value={name}
+            maxLength={40}
+            onChange={(e) => setName(e.target.value)}
+            placeholder={w.shopNameHint}
+          />
+        </label>
+      </div>
+      <div className="gl">{w.whatDoYouSell}</div>
+      <div className="g">
+        {(kinds ?? [])
+          .filter((k) => k.signup || k.key === type)
+          .map((ty) => (
+            <button
+              className="it"
+              key={ty.key}
+              aria-pressed={type === ty.key}
+              onClick={() => {
+                haptic();
+                setType(ty.key);
+              }}
+            >
+              <div className="tile" style={{ background: ty.colour }}>
+                <Icon name={ty.icon} size={17} />
+              </div>
+              <span className="tx">
+                <span>{kindName(ty.key, kinds)}</span>
+                {kindNote(ty) && <small>{kindNote(ty)}</small>}
+              </span>
+              {type === ty.key && (
+                <div className="ck">
+                  <Icon name="check" size={20} />
+                </div>
+              )}
+            </button>
+          ))}
+      </div>
+      {kinds?.some((k) => k.mode === "ask" && k.signup) && <p className="gl">{w.askKindsNote}</p>}
+      <div className="g nt">
+        <label className="it">
+          <label>{w.city}</label>
+          <select className={city ? "set" : ""} value={city} onChange={(e) => setCity(e.target.value)}>
+            <option value="">{w.choose}</option>
+            {cities.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="it">
+          <label>{w.areaLabel}</label>
+          <input
+            value={area}
+            maxLength={80}
+            onChange={(e) => setArea(e.target.value)}
+            placeholder={w.areaHint}
+          />
+        </label>
+      </div>
+      <div className="gl">{w.fromYourTelegram}</div>
+      <div className="g nt">
+        <div className="it kv">
+          <label>{w.yourName}</label>
+          <em>{me.firstName}</em>
+        </div>
+        <div className="it kv">
+          <label>{w.phone}</label>
+          {hasPhone && me.phone ? (
+            <em>
+              {maskPhone(me.phone)} <b className="good">{w.shared}</b>
+            </em>
+          ) : (
+            <button className="lnk" disabled={phoneWait} onClick={() => void askPhone()}>
+              {phoneWait ? w.loading : w.share}
+            </button>
+          )}
+        </div>
+      </div>
+      <div className="bar col">
+        <button className="pill blue" disabled={!ready || busy} onClick={() => void next()}>
+          {busy ? w.loading : w.continue}
+        </button>
+        {/* The button is pale: say what is still needed, the first thing first. */}
+        {!busy && !ready && (
+          <p>
+            {name.trim().length < 2
+              ? w.needShopName
+              : type === null
+                ? w.needType
+                : city === ""
+                  ? w.needCity
+                  : w.needPhoneApply}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function ProofStep({
+  a,
+  steps,
+  onSaved,
+  onNext,
+  onBack,
+}: {
+  a: Application;
+  steps: number;
+  onSaved: (next: ApplyState) => void;
+  onNext: (next: ApplyState) => void;
+  onBack: () => void;
+}) {
+  const w = t();
+  const [proof, setProof] = useState<"licence" | "id">(a.proof ?? "licence");
+  const [tin, setTin] = useState(a.tin ?? "");
+  const sentTin = useRef<string | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [previews, setPreviews] = useState<Record<string, string>>({});
+  const proofFile = useRef<HTMLInputElement>(null);
+  const shopFile = useRef<HTMLInputElement>(null);
+
+  const run = async (what: string, job: () => Promise<ApplyState>) => {
+    setBusy(what);
+    setError(null);
+    try {
+      const next = await job();
+      onSaved(next);
+      hapticNotify("success");
+      return next;
+    } catch (err) {
+      hapticNotify("error");
+      setError(err instanceof Error ? err.message : String(err));
+      return null;
+    } finally {
+      setBusy(null);
+    }
+  };
+  const pickProof = async (files: FileList | null) => {
+    const f = files?.[0];
+    if (!f) return;
+    await run("proof", async () => {
+      // The kind is saved first: the upload is only allowed for the kind chosen.
+      if (a.proof !== proof) await save({ proof });
+      const up = await uploadPaper(proof, f);
+      setPreviews((p) => ({ ...p, proof: up.preview }));
+      return save({ proof, proofKey: up.key });
+    });
+  };
+  const pickShop = async (files: FileList | null) => {
+    const f = files?.[0];
+    if (!f) return;
+    await run("shop", async () => {
+      const up = await uploadPaper("shop", f);
+      setPreviews((p) => ({ ...p, shop: up.preview }));
+      return save({ shopPhotoKey: up.key });
+    });
+  };
+  const pin = async () => {
+    haptic();
+    await run("pin", async () => {
+      const loc = await currentLocation();
+      if (!loc) throw new ApiError(0, "location", w.locationRefused);
+      return save({ lat: loc.lat, lng: loc.lng });
+    });
+  };
+  // Switching starts that photo again, so a photo already added is only dropped after a yes.
+  const [askSwitch, setAskSwitch] = useState<"licence" | "id" | null>(null);
+  const noLicenceOff = useOffFeatures().has("no_licence");
+  const switchProof = (p: "licence" | "id", sure = false) => {
+    if (p === proof) return;
+    haptic();
+    if (a.hasProof && a.proof === proof && !sure) return setAskSwitch(p);
+    setAskSwitch(null);
+    setProof(p);
+    setPreviews((x) => ({ ...x, proof: "" }));
+    void run("switch", () => save({ proof: p }));
+  };
+
+  const tinClean = tin.replace(/\s/g, "");
+  const tinOk = proof === "id" ? tinClean === "" || /^\d{10}$/.test(tinClean) : /^\d{10}$/.test(tinClean);
+  // A TIN that isn't saved yet (it saves when it's complete) would be lost by Back. One whose quiet
+  // save has started (Back takes the focus first) is not; uploads and the pin don't count.
+  useLeaveGuard(busy !== "next" && tinClean !== (a.tin ?? ""), () => sentTin.current !== tinClean);
+  const hasProof = a.proof === proof && a.hasProof;
+  const pinned = a.lat !== null && a.lng !== null;
+  const ready = hasProof && tinOk && pinned && busy === null;
+
+  return (
+    <div className="app" style={{ paddingBottom: 120 }}>
+      <StepHead n={2} of={steps} title={w.showItIsReal} text={w.showItIsRealNote} onBack={onBack} />
+      {error && <Notice text={error} error />}
+      <div className="seg" style={{ margin: "4px 16px 14px" }}>
+        <button className={proof === "licence" ? "s" : ""} onClick={() => switchProof("licence")}>
+          {w.tradeLicence}
+        </button>
+        {/* Sellers without a licence can be switched off; one already on that path keeps it. */}
+        {(proof === "id" || !noLicenceOff) && (
+          <button className={proof === "id" ? "s" : ""} onClick={() => switchProof("id")}>
+            {w.noLicence}
+          </button>
+        )}
+      </div>
+      {noLicenceOff && proof === "id" && a.status !== "needs_info" && <Notice text={w.noLicencePaused} />}
+      {askSwitch && (
+        <div className="g">
+          <div className="it tall">
+            <span>
+              {w.switchProofTitle}
+              <small className="sub">{w.switchProofNote}</small>
+            </span>
+          </div>
+          <div className="it">
+            <button className="lnk" style={{ paddingLeft: 0 }} onClick={() => setAskSwitch(null)}>
+              {w.keepOnTeam}
+            </button>
+            <button
+              className="lnk red"
+              style={{ marginLeft: "auto" }}
+              onClick={() => switchProof(askSwitch, true)}
+            >
+              {w.switchProofYes}
+            </button>
+          </div>
+        </div>
+      )}
+      <div className="g">
+        <button className="it tall" disabled={busy !== null} onClick={() => proofFile.current?.click()}>
+          {previews.proof ? (
+            <img className="thumb" src={previews.proof} alt="" />
+          ) : (
+            <div className="tile" style={{ background: "#2a78c0" }}>
+              <Icon name="camera" size={17} />
+            </div>
+          )}
+          <span>
+            {proof === "licence" ? w.licencePhoto : w.idPhoto}
+            {proof === "id" && <small className="sub">{w.idPhotoNote}</small>}
+          </span>
+          <em className={hasProof ? "good" : ""}>
+            {busy === "proof" ? w.uploading : hasProof ? w.addedPaper : w.add}
+          </em>
+        </button>
+        <label className="it">
+          <label>{w.tin}</label>
+          <input
+            value={tin}
+            inputMode="numeric"
+            maxLength={12}
+            onChange={(e) => setTin(e.target.value)}
+            onBlur={() => {
+              // Saved quietly: the buttons stay ready, so the tap that left the field still counts.
+              // Continue saves it again, and shows any problem then.
+              if (tinOk && tinClean !== (a.tin ?? "")) {
+                sentTin.current = tinClean;
+                void save({ tin: tinClean || null }).then(onSaved, () => {
+                  sentTin.current = null;
+                });
+              }
+            }}
+            placeholder={proof === "licence" ? w.tinHint : w.optional}
+          />
+        </label>
+        <button className="it" disabled={busy !== null} onClick={() => void pin()}>
+          <div className="tile" style={{ background: "#34c759" }}>
+            <Icon name="pin" size={17} />
+          </div>
+          <span>{pinned ? w.shopLocation : w.pinShop}</span>
+          <em className={pinned ? "good" : ""}>{busy === "pin" ? w.loading : pinned ? w.pinned : ""}</em>
+        </button>
+        <button className="it" disabled={busy !== null} onClick={() => shopFile.current?.click()}>
+          {previews.shop ? (
+            <img className="thumb" src={previews.shop} alt="" />
+          ) : (
+            <div className="tile" style={{ background: "#8e8e93" }}>
+              <Icon name="camera" size={17} />
+            </div>
+          )}
+          <span>{w.shopPhoto}</span>
+          <em className={a.hasShopPhoto ? "good" : ""}>
+            {busy === "shop" ? w.uploading : a.hasShopPhoto ? w.addedPaper : w.optional}
+          </em>
+        </button>
+      </div>
+      <p className="gl" style={{ marginTop: -10 }}>
+        {w.papersPrivate}
+      </p>
+      {pinned && <p className="gl">{w.pinnedHere(a.lat!.toFixed(4), a.lng!.toFixed(4))}</p>}
+      <input
+        ref={proofFile}
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        hidden
+        onChange={(e) => {
+          void pickProof(e.target.files);
+          e.target.value = "";
+        }}
+      />
+      <input
+        ref={shopFile}
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        hidden
+        onChange={(e) => {
+          void pickShop(e.target.files);
+          e.target.value = "";
+        }}
+      />
+      <div className="bar col">
+        <button
+          className="pill blue"
+          disabled={!ready}
+          onClick={() => void run("next", () => save({ tin: tinClean || null })).then((n) => n && onNext(n))}
+        >
+          {w.continue}
+        </button>
+        {busy === null && !ready && (
+          <p>
+            {!hasProof
+              ? proof === "licence"
+                ? w.needLicencePhoto
+                : w.needIdPhoto
+              : !tinOk
+                ? w.needTin
+                : w.needPin}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Paywall: the opening fee, paid by Telebirr or bank, with its transaction number and receipt. */
+function FeeStep({
+  fee,
+  onSaved,
+  onNext,
+  onBack,
+}: {
+  fee: ApplicationFee;
+  onSaved: (next: ApplyState) => void;
+  onNext: (next: ApplyState) => void;
+  onBack: () => void;
+}) {
+  const w = t();
+  const [method, setMethod] = useState<PayMethod | null>(fee.method ?? fee.methods[0] ?? null);
+  const [reference, setReference] = useState(fee.reference ?? "");
+  const [preview, setPreview] = useState<string | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const run = async (what: string, job: () => Promise<ApplyState>) => {
+    setBusy(what);
+    setError(null);
+    try {
+      const next = await job();
+      onSaved(next);
+      return next;
+    } catch (err) {
+      hapticNotify("error");
+      setError(err instanceof Error ? err.message : String(err));
+      return null;
+    } finally {
+      setBusy(null);
+    }
+  };
+  const pick = (f: File) =>
+    void run("receipt", async () => {
+      const up = await uploadPaper("receipt", f);
+      setPreview(up.preview);
+      const next = await save({ feeMethod: method, feeReceiptKey: up.key });
+      hapticNotify("success");
+      return next;
+    });
+  const next = () =>
+    void run("next", () => save({ feeMethod: method, feeReference: reference.trim() || null })).then(
+      (s) => s && onNext(s),
+    );
+  const ready = method !== null && referenceOk(reference) && fee.hasReceipt && busy === null;
+  // The method and number are saved with Continue: Back would lose them.
+  useLeaveGuard(
+    busy === null &&
+      (reference.trim() !== (fee.reference ?? "") || method !== (fee.method ?? fee.methods[0] ?? null)),
+  );
+
+  return (
+    <div className="app" style={{ paddingBottom: 120 }}>
+      <StepHead n={3} of={4} title={w.payOpeningFee} text={w.payOpeningFeeNote} onBack={onBack} />
+      {error && <Notice text={error} error />}
+      <PayForm
+        amountSantim={fee.dueSantim}
+        methods={fee.methods}
+        payTo={fee.payTo}
+        method={method}
+        onMethod={setMethod}
+        reference={reference}
+        onReference={setReference}
+        hasReceipt={fee.hasReceipt}
+        preview={preview}
+        uploading={busy === "receipt"}
+        onPickReceipt={pick}
+      />
+      <div className="bar col">
+        <button className="pill blue" disabled={!ready} onClick={next}>
+          {busy === "next" ? w.loading : w.continue}
+        </button>
+        {busy === null && !ready && (
+          <p>{method === null ? w.needMethod : !referenceOk(reference) ? w.needReference : w.needReceipt}</p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function CheckStep({
+  a,
+  me,
+  fee,
+  missing,
+  onEdit,
+  onSent,
+  onBack,
+  onFeeChanged,
+}: {
+  a: Application;
+  me: Me;
+  fee: ApplicationFee | null;
+  missing: string[];
+  onEdit: (s: Step) => void;
+  onSent: (next: ApplyState) => void;
+  onBack: () => void;
+  /** The opening fee changed since it was shown: reload it and go back to the payment step. */
+  onFeeChanged: () => void;
+}) {
+  const w = t();
+  const kinds = useKinds();
+  // A draft can't be sent while sign-ups are closed (one sent back for more can), nor with only an
+  // ID photo while sellers without a licence are paused: the server refuses both.
+  const off = useOffFeatures();
+  const closedForDraft = off.has("signups") && a.status === "draft";
+  const idPaused = !closedForDraft && off.has("no_licence") && a.proof === "id" && a.status === "draft";
+  const [agree, setAgree] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const send = async () => {
+    setBusy(true);
+    setError(null);
+    haptic("medium");
+    try {
+      // The fee shown is sent too: if Yene Store changed it meanwhile, the server refuses and the
+      // applicant sees the new amount on the payment step.
+      onSent(
+        await api<ApplyState>("/apply/submit", {
+          body: fee && fee.dueSantim > 0 ? { agree: true, feeSantim: fee.dueSantim } : { agree: true },
+        }),
+      );
+      hapticNotify("success");
+    } catch (err) {
+      hapticNotify("error");
+      setError(err instanceof Error ? err.message : String(err));
+      setBusy(false);
+      // The fee changed, or a fee became due after this page loaded ("missing: fee"): show it.
+      const missing = err instanceof ApiError ? (err.fields?.missing as unknown) : undefined;
+      if (
+        err instanceof ApiError &&
+        err.fields &&
+        ("fee" in err.fields || (Array.isArray(missing) && missing.includes("fee")))
+      )
+        onFeeChanged();
+    }
+  };
+  const row = (label: string, value: string, s: Step) => (
+    <button className="it kv" onClick={() => onEdit(s)}>
+      <span>{label}</span>
+      <em>{value}</em>
+      <Chev />
+    </button>
+  );
+  return (
+    <div className="app" style={{ paddingBottom: 150 }}>
+      <StepHead n={fee ? 4 : 3} of={fee ? 4 : 3} title={w.checkAndSend} onBack={onBack} />
+      {error && <Notice text={error} error />}
+      {missing.length > 0 && <Notice text={w.stillMissing} error />}
+      <div className="g nt">
+        {row(w.shopNameLabel, a.shopName ?? "—", "business")}
+        {row(w.sells, a.shopType ? kindName(a.shopType, kinds) : "—", "business")}
+        {row(w.city, a.city ?? "—", "business")}
+        {a.area && row(w.areaLabel, a.area, "business")}
+        {row(w.phone, me.phone ? maskPhone(me.phone) : "—", "business")}
+      </div>
+      <div className="g nt">
+        {row(a.proof === "id" ? w.idPhoto : w.licencePhoto, a.hasProof ? w.addedPaper : "—", "proof")}
+        {a.tin && row(w.tin, maskTin(a.tin), "proof")}
+        {row(w.shopLocation, a.lat !== null ? w.pinned : "—", "proof")}
+        {row(w.shopPhoto, a.hasShopPhoto ? w.addedPaper : w.notAdded, "proof")}
+      </div>
+      {fee && (
+        <div className="g nt">
+          {row(w.feeLabel, fee.hasReceipt && fee.reference ? w.feePaid(etb(fee.dueSantim)) : "—", "fee")}
+        </div>
+      )}
+      <div className="g">
+        <button
+          className="it tall"
+          aria-pressed={agree}
+          onClick={() => {
+            haptic();
+            setAgree(!agree);
+          }}
+        >
+          <div className={`box${agree ? " on" : ""}`}>
+            {agree && <Icon name="check" size={16} stroke={2.6} />}
+          </div>
+          <span>
+            {w.agreeTerms}
+            <small className="sub">{w.agreeTermsNote}</small>
+          </span>
+        </button>
+      </div>
+      <div className="bar col">
+        <button
+          className="pill blue"
+          disabled={!agree || busy || missing.length > 0 || closedForDraft || idPaused}
+          onClick={() => void send()}
+        >
+          {busy ? w.loading : w.sendApplication}
+        </button>
+        {closedForDraft && <p>{w.signupsClosed}</p>}
+        {idPaused && <p>{w.noLicencePaused}</p>}
+      </div>
+    </div>
+  );
+}
+
+function SentView({ a, me, setMe, nav }: { a: Application; me: Me; setMe: (m: Me) => void; nav: Nav }) {
+  const w = t();
+  const steps = [
+    { label: w.status_sent, at: a.submittedAt ? when(a.submittedAt) : "", state: "past" },
+    { label: w.beingChecked, at: "", state: "now" },
+    { label: w.approved, at: "", state: "" },
+    { label: w.setUpYourShop, at: "", state: "" },
+    { label: w.openToBuyers, at: "", state: "" },
+  ];
+  return (
+    <div className="app" style={{ paddingBottom: 120 }}>
+      <div className="done">
+        <div className="ring wait">
+          <Icon name="clock" size={30} stroke={2.2} />
+        </div>
+        <h1>{w.applicationSent}</h1>
+        <p>{w.applicationSentNote(a.shopName ?? "")}</p>
+      </div>
+      <div className="g tl">
+        {steps.map((s) => (
+          <div key={s.label} className={`it${s.state ? " on" : ""}`}>
+            <div className={`dot ${s.state}`}>
+              <i />
+            </div>
+            <span>{s.label}</span>
+            <em>{s.at}</em>
+          </div>
+        ))}
+      </div>
+      <div className="g">
+        <button
+          className="it"
+          disabled={me.canMessage}
+          onClick={() => void askToMessage().then((ok) => ok && setMe({ ...me, canMessage: true }))}
+        >
+          <div className="tile" style={{ background: "#32ade6" }}>
+            <Icon name="chat" size={17} />
+          </div>
+          <span>{w.updatesInChat}</span>
+          <em className={me.canMessage ? "good" : ""}>{me.canMessage ? w.on : w.turnOn}</em>
+        </button>
+      </div>
+      <div className="bar col">
+        <button className="pill grey" onClick={() => nav.replace({ name: "home" })}>
+          {w.done}
+        </button>
+      </div>
+    </div>
+  );
+}
