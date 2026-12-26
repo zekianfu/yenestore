@@ -1,6 +1,7 @@
 import { Component, type ReactNode } from "react";
 import { reportClientError } from "../lib/api";
 import { t } from "../lib/i18n";
+import { hideSplash } from "../lib/splash";
 import { Icon } from "./Icon";
 
 /**
@@ -17,6 +18,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode; page?: strin
   }
 
   override componentDidCatch(error: unknown) {
+    hideSplash();
     reportClientError("crash", error, this.props.page);
   }
 

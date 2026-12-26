@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { kindFor, loadKinds, useKinds } from "./lib/kinds";
+import { hideSplash } from "./lib/splash";
 import { MyRequestsView, RequestFormView, ShopRequestsView } from "./views/RequestViews";
 import {
   api,
@@ -260,6 +261,10 @@ export function App() {
   const [error, setError] = useState("");
   const [me, setMe] = useState<Me | null>(null);
   const kinds = useKinds();
+  // The black splash stays until sign-in is done (or failed), so no second loading screen shows.
+  useEffect(() => {
+    if (state !== "loading") hideSplash();
+  }, [state]);
   const [stack, setStack] = useState<Route[]>([]);
   const [needLanguage, setNeedLanguage] = useState(false);
   const [shops, setShops] = useState<Record<string, ShopPage>>({});

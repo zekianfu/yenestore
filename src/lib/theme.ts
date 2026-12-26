@@ -58,13 +58,21 @@ function apply() {
   current = next;
   document.documentElement.dataset.theme = next;
   document.documentElement.style.colorScheme = next;
-  setTelegramColour(PAGE[next]);
+  setTelegramColour(barHold ?? PAGE[next]);
   // The browser's own bar outside Telegram.
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", PAGE[next]);
   for (const fn of listeners) fn();
 }
 
 let started = false;
+/** A colour Telegram's bars keep while something covers the page (the splash), or null. */
+let barHold: `#${string}` | null = null;
+
+/** Holds Telegram's bars at one colour (the splash), or gives them back to the theme (null). */
+export function holdBarColour(hex: `#${string}` | null) {
+  barHold = hex;
+  setTelegramColour(hex ?? PAGE[current]);
+}
 
 /** Called once before the app draws, so the first frame already has the right colours. */
 export function startTheme() {

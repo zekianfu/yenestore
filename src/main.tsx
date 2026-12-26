@@ -3,11 +3,13 @@ import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { ApiError, reportClientError } from "./lib/api";
+import { startSplash } from "./lib/splash";
 import { startTheme } from "./lib/theme";
 import "./styles.css";
 
 // Light or dark before the first frame, so a dark Telegram never flashes white.
 startTheme();
+startSplash();
 
 // iPhone browsers only show :active (the grey of a tapped row) when a touch listener exists.
 document.addEventListener("touchstart", () => {}, { passive: true });
