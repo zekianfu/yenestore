@@ -3,12 +3,12 @@
 #
 # VITE_API_URL is compiled into the bundle, so it is a build argument, not a runtime setting.
 # AletCloud builds this Dockerfile but does NOT pass app variables as build arguments, so the
-# default below is what production gets. It is empty on purpose until the domain is decided:
-# the build stops with a clear message instead of shipping an app that talks to nowhere.
+# default below is what production gets: the API on AletCloud. When the API moves (for example
+# to yenestore.net), change it here; an empty value stops the build with a clear message.
 #   docker build --build-arg VITE_API_URL=https://api.example.et -t yenestore-app .
 # Set it in ONE place: the line just below. Both stages read it from there (the app's bundle and
 # the Content-Security-Policy must name the same address).
-ARG VITE_API_URL=
+ARG VITE_API_URL=https://yenestore.app.aletcloud.com
 
 FROM node:24-alpine AS build
 WORKDIR /app
