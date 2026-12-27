@@ -35,6 +35,7 @@ import {
 } from "./lib/telegram";
 import { AdminDecideView, AdminPaperView, AdminRequestView, AdminRequestsView } from "./views/AdminViews";
 import { AdminHomeView, AdminShopsView, AdminShopView } from "./views/AdminShopViews";
+import { AdminShopDeleteView, AdminShopProductsView } from "./views/AdminDeleteViews";
 import {
   AdminBlocksView,
   AdminBuyersView,
@@ -212,6 +213,8 @@ export type Route =
   | { name: "rate"; code: string; id: string }
   | { name: "manageReviews"; code: string }
   | { name: "adminShopReviews"; id: number; shopName: string }
+  | { name: "adminShopDelete"; id: number }
+  | { name: "adminShopProducts"; id: number; shopName: string; shopType: string; canDelete: boolean }
   | { name: "alerts" }
   | { name: "following" }
   | { name: "managePost"; code: string }
@@ -702,6 +705,17 @@ export function App() {
         );
       case "adminShop":
         return <AdminShopView id={route.id} nav={nav} />;
+      case "adminShopDelete":
+        return <AdminShopDeleteView id={route.id} nav={nav} />;
+      case "adminShopProducts":
+        return (
+          <AdminShopProductsView
+            id={route.id}
+            shopName={route.shopName}
+            shopType={route.shopType}
+            canDelete={route.canDelete}
+          />
+        );
       case "adminOrders":
         return <AdminOrdersView nav={nav} status={route.status} />;
       case "adminOrder":

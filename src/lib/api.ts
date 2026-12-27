@@ -713,9 +713,12 @@ export interface AdminShop {
   city: string | null;
   area: string | null;
   phone: string | null;
-  link: string;
+  /** null once deleted. */
+  link: string | null;
   createdAt: string;
   openedAt: string | null;
+  /** Deleted by Yene Store: kept for its orders and payments only. */
+  deletedAt: string | null;
   requestId: number | null;
   owner: { name: string; username: string | null; phone: string | null } | null;
   teamSize: number;
@@ -737,6 +740,7 @@ export interface AdminShop {
   }>;
   history: Array<{ action: string; createdAt: string; actor: string | null }>;
   canChange: boolean;
+  canDelete: boolean;
   billing: AdminShopBilling;
   verifiedAt: string | null;
   verifyWarnedAt: string | null;

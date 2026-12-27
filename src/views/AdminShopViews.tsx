@@ -197,7 +197,11 @@ export function AdminShopsView({
         <div className="g">
           {list.data.shops.map((s) => (
             <button key={s.id} className="or" onClick={() => nav.go({ name: "adminShop", id: s.id })}>
-              <ShopTile name={s.name} logoUrl={s.logoUrl} colour={s.accentColor || kindColour(s.type, kinds)} />
+              <ShopTile
+                name={s.name}
+                logoUrl={s.logoUrl}
+                colour={s.accentColor || kindColour(s.type, kinds)}
+              />
               <div className="m">
                 <b>{s.name}</b>
                 <div className="v">
@@ -274,19 +278,23 @@ export function AdminShopView({ id, nav }: { id: number; nav: Nav }) {
         <ShopTile name={s.name} logoUrl={s.logoUrl} colour={s.accentColor} />
         <h1>{s.name}</h1>
         <p>
-          <span className={`cp ${SHOP_CHIP[s.status]}`}>{w.shopFilter[s.status]}</span>{" "}
+          {s.deletedAt ? (
+            <span className="cp no">{w.deletedChip}</span>
+          ) : (
+            <span className={`cp ${SHOP_CHIP[s.status]}`}>{w.shopFilter[s.status]}</span>
+          )}{" "}
           {kindName(s.type, kinds)}
         </p>
       </div>
       {error && <Notice text={error} error />}
-      {banner && (
+      {s.deletedAt ? (
         <div className="g">
           <div className="it policy">
-            <div className="tile" style={{ background: "#ff9500" }}>
+            <div className="tile" style={{ background: "#ff3b30" }}>
               <Icon name="alert" size={18} />
             </div>
             <div>
-              <span>{banner}</span>
+              <span>{w.shopDeletedOn(when(s.deletedAt))}</span>
               {s.statusNote && (
                 <p>
                   {w.reasonGiven}: {s.statusNote}
@@ -295,15 +303,35 @@ export function AdminShopView({ id, nav }: { id: number; nav: Nav }) {
             </div>
           </div>
         </div>
+      ) : (
+        banner && (
+          <div className="g">
+            <div className="it policy">
+              <div className="tile" style={{ background: "#ff9500" }}>
+                <Icon name="alert" size={18} />
+              </div>
+              <div>
+                <span>{banner}</span>
+                {s.statusNote && (
+                  <p>
+                    {w.reasonGiven}: {s.statusNote}
+                  </p>
+                )}
+              </div>
+            </div>
+          </div>
+        )
       )}
 
       <div className="cols">
         <div>
           <div className="gl">{w.shopSection}</div>
           <div className="g">
-            <div className="it">
-              <span className="linkline">{s.link.replace(/^https:\/\//, "")}</span>
-            </div>
+            {s.link && (
+              <div className="it">
+                <span className="linkline">{s.link.replace(/^https:\/\//, "")}</span>
+              </div>
+            )}
             <div className="it kv">
               <span>{w.whereLabel}</span>
               <em>{where(s) || "–"}</em>
@@ -328,7 +356,7 @@ export function AdminShopView({ id, nav }: { id: number; nav: Nav }) {
                 <Chev />
               </button>
             )}
-            {(s.status === "open" || s.status === "paused") && (
+            {!s.deletedAt && (s.status === "open" || s.status === "paused") && (
               <button className="it" onClick={() => nav.go({ name: "shop", code: s.code })}>
                 <span>{w.openAsBuyer}</span>
                 <Chev />
@@ -363,10 +391,29 @@ export function AdminShopView({ id, nav }: { id: number; nav: Nav }) {
         <div>
           <div className="gl">{w.numbers}</div>
           <div className="g">
-            <div className="it kv">
-              <span>{w.products}</span>
-              <em>{w.productsShowing(s.products.active, s.products.total)}</em>
-            </div>
+            {s.deletedAt ? (
+              <div className="it kv">
+                <span>{w.products}</span>
+                <em>{w.productsShowing(s.products.active, s.products.total)}</em>
+              </div>
+            ) : (
+              <button
+                className="it kv"
+                onClick={() =>
+                  nav.go({
+                    name: "adminShopProducts",
+                    id: s.id,
+                    shopName: s.name,
+                    shopType: s.type,
+                    canDelete: s.canDelete,
+                  })
+                }
+              >
+                <span>{w.products}</span>
+                <em>{w.productsShowing(s.products.active, s.products.total)}</em>
+                <Chev />
+              </button>
+            )}
             <div className="it kv">
               <span>{w.waitingOrders}</span>
               <em>{s.orders.waiting}</em>
@@ -438,7 +485,16 @@ export function AdminShopView({ id, nav }: { id: number; nav: Nav }) {
         </div>
       </div>
 
-      {!s.canChange && <p className="gl">{w.viewOnly}</p>}
+      {s.canDelete && (
+        <div className="g" style={{ marginTop: 24 }}>
+          <button className="it" onClick={() => nav.go({ name: "adminShopDelete", id: s.id })}>
+            <span className="red-text">{w.deleteShop}</span>
+            <Chev />
+          </button>
+        </div>
+      )}
+
+      {!s.canChange && !s.deletedAt && <p className="gl">{w.viewOnly}</p>}
 
       {s.canChange && (
         <div className="bar col">

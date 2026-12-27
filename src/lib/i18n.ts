@@ -209,6 +209,7 @@ const en = {
     no_answer: "Buyer didn't answer",
     out_of_stock: "Out of stock",
     buyer_asked: "Buyer asked to cancel",
+    shop_deleted: "Shop deleted by Yene Store",
     other: "Other reason",
   } as Record<string, string>,
   keep: "Keep order",
@@ -640,6 +641,30 @@ const en = {
   reopenConfirm: (name: string) => `Reopen ${name}? The owner is told in Telegram.`,
   reopenNow: "Reopen now",
   viewOnly: "You can look here. Only the super admin can change a shop.",
+  deleteShop: "Delete shop",
+  deleteWillHappen: "What happens",
+  deleteGone: (name: string) => `Buyers can't find ${name} any more, in the app or on yenestore.net.`,
+  deleteOrders: (n: number) =>
+    n === 0
+      ? "It has no orders in progress."
+      : `Its ${n} order${n === 1 ? "" : "s"} in progress ${n === 1 ? "is" : "are"} cancelled, and each buyer is told.`,
+  deleteWiped:
+    "Its name, logo, products, team and followers are removed, and its link can be used by a new shop.",
+  deleteKept: "Past orders and payments stay in your records, shown as “Deleted shop”.",
+  deleteMoney:
+    "Receipts not yet checked go to Refunds, and its ads stop. Paid time already confirmed isn't refunded automatically.",
+  deleteForever: "This can't be undone.",
+  typeNameToConfirm: (name: string) => `Type “${name}” to confirm`,
+  deleteShopNow: "Delete shop for good",
+  shopDeletedOn: (date: string) => `Deleted by Yene Store on ${date}`,
+  deletedChip: "Deleted",
+  productsOf: (name: string) => `${name}: products`,
+  noProductsHere: "This shop has no products.",
+  deleteProductLead: (name: string) =>
+    `Delete “${name}”? Buyers can't see it any more; past orders keep it. The owner is told why.`,
+  deleteShort: "Delete",
+  searchProductsHint: "Search this shop's products",
+  productDeletedByUs: "Product deleted",
   historyAction: {
     "application.approve": "Approved",
     "shop.code": "Changed the link",
@@ -651,6 +676,8 @@ const en = {
     "platform.shop_pause": "Paused by Yene Store",
     "platform.shop_close": "Closed by Yene Store",
     "platform.shop_reopen": "Reopened by Yene Store",
+    "platform.shop_delete": "Deleted by Yene Store",
+    "platform.product_delete": "Product deleted by Yene Store",
     "category.create": "Added a category",
     "product.create": "Added a product",
     "product.update": "Changed a product",
@@ -662,6 +689,7 @@ const en = {
     "billing.pay": "Sent a payment",
     "billing.confirm": "Payment confirmed",
     "billing.reject": "Payment rejected",
+    "billing.not_received": "Money not received",
     "billing.pause": "Paused: plan ended",
     "billing.shop": "Changed the plan or free time",
   } as Record<string, string>,
@@ -767,6 +795,7 @@ const en = {
     buyer_asked: "Buyer asked to cancel",
     buyer_cancelled: "Buyer cancelled",
     not_confirmed: "Not confirmed in 24 hours",
+    shop_deleted: "Shop deleted by Yene Store",
     other: "Other",
   } as Record<string, string>,
   moreNumbers: "More",
@@ -1138,6 +1167,11 @@ const en = {
   rejectRefundNote: "The owner reads your reason and is told the money will be sent back.",
   rejectRefundHint: "For example: you already paid for the Basic plan.",
   markRefunded: "Mark as sent back",
+  notReceived: "Money not received",
+  notReceivedQ: "The money never arrived?",
+  notReceivedNote:
+    "Use this when the transaction isn't on our Telebirr or bank statement, so there is nothing to send back. The receipt is closed as rejected and the sender is told why.",
+  notReceivedHint: "For example: no such transaction on our statement.",
 
   planAndPayments: "Plan and payments",
   noPlanYet: "None yet",

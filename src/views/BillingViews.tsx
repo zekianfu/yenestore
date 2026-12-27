@@ -929,6 +929,7 @@ export function AdminPaymentView({ id, me, nav }: { id: number; me: Me; nav: Nav
   const w = t();
   const page = useLoad(() => api<PaymentDetail>(`/admin/payments/${id}`), [id]);
   const [rejecting, setRejecting] = useState(false);
+  const [missing, setMissing] = useState(false);
   const [note, setNote] = useState("");
   const [refund, setRefund] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -944,6 +945,7 @@ export function AdminPaymentView({ id, me, nav }: { id: number; me: Me; nav: Nav
       page.setData(await api<PaymentDetail>(`/admin/payments/${id}/${path}`, { body }));
       hapticNotify("success");
       setRejecting(false);
+      setMissing(false);
     } catch (err) {
       hapticNotify("error");
       setError(errorText(err));
@@ -951,6 +953,39 @@ export function AdminPaymentView({ id, me, nav }: { id: number; me: Me; nav: Nav
       setBusy(false);
     }
   };
+
+  if (missing)
+    return (
+      <div className="app" style={{ paddingBottom: 190 }}>
+        <PageTitle text={w.notReceivedQ} />
+        <p className="lead">{w.notReceivedNote}</p>
+        <div className="g">
+          <label className="it">
+            <textarea
+              value={note}
+              maxLength={300}
+              rows={3}
+              placeholder={w.notReceivedHint}
+              onChange={(e) => setNote(e.target.value)}
+            />
+          </label>
+        </div>
+        <NeedLetters text={note} min={5} />
+        {error && <Notice text={error} error />}
+        <div className="bar col">
+          <button
+            className="pill red"
+            disabled={busy || letters(note) < 5}
+            onClick={() => void act("not-received", { note: note.trim() })}
+          >
+            {busy ? w.loading : w.notReceived}
+          </button>
+          <button className="pill grey" disabled={busy} onClick={() => setMissing(false)}>
+            {w.cancel}
+          </button>
+        </div>
+      </div>
+    );
 
   if (rejecting)
     return (
@@ -1108,6 +1143,17 @@ export function AdminPaymentView({ id, me, nav }: { id: number; me: Me; nav: Nav
         <div className="bar col">
           <button className="pill blue" disabled={busy} onClick={() => void act("refunded")}>
             {busy ? w.loading : w.markRefunded}
+          </button>
+          <button
+            className="pill grey"
+            disabled={busy}
+            onClick={() => {
+              setNote("");
+              setError(null);
+              setMissing(true);
+            }}
+          >
+            {w.notReceived}
           </button>
         </div>
       )}
