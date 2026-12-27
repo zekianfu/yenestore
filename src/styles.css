@@ -4074,3 +4074,26 @@ select.fq-in.set {
 .fq-tight {
   padding-top: 4px;
 }
+/* A box with its own Add button beside it (a new category). */
+.fq-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+.fq-add {
+  flex: none;
+  padding: 0 18px;
+  border-radius: 14px;
+  background: var(--fill);
+  color: var(--blue);
+  font-size: 16px;
+  font-weight: 600;
+}
+/* A longer answer (a product's description). */
+.fq-area {
+  display: block;
+  min-height: 110px;
+  padding: 13px 16px;
+  line-height: 1.4;
+  resize: vertical;
+}

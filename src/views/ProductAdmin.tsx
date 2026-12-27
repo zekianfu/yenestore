@@ -20,6 +20,7 @@ import { Chev, Failed, Fab, Loading, Notice, PageTitle } from "./common";
 import { combos, fromSantim, keyOf, remapRows, toSantim, type Row } from "../lib/variants";
 import { SaleTag } from "../components/Price";
 import { allowLeave, useLeaveGuard } from "../lib/leave-guard";
+import { Field } from "./FormParts";
 
 // ── Product list ─────────────────────────────────────────────
 
@@ -142,7 +143,20 @@ export function OwnerProductRow({
 // ── Add and edit ─────────────────────────────────────────────
 
 /** Product editor (picture 3, screen 4). Without an id it adds a new product. */
-export function ProductEditView({ code, id, me, nav }: { code: string; id?: string; me: Me; nav: Nav }) {
+export function ProductEditView({
+  code,
+  id,
+  me,
+  nav,
+  onDone,
+}: {
+  code: string;
+  id?: string;
+  me: Me;
+  nav: Nav;
+  /** Opened from the setup checklist: saving goes on to the next step instead of back. */
+  onDone?: () => Promise<void>;
+}) {
   const setup = useLoad(() => api<CatalogueSetup>(`/manage/${code}/catalogue`), [code]);
   const product = useLoad(
     () => (id ? api<ManageProduct>(`/manage/${code}/products/${id}`) : Promise.resolve(null)),
@@ -162,6 +176,7 @@ export function ProductEditView({ code, id, me, nav }: { code: string; id?: stri
       canEdit={role === "owner" || role === "manager"}
       nav={nav}
       reload={product.reload}
+      onDone={onDone}
     />
   );
 }
@@ -205,6 +220,7 @@ function Editor({
   canEdit,
   nav,
   reload,
+  onDone,
 }: {
   code: string;
   setup: CatalogueSetup;
@@ -212,6 +228,7 @@ function Editor({
   canEdit: boolean;
   nav: Nav;
   reload: () => void;
+  onDone?: () => Promise<void>;
 }) {
   const w = t();
   const start = useMemo(() => initialState(setup, product), [setup, product]);
@@ -413,7 +430,9 @@ function Editor({
       }
       hapticNotify("success");
       allowLeave();
-      nav.back();
+      // In setup, stay busy until the next step opens, so a second tap can't add it twice.
+      if (onDone) await onDone();
+      else nav.back();
     } catch (err) {
       hapticNotify("error");
       // The message is shown at the top of the page.
@@ -510,15 +529,21 @@ function Editor({
         </div>
       )}
 
-      <div className="g nt">
-        <label className="it">
-          <label>{w.name}</label>
-          <input value={name} onChange={(e) => setName(e.target.value)} maxLength={120} disabled={!canEdit} />
-        </label>
-        <label className="it">
-          <label>{w.category}</label>
+      <div className="fqs">
+        <Field label={w.name} htmlFor="pe-name">
+          <input
+            id="pe-name"
+            className="fq-in"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            maxLength={120}
+            disabled={!canEdit}
+          />
+        </Field>
+        <Field label={w.category} optional htmlFor="pe-category">
           <select
-            className={categoryId ? "set" : ""}
+            id="pe-category"
+            className={`fq-in${categoryId ? " set" : ""}`}
             value={newCategory !== null ? "new" : (categoryId ?? "")}
             disabled={!canEdit}
             onChange={(e) => {
@@ -535,29 +560,30 @@ function Editor({
             ))}
             <option value="new">{w.newCategory}</option>
           </select>
-        </label>
-        {newCategory !== null && (
-          <div className="it">
-            <input
-              autoFocus
-              style={{ textAlign: "left" }}
-              value={newCategory}
-              onChange={(e) => setNewCategory(e.target.value)}
-              placeholder={w.categoryPrompt}
-              maxLength={60}
-              onKeyDown={(e) => e.key === "Enter" && void addCategory()}
-            />
-            <button className="linkb" onClick={() => void addCategory()}>
-              {w.addValue}
-            </button>
-          </div>
-        )}
+          {newCategory !== null && (
+            <div className="fq-row">
+              <input
+                autoFocus
+                className="fq-in"
+                aria-label={w.categoryPrompt}
+                value={newCategory}
+                onChange={(e) => setNewCategory(e.target.value)}
+                placeholder={w.categoryPrompt}
+                maxLength={60}
+                onKeyDown={(e) => e.key === "Enter" && void addCategory()}
+              />
+              <button className="fq-add" onClick={() => void addCategory()}>
+                {w.addValue}
+              </button>
+            </div>
+          )}
+        </Field>
         {setup.fields.map((f) => (
-          <label className="it" key={f.key}>
-            <label>{fieldLabel(f)}</label>
+          <Field key={f.key} label={fieldLabel(f)} optional htmlFor={`pe-f-${f.key}`}>
             {f.choices ? (
               <select
-                className={facts[f.key] ? "set" : ""}
+                id={`pe-f-${f.key}`}
+                className={`fq-in${facts[f.key] ? " set" : ""}`}
                 value={facts[f.key] ?? ""}
                 disabled={!canEdit}
                 onChange={(e) => setFacts((x) => ({ ...x, [f.key]: e.target.value }))}
@@ -571,14 +597,15 @@ function Editor({
               </select>
             ) : (
               <input
+                id={`pe-f-${f.key}`}
+                className="fq-in"
                 value={facts[f.key] ?? ""}
                 onChange={(e) => setFacts((x) => ({ ...x, [f.key]: e.target.value }))}
                 maxLength={120}
-                placeholder={w.optional}
                 disabled={!canEdit}
               />
             )}
-          </label>
+          </Field>
         ))}
       </div>
 
@@ -647,74 +674,71 @@ function Editor({
       )}
 
       {used.length === 0 ? (
-        <>
-          <div className="g nt">
-            <label className="it">
-              <label>{w.price}</label>
+        <div className="fqs fq-tight">
+          <Field label={w.price} htmlFor="pe-price">
+            <input
+              id="pe-price"
+              className="fq-in"
+              inputMode="decimal"
+              value={rowFor([]).price}
+              onChange={(e) => setRow([], { price: e.target.value })}
+              placeholder="ETB"
+              disabled={!canEdit}
+            />
+          </Field>
+          {units.length > 1 ? (
+            <Field label={w.priceUnitLabel}>
+              <div className="seg fq-seg">
+                {units.map((u) => (
+                  <button
+                    key={u}
+                    className={priceUnit === u ? "s" : ""}
+                    disabled={!canEdit}
+                    onClick={() => setPriceUnit(u)}
+                  >
+                    {u === "day" ? w.unitDayOpt : u === "month" ? w.unitMonthOpt : w.unitItemOpt}
+                  </button>
+                ))}
+              </div>
+            </Field>
+          ) : units[0] !== "item" ? (
+            <Field label={w.priceUnitLabel}>
+              <div className="fq-in fq-done">
+                <span>{units[0] === "day" ? w.unitDayOpt : w.unitMonthOpt}</span>
+              </div>
+            </Field>
+          ) : null}
+          <Field label={w.wasLabel} optional hint={w.wasHint} htmlFor="pe-was">
+            <input
+              id="pe-was"
+              className="fq-in"
+              inputMode="decimal"
+              value={rowFor([]).was ?? ""}
+              onChange={(e) => {
+                setSale(true);
+                setRow([], { was: e.target.value });
+              }}
+              placeholder="ETB"
+              disabled={!canEdit}
+            />
+          </Field>
+          {!ask && (
+            <Field
+              label={w.stockLabel}
+              htmlFor="pe-stock"
+              hint={rowFor([]).held > 0 ? w.heldNote(rowFor([]).held) : undefined}
+            >
               <input
-                inputMode="decimal"
-                value={rowFor([]).price}
-                onChange={(e) => setRow([], { price: e.target.value })}
-                placeholder="ETB"
+                id="pe-stock"
+                className="fq-in"
+                inputMode="numeric"
+                value={rowFor([]).stock}
+                onChange={(e) => setRow([], { stock: e.target.value.replace(/\D/g, "") })}
                 disabled={!canEdit}
               />
-            </label>
-            <label className="it">
-              <label>{w.wasLabel}</label>
-              <input
-                inputMode="decimal"
-                value={rowFor([]).was ?? ""}
-                onChange={(e) => {
-                  setSale(true);
-                  setRow([], { was: e.target.value });
-                }}
-                placeholder={w.wasPlaceholder}
-                disabled={!canEdit}
-              />
-            </label>
-            {units.length > 1 ? (
-              <div className="it kv">
-                <span>{w.priceUnitLabel}</span>
-                <div className="seg" style={{ margin: 0, flex: "0 0 auto" }}>
-                  {units.map((u) => (
-                    <button
-                      key={u}
-                      className={priceUnit === u ? "s" : ""}
-                      disabled={!canEdit}
-                      onClick={() => setPriceUnit(u)}
-                    >
-                      {u === "day" ? w.unitDayOpt : u === "month" ? w.unitMonthOpt : w.unitItemOpt}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            ) : units[0] !== "item" ? (
-              <div className="it kv">
-                <span>{w.priceUnitLabel}</span>
-                <em>{units[0] === "day" ? w.unitDayOpt : w.unitMonthOpt}</em>
-              </div>
-            ) : null}
-            {!ask && (
-              <label className="it">
-                <label>{w.stockLabel}</label>
-                <input
-                  inputMode="numeric"
-                  value={rowFor([]).stock}
-                  onChange={(e) => setRow([], { stock: e.target.value.replace(/\D/g, "") })}
-                  disabled={!canEdit}
-                />
-              </label>
-            )}
-            {rowFor([]).held > 0 && (
-              <div className="it">
-                <em style={{ textAlign: "left" }}>{w.heldNote(rowFor([]).held)}</em>
-              </div>
-            )}
-          </div>
-          <p className="gl" style={{ marginTop: -10, marginBottom: 14 }}>
-            {w.wasHint}
-          </p>
-        </>
+            </Field>
+          )}
+        </div>
       ) : (
         <>
           <div className="gl" style={{ display: "flex", justifyContent: "space-between" }}>
@@ -824,16 +848,18 @@ function Editor({
         </>
       )}
 
-      <div className="g nt">
-        <label className="it">
+      <div className="fqs fq-tight">
+        <Field label={w.description} optional htmlFor="pe-about">
           <textarea
+            id="pe-about"
+            className="fq-in fq-area"
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder={w.descriptionHint}
             maxLength={4000}
             disabled={!canEdit}
           />
-        </label>
+        </Field>
       </div>
 
       <div className="g nt">
@@ -897,7 +923,7 @@ function Editor({
             disabled={busy || uploading > 0 || name.trim().length < 2}
             onClick={() => void save()}
           >
-            {busy ? w.loading : uploading > 0 ? w.uploading : w.saveProduct}
+            {busy ? w.loading : uploading > 0 ? w.uploading : onDone ? w.saveContinue : w.saveProduct}
           </button>
           {!busy && name.trim().length < 2 && <p>{w.needProductName}</p>}
         </div>

@@ -273,7 +273,6 @@ const en = {
   saleOff: (pct: number) => `−${pct}%`,
   wasPriceSay: (price: string) => `Was ETB ${price}`,
   wasLabel: "Before discount",
-  wasPlaceholder: "Optional",
   addDiscount: "Add a discount",
   removeDiscount: "Remove discount",
   wasHint:
@@ -425,6 +424,7 @@ const en = {
   tinHint: "10 digits",
   shopLocation: "Shop location",
   pinShop: "Use my current location",
+  saveContinue: "Save and continue",
   pinNote: "Only if you're at the shop now. You can skip this.",
   shopNameNote: "Buyers see this name.",
   sharePhoneButton: "Share my phone number",

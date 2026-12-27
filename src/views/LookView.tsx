@@ -177,10 +177,13 @@ export function LookView({
   code,
   me,
   onPublished,
+  onContinue,
 }: {
   code: string;
   me: Me;
   onPublished: (look: Look) => void;
+  /** Opened from the setup checklist: publishing (or keeping the look) goes on to the next step. */
+  onContinue?: () => Promise<void>;
 }) {
   const look = useLoad(() => api<Look>(`/manage/${code}/look`), [code]);
   const [flash, setFlash] = useState<string | null>(null);
@@ -198,11 +201,13 @@ export function LookView({
         setFlash(null);
         look.reload();
       }}
+      onContinue={onContinue}
       onPublished={(next) => {
         setFlash(t().published);
         onPublished(next);
         // Start again from what was just published (its new version), with no second load.
         look.setData(next);
+        void onContinue?.();
       }}
     />
   );
@@ -215,6 +220,7 @@ function LookEditor({
   flash,
   reload,
   onPublished,
+  onContinue,
 }: {
   code: string;
   look: Look;
@@ -222,6 +228,7 @@ function LookEditor({
   flash: string | null;
   reload: () => void;
   onPublished: (look: Look) => void;
+  onContinue?: () => Promise<void>;
 }) {
   const w = t();
   const [name, setName] = useState(look.name);
@@ -473,15 +480,24 @@ function LookEditor({
 
       {canEdit && (
         <div className="bar col">
-          <p>{name.trim().length < 2 ? w.needShopName : changed ? w.unpublished : w.nothingToPublish}</p>
-          <button
-            className="pill blue"
-            style={previewVars}
-            disabled={!changed || busy || uploading || name.trim().length < 2}
-            onClick={() => void publish()}
-          >
-            {busy ? w.loading : uploading ? w.uploading : w.publish}
-          </button>
+          {/* From the checklist, an unchanged look needs no publish: Continue goes on. */}
+          {onContinue && !changed ? (
+            <button className="pill blue" disabled={busy || uploading} onClick={() => void onContinue()}>
+              {uploading ? w.uploading : w.continue}
+            </button>
+          ) : (
+            <>
+              <p>{name.trim().length < 2 ? w.needShopName : changed ? w.unpublished : w.nothingToPublish}</p>
+              <button
+                className="pill blue"
+                style={previewVars}
+                disabled={!changed || busy || uploading || name.trim().length < 2}
+                onClick={() => void publish()}
+              >
+                {busy ? w.loading : uploading ? w.uploading : onContinue ? w.saveContinue : w.publish}
+              </button>
+            </>
+          )}
         </div>
       )}
     </div>

@@ -55,7 +55,18 @@ export function Switch({
 }
 
 /** Delivery and pickup (plan section 5): changes are kept on the page until Save. */
-export function DeliveryView({ code, me, onSaved }: { code: string; me: Me; onSaved: () => void }) {
+export function DeliveryView({
+  code,
+  me,
+  onSaved,
+  onContinue,
+}: {
+  code: string;
+  me: Me;
+  onSaved: () => void;
+  /** Opened from the setup checklist: saving (or keeping what's set) goes on to the next step. */
+  onContinue?: () => Promise<void>;
+}) {
   const settings = useLoad(() => api<DeliverySettings>(`/manage/${code}/delivery`), [code]);
   const [flash, setFlash] = useState<string | null>(null);
   if (settings.error && !settings.data) return <Failed text={settings.error} retry={settings.reload} />;
@@ -72,10 +83,12 @@ export function DeliveryView({ code, me, onSaved }: { code: string; me: Me; onSa
         setFlash(null);
         settings.reload();
       }}
+      onContinue={onContinue}
       onSaved={(next) => {
         setFlash(t().deliverySaved);
         settings.setData(next);
         onSaved();
+        void onContinue?.();
       }}
     />
   );
@@ -88,6 +101,7 @@ function DeliveryEditor({
   flash,
   reload,
   onSaved,
+  onContinue,
 }: {
   code: string;
   settings: DeliverySettings;
@@ -95,6 +109,7 @@ function DeliveryEditor({
   flash: string | null;
   reload: () => void;
   onSaved: (next: DeliverySettings) => void;
+  onContinue?: () => Promise<void>;
 }) {
   const w = t();
   const [delivery, setDelivery] = useState(settings.deliveryEnabled);
@@ -353,10 +368,18 @@ function DeliveryEditor({
 
       {canEdit && (
         <div className="bar col">
-          <p>{changed ? w.unsaved : w.nothingToSave}</p>
-          <button className="pill blue" disabled={!changed || busy} onClick={() => void save()}>
-            {busy ? w.loading : w.save}
-          </button>
+          {onContinue && !changed ? (
+            <button className="pill blue" disabled={busy} onClick={() => void onContinue()}>
+              {w.continue}
+            </button>
+          ) : (
+            <>
+              <p>{changed ? w.unsaved : w.nothingToSave}</p>
+              <button className="pill blue" disabled={!changed || busy} onClick={() => void save()}>
+                {busy ? w.loading : onContinue ? w.saveContinue : w.save}
+              </button>
+            </>
+          )}
         </div>
       )}
     </div>

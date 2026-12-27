@@ -7,6 +7,7 @@ import { haptic, hapticNotify, openTelegram } from "../lib/telegram";
 import type { Nav } from "../App";
 import { Chev, Failed, Loading, Notice, PageTitle, Toast } from "./common";
 import { linkPrefix } from "../lib/link-prefix";
+import { Field } from "./FormParts";
 
 const roleIn = (me: Me, code: string) => me.shops.find((s) => s.code === code)?.role;
 const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err));
@@ -132,13 +133,13 @@ export function SetupView({
           n={1}
           done={s.required.link}
           label={w.setupLink}
-          onClick={() => nav.go({ name: "manageSetupLink", code })}
+          onClick={() => nav.go({ name: "manageSetupLink", code, setup: true })}
         />
         <Step
           n={2}
           done={s.required.look}
           label={w.setupLook}
-          onClick={() => nav.go({ name: "manageLook", code })}
+          onClick={() => nav.go({ name: "manageLook", code, setup: true })}
         />
         <Step
           n={3}
@@ -148,7 +149,7 @@ export function SetupView({
             nav.go(
               s.required.product || !editor || addingOff
                 ? { name: "manageProducts", code }
-                : { name: "manageProduct", code },
+                : { name: "manageProduct", code, setup: true },
             )
           }
         />
@@ -156,13 +157,13 @@ export function SetupView({
           n={4}
           done={s.required.delivery}
           label={w.setupDelivery}
-          onClick={() => nav.go({ name: "manageDelivery", code })}
+          onClick={() => nav.go({ name: "manageDelivery", code, setup: true })}
         />
         <Step
           n={5}
           done={s.required.contact}
           label={w.setupContact}
-          onClick={editor ? () => nav.go({ name: "manageContact", code }) : undefined}
+          onClick={editor ? () => nav.go({ name: "manageContact", code, setup: true }) : undefined}
         />
       </div>
 
@@ -278,10 +279,13 @@ export function SetupLinkView({
   code,
   me,
   onChanged,
+  onContinue,
 }: {
   code: string;
   me: Me;
   onChanged: (newCode: string) => void;
+  /** Opened from the setup checklist: keeping the link goes on to the next step. */
+  onContinue?: () => Promise<void>;
 }) {
   const w = t();
   const setup = useLoad(() => api<Setup>(`/manage/${code}/setup`), [code]);
@@ -291,6 +295,8 @@ export function SetupLinkView({
   const [error, setError] = useState<string | null>(null);
   const asked = useRef(0);
   const owner = roleIn(me, code) === "owner";
+  // Look (the next step) only has a way on for owners and managers.
+  const canEdit = owner || roleIn(me, code) === "manager";
   const open = setup.data ? setup.data.status !== "setup" : false;
 
   useEffect(() => {
@@ -331,10 +337,11 @@ export function SetupLinkView({
     <div className="app" style={{ paddingBottom: 120 }}>
       <PageTitle text={w.setupLink} />
       {error && <Notice text={error} error />}
-      <div className="g">
-        <div className="it">
-          <label>{w.linkName}</label>
+      <div className="fqs">
+        <Field label={w.linkName} htmlFor="setup-link">
           <input
+            id="setup-link"
+            className="fq-in"
             value={value}
             disabled={!owner || open || busy}
             autoCapitalize="none"
@@ -343,31 +350,41 @@ export function SetupLinkView({
             maxLength={30}
             onChange={(e) => setValue(e.target.value.toLowerCase().replace(/\s+/g, "-"))}
           />
-        </div>
-        <div className="it">
-          <span className="linkline" style={{ color: "var(--grey2)" }}>
+          <p className="fq-h linkline" style={{ padding: 0 }}>
             {linkPrefix(setup.data.link, setup.data.code)}
-            {value || "…"}
-          </span>
-        </div>
+            <b>{value || "…"}</b>
+          </p>
+          <p
+            className="fq-h"
+            style={{
+              color: !fresh || value === code ? undefined : check.available ? "var(--green)" : "var(--red)",
+            }}
+          >
+            {open ? w.linkLocked : !owner ? w.linkOwnerOnly : (status ?? w.linkRules)}
+          </p>
+        </Field>
       </div>
-      <p
-        className="gl"
-        style={{
-          marginTop: -10,
-          color: !fresh || value === code ? undefined : check.available ? "var(--green)" : "var(--red)",
-        }}
-      >
-        {open ? w.linkLocked : !owner ? w.linkOwnerOnly : (status ?? w.linkRules)}
-      </p>
       {owner && !open && (
         <div className="bar col">
-          <button
-            className="pill blue"
-            disabled={busy || value === code || !fresh || !check.available}
-            onClick={() => void save()}
-          >
-            {busy ? w.loading : w.save}
+          {onContinue && value === code ? (
+            <button className="pill blue" disabled={busy} onClick={() => void onContinue()}>
+              {w.continue}
+            </button>
+          ) : (
+            <button
+              className="pill blue"
+              disabled={busy || value === code || !fresh || !check.available}
+              onClick={() => void save()}
+            >
+              {busy ? w.loading : onContinue ? w.saveContinue : w.save}
+            </button>
+          )}
+        </div>
+      )}
+      {!(owner && !open) && onContinue && canEdit && (
+        <div className="bar col">
+          <button className="pill blue" onClick={() => void onContinue()}>
+            {w.continue}
           </button>
         </div>
       )}
@@ -376,14 +393,33 @@ export function SetupLinkView({
 }
 
 /** Phone shown to buyers, and opening hours. */
-export function ContactView({ code, onSaved }: { code: string; onSaved: () => void }) {
+export function ContactView({
+  code,
+  onSaved,
+  onContinue,
+}: {
+  code: string;
+  onSaved: () => void;
+  /** Opened from the setup checklist: saving goes on to the next step. */
+  onContinue?: () => Promise<void>;
+}) {
   const contact = useLoad(() => api<Contact>(`/manage/${code}/contact`), [code]);
   if (contact.error && !contact.data) return <Failed text={contact.error} retry={contact.reload} />;
   if (!contact.data) return <Loading />;
-  return <ContactForm code={code} start={contact.data} onSaved={onSaved} />;
+  return <ContactForm code={code} start={contact.data} onSaved={onSaved} onContinue={onContinue} />;
 }
 
-function ContactForm({ code, start, onSaved }: { code: string; start: Contact; onSaved: () => void }) {
+function ContactForm({
+  code,
+  start,
+  onSaved,
+  onContinue,
+}: {
+  code: string;
+  start: Contact;
+  onSaved: () => void;
+  onContinue?: () => Promise<void>;
+}) {
   const w = t();
   const local = (p: string | null | undefined) => (p ? `0${p.slice(4)}` : "");
   // Until a shop phone is saved, the owner's own number is offered, to confirm or change.
@@ -406,8 +442,10 @@ function ContactForm({ code, start, onSaved }: { code: string; start: Contact; o
       setHours(saved.hoursText ?? "");
       setOffered(false);
       hapticNotify("success");
-      setToast(w.saved);
       onSaved();
+      // In setup, stay busy until the next step opens.
+      if (onContinue) await onContinue();
+      else setToast(w.saved);
     } catch (err) {
       hapticNotify("error");
       setError(errorText(err));
@@ -420,10 +458,15 @@ function ContactForm({ code, start, onSaved }: { code: string; start: Contact; o
     <div className="app" style={{ paddingBottom: 120 }}>
       <PageTitle text={w.contactTitle} />
       {error && <Notice text={error} error />}
-      <div className="g">
-        <div className="it">
-          <label>{w.shopPhone}</label>
+      <div className="fqs">
+        <Field
+          label={w.shopPhone}
+          htmlFor="setup-phone"
+          hint={offered ? `${w.contactOffered} ${w.contactNote}` : w.contactNote}
+        >
           <input
+            id="setup-phone"
+            className="fq-in"
             type="tel"
             inputMode="tel"
             value={phone}
@@ -431,24 +474,28 @@ function ContactForm({ code, start, onSaved }: { code: string; start: Contact; o
             maxLength={20}
             onChange={(e) => setPhone(e.target.value)}
           />
-        </div>
-        <div className="it">
-          <label>{w.hoursLabel}</label>
+        </Field>
+        <Field label={w.hoursLabel} optional htmlFor="setup-hours">
           <input
+            id="setup-hours"
+            className="fq-in"
             value={hours}
             placeholder={w.hoursHint}
             maxLength={120}
             onChange={(e) => setHours(e.target.value)}
           />
-        </div>
+        </Field>
       </div>
-      <p className="gl" style={{ marginTop: -10 }}>
-        {offered ? `${w.contactOffered} ${w.contactNote}` : w.contactNote}
-      </p>
       <div className="bar col">
-        <button className="pill blue" disabled={busy || !phone.trim()} onClick={() => void save()}>
-          {busy ? w.loading : w.save}
-        </button>
+        {onContinue && start.phone && phone === local(start.phone) && hours === (start.hoursText ?? "") ? (
+          <button className="pill blue" onClick={() => void onContinue()}>
+            {w.continue}
+          </button>
+        ) : (
+          <button className="pill blue" disabled={busy || !phone.trim()} onClick={() => void save()}>
+            {busy ? w.loading : onContinue ? w.saveContinue : w.save}
+          </button>
+        )}
       </div>
       {toast && <Toast text={toast} onDone={() => setToast(null)} />}
     </div>

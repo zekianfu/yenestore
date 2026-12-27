@@ -6,6 +6,7 @@ import {
   api,
   ApiError,
   hasSession,
+  offFeatures,
   onSessionEnded,
   setToken,
   type AdPlace,
@@ -15,6 +16,7 @@ import {
   type PaymentTab,
   type OrderFilter,
   type ShopFilter,
+  type Setup,
   type ShopPage,
 } from "./lib/api";
 import { addToCart, loadCart, saveCart, setQty, type CartItem } from "./lib/cart";
@@ -140,16 +142,16 @@ export type Route =
   | { name: "manage"; code: string }
   | { name: "manageOrder"; code: string; number: number }
   | { name: "manageProducts"; code: string }
-  | { name: "manageProduct"; code: string; id?: string }
+  | { name: "manageProduct"; code: string; id?: string; setup?: true }
   | { name: "manageShop"; code: string }
-  | { name: "manageLook"; code: string }
-  | { name: "manageDelivery"; code: string }
+  | { name: "manageLook"; code: string; setup?: true }
+  | { name: "manageDelivery"; code: string; setup?: true }
   | { name: "manageTeam"; code: string }
   | { name: "manageMember"; code: string; userId: number }
   | { name: "manageInvite"; code: string }
   | { name: "manageSetup"; code: string }
-  | { name: "manageSetupLink"; code: string }
-  | { name: "manageContact"; code: string }
+  | { name: "manageSetupLink"; code: string; setup?: true }
+  | { name: "manageContact"; code: string; setup?: true }
   | { name: "managePause"; code: string }
   | { name: "manageBlocks"; code: string }
   | { name: "managePolicies"; code: string }
@@ -405,6 +407,70 @@ export function App() {
       backTo: (r) => ask(() => raw.backTo(r)),
     };
   }, []);
+
+  /**
+   * Setting up a shop (owner, 27 Dec: "save should take them to the next step"): after a step
+   * opened from the checklist is saved, the next one opens in its place, so Back still returns to
+   * the checklist. Link, then look, then whichever of product, delivery and contact aren't done;
+   * after the last, the checklist, with Open shop ready.
+   */
+  // One move at a time: a second tap while the next step loads does nothing.
+  const setupMoving = useRef<Promise<void> | null>(null);
+  const goSetupNext = useCallback(
+    (
+      code: string,
+      after: "link" | "look" | "product" | "delivery" | "contact",
+      // "go" when the checklist is already back on top (a new link starts again from it).
+      move: "replace" | "go" = "replace",
+    ): Promise<void> => {
+      if (setupMoving.current) return setupMoving.current;
+      // The page this move starts from. If someone has gone elsewhere while the step loaded
+      // (Back, or a step tapped on the checklist), nothing moves.
+      const from = JSON.stringify(move === "go" ? { name: "manageSetup", code } : stackNow.current.at(-1));
+      const run = async () => {
+        const order = ["link", "look", "product", "delivery", "contact"] as const;
+        const [s, off] = await Promise.all([
+          api<Setup>(`/manage/${code}/setup`).catch(() => null),
+          offFeatures(),
+        ]);
+        // After backTo the drawn stack is updated on the next draw; wait for it.
+        // (A hidden Mini App pauses animation frames, so a short timer stands in.)
+        await new Promise<void>((r) => {
+          requestAnimationFrame(() => r());
+          setTimeout(r, 100);
+        });
+        if (JSON.stringify(stackNow.current.at(-1)) !== from) return;
+        // What was just saved is saved: going on never asks "leave without saving?".
+        allowLeave();
+        const rest = order.slice(order.indexOf(after) + 1);
+        // If the checklist can't be read, go on in the fixed order rather than look like Back.
+        const next = !s
+          ? rest[0]
+          : s.status === "setup"
+            ? rest.find((k) => k === "look" || !s.required[k])
+            : undefined;
+        if (!next) return nav.backTo({ name: "manageSetup", code });
+        const routes = {
+          link: { name: "manageSetupLink", code, setup: true },
+          look: { name: "manageLook", code, setup: true },
+          // As on the checklist: while adding products is paused, the list explains why.
+          product: off.has("products")
+            ? { name: "manageProducts", code }
+            : { name: "manageProduct", code, setup: true },
+          delivery: { name: "manageDelivery", code, setup: true },
+          contact: { name: "manageContact", code, setup: true },
+        } as const satisfies Record<(typeof order)[number], Route>;
+        if (move === "go") nav.go(routes[next]);
+        else nav.replace(routes[next]);
+      };
+      const p = run().finally(() => {
+        setupMoving.current = null;
+      });
+      setupMoving.current = p;
+      return p;
+    },
+    [nav],
+  );
 
   useEffect(() => (stack.length > 1 ? showBackButton(nav.back) : undefined), [stack.length, nav]);
   // Outside Telegram there is no Back button. While developing, Escape goes back.
@@ -892,7 +958,15 @@ export function App() {
           </>
         );
       case "manageProduct":
-        return <ProductEditView code={route.code} id={route.id} me={me} nav={nav} />;
+        return (
+          <ProductEditView
+            code={route.code}
+            id={route.id}
+            me={me}
+            nav={nav}
+            onDone={route.setup ? () => goSetupNext(route.code, "product") : undefined}
+          />
+        );
       case "manageShop":
         return (
           <>
@@ -905,6 +979,7 @@ export function App() {
           <LookView
             code={route.code}
             me={me}
+            onContinue={route.setup ? () => goSetupNext(route.code, "look") : undefined}
             onPublished={(look) => {
               // The shop page buyers see is loaded again next time; owner screens show the new look now.
               setShops((s) => {
@@ -936,6 +1011,7 @@ export function App() {
           <DeliveryView
             code={route.code}
             me={me}
+            onContinue={route.setup ? () => goSetupNext(route.code, "delivery") : undefined}
             // The shop page buyers see is loaded again next time, with the new areas and fees.
             onSaved={() =>
               setShops((s) => {
@@ -1001,6 +1077,7 @@ export function App() {
           <SetupLinkView
             code={route.code}
             me={me}
+            onContinue={route.setup ? () => goSetupNext(route.code, "link") : undefined}
             onChanged={(newCode) => {
               // Every open page holds the old code: start again from the checklist with the new one.
               setMe(
@@ -1011,6 +1088,8 @@ export function App() {
                   },
               );
               nav.backTo({ name: "manageSetup", code: newCode });
+              // From the checklist: on to the next step, with the new code.
+              if (route.setup) void goSetupNext(newCode, "link", "go");
             }}
           />
         );
@@ -1018,6 +1097,7 @@ export function App() {
         return (
           <ContactView
             code={route.code}
+            onContinue={route.setup ? () => goSetupNext(route.code, "contact") : undefined}
             onSaved={() =>
               setShops((s) => {
                 const next = { ...s };
