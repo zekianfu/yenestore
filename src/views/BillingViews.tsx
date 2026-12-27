@@ -25,6 +25,7 @@ import { copyText, telebirrStoreLink } from "../lib/telebirr";
 import { haptic, hapticNotify, openExternal } from "../lib/telegram";
 import { Center, Chev, Failed, Loading, Notice, PageTitle, NeedLetters } from "./common";
 import { letters, referenceOk } from "../lib/letters";
+import { Field, PhotoBox } from "./FormParts";
 
 /**
  * The paywall (PAYWALL_PLAN.md). Owners pay by Telebirr or bank and send the transaction number
@@ -164,20 +165,22 @@ export function PayForm({
         </div>
       </div>
       {methods.length > 1 && (
-        <div className="seg" style={{ margin: "4px 16px 14px" }}>
-          {methods.map((x) => (
-            <button
-              key={x}
-              className={m === x ? "s" : ""}
-              onClick={() => {
-                haptic();
-                onMethod(x);
-              }}
-            >
-              {w.payMethod[x]}
-            </button>
-          ))}
-        </div>
+        <Field label={w.howToPay}>
+          <div className="seg fq-seg">
+            {methods.map((x) => (
+              <button
+                key={x}
+                className={m === x ? "s" : ""}
+                onClick={() => {
+                  haptic();
+                  onMethod(x);
+                }}
+              >
+                {w.payMethod[x]}
+              </button>
+            ))}
+          </div>
+        </Field>
       )}
       <div className="gl">{m ? w.payInto(w.payMethod[m]) : w.howToPay}</div>
       <div className="g nt lvs">
@@ -191,13 +194,6 @@ export function PayForm({
               <span>{w.accountName}</span>
               <em>{payTo.telebirrName}</em>
             </div>
-            {payTo.telebirrNumber && (
-              <button className="it" onClick={() => void copyAndOpen()}>
-                <span className="lnk" style={{ padding: 0 }}>
-                  {store ? w.copyOpenTelebirr : w.copyNumber}
-                </span>
-              </button>
-            )}
           </>
         )}
         {m === "bank" && (
@@ -217,6 +213,14 @@ export function PayForm({
           </>
         )}
       </div>
+      {m === "telebirr" && payTo.telebirrNumber && (
+        <div className="fq">
+          <button className="fq-in fq-act" onClick={() => void copyAndOpen()}>
+            <Icon name="phone" size={18} />
+            <span>{store ? w.copyOpenTelebirr : w.copyNumber}</span>
+          </button>
+        </div>
+      )}
       {m === "telebirr" && copied && (
         <p className="gl" style={{ marginTop: -10, marginBottom: 14 }}>
           {copied === "no"
@@ -229,10 +233,11 @@ export function PayForm({
       <p className="gl" style={{ marginTop: -10, marginBottom: 14 }}>
         {w.payThenSend}
       </p>
-      <div className="g">
-        <label className="it">
-          <label>{w.transactionNumber}</label>
+      <div className="fqs fq-tight">
+        <Field label={w.transactionNumber} htmlFor="pay-ref">
           <input
+            id="pay-ref"
+            className="fq-in"
             value={reference}
             autoCapitalize="characters"
             autoCorrect="off"
@@ -242,27 +247,19 @@ export function PayForm({
             onChange={(e) => onReference(e.target.value)}
             onBlur={onReferenceDone}
           />
-        </label>
-        <button className="it tall" disabled={uploading} onClick={() => file.current?.click()}>
-          {preview ? (
-            <img className="thumb" src={preview} alt="" />
-          ) : (
-            <div className="tile" style={{ background: "#34c759" }}>
-              <Icon name="camera" size={17} />
-            </div>
-          )}
-          <span>
-            {w.receiptPhoto}
-            <small className="sub">{w.receiptPhotoNote}</small>
-          </span>
-          <em className={hasReceipt ? "good" : ""}>
-            {uploading ? w.uploading : hasReceipt ? w.addedPaper : w.add}
-          </em>
-        </button>
+        </Field>
+        <Field label={w.receiptPhoto} hint={w.receiptPhotoNote} htmlFor="pay-receipt">
+          <PhotoBox
+            id="pay-receipt"
+            preview={preview ?? undefined}
+            added={hasReceipt}
+            busy={uploading}
+            disabled={uploading}
+            onPick={() => file.current?.click()}
+          />
+        </Field>
+        <p className="fq-h fq-foot">{w.receiptPrivate}</p>
       </div>
-      <p className="gl" style={{ marginTop: -10 }}>
-        {w.receiptPrivate}
-      </p>
       <input
         ref={file}
         type="file"

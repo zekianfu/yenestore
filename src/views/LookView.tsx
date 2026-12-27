@@ -12,6 +12,7 @@ import { haptic, hapticNotify } from "../lib/telegram";
 import { Chev, Failed, Loading, Notice, PageTitle } from "./common";
 import { initials } from "../lib/initials";
 import { useLeaveGuard } from "../lib/leave-guard";
+import { Switch } from "./DeliveryView";
 
 const canEditIn = (me: Me, code: string) => {
   const role = me.shops.find((s) => s.code === code)?.role;
@@ -119,7 +120,55 @@ export function ManageShopView({ code, me, nav }: { code: string; me: Me; nav: N
           </button>
         )}
       </div>
+      {shop?.role === "owner" && <SearchListing code={code} />}
     </div>
+  );
+}
+
+/** "Show my shop on Google" (owner only): search engines may list the shop and its items. */
+function SearchListing({ code }: { code: string }) {
+  const w = t();
+  const loaded = useLoad(() => api<{ listed: boolean }>(`/manage/${code}/search`), [code]);
+  const [listed, setListed] = useState<boolean | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const on = listed ?? loaded.data?.listed ?? null;
+  if (on === null) return null;
+  const change = async (next: boolean) => {
+    setBusy(true);
+    setError(null);
+    setListed(next);
+    try {
+      const saved = await api<{ listed: boolean }>(`/manage/${code}/search`, {
+        method: "PUT",
+        body: { listed: next },
+      });
+      setListed(saved.listed);
+      hapticNotify("success");
+    } catch (err) {
+      setListed(!next);
+      hapticNotify("error");
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <>
+      {error && <Notice text={error} error />}
+      <div className="g" style={{ marginTop: 22 }}>
+        <div className="it">
+          <div className="tile" style={{ background: "#34c759" }}>
+            <Icon name="search" size={18} />
+          </div>
+          <span>{w.showOnGoogle}</span>
+          <Switch on={on} label={w.showOnGoogle} disabled={busy} onChange={change} />
+        </div>
+      </div>
+      <p className="gl" style={{ marginTop: 7 }}>
+        {w.showOnGoogleNote}
+      </p>
+    </>
   );
 }
 

@@ -3926,3 +3926,151 @@ button.tt-stat:active {
   font-size: 13px;
   color: var(--grey);
 }
+
+/*
+ * Sign-up questions (owner, 27 Dec: "people don't know where to add or type"): each question's
+ * name above a clearly outlined box, grey example words inside, a blue outline while typing.
+ */
+.fqs {
+  padding-top: 18px;
+}
+.fq {
+  padding: 0 20px;
+  margin: 0 0 22px;
+}
+.fq-l {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 2px 8px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.fq-l small {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--grey2);
+}
+.fq-in {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 52px;
+  padding: 0 16px;
+  border: 1.5px solid var(--line);
+  border-radius: 14px;
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 17px;
+  text-align: left;
+  outline: none;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.fq-in::placeholder {
+  color: var(--grey);
+  opacity: 0.8;
+}
+.fq-in:focus,
+.fq-in:focus-visible {
+  border-color: var(--blue);
+}
+select.fq-in {
+  color: var(--grey);
+  padding-right: 40px;
+  background: var(--bg)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5' fill='none' stroke='%238a8a8e' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    no-repeat right 16px center;
+}
+select.fq-in.set {
+  color: var(--ink);
+}
+/* A box that is a button ("Share my phone number", "Use my current location"). */
+.fq-act {
+  color: var(--blue);
+  font-weight: 600;
+  border-color: var(--blue);
+  justify-content: center;
+}
+.fq-act:disabled {
+  opacity: 0.55;
+}
+/* A question already answered from Telegram (the phone) or by a tap (the pin). */
+.fq-done {
+  justify-content: space-between;
+  background: var(--fill);
+  border-color: transparent;
+}
+.fq-done b {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.fq-done .lnk {
+  padding: 0;
+  font-size: 15px;
+}
+.fq-h {
+  margin: 7px 2px 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--grey2);
+}
+.fq-foot {
+  padding: 0 20px;
+  margin: -6px 0 18px;
+}
+.g.fq-g,
+.seg.fq-seg {
+  margin: 0;
+}
+/* A large place to tap for a photo. */
+.fq-up {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 112px;
+  padding: 14px;
+  border: 1.5px dashed var(--line);
+  border-radius: 14px;
+  color: var(--blue);
+  font-size: 16px;
+  font-weight: 600;
+}
+.fq-up.on {
+  border-style: solid;
+  background: var(--fill);
+  border-color: transparent;
+}
+.fq-up img {
+  max-height: 120px;
+  max-width: 100%;
+  border-radius: 10px;
+  object-fit: cover;
+}
+.fq-up small {
+  font-size: 13px;
+  font-weight: 600;
+}
+.fq-up:disabled {
+  opacity: 0.6;
+}
+.fq .good {
+  color: var(--green);
+}
+/* A step's short note starts clear of its progress bar. */
+.steps ~ .lead {
+  padding-top: 16px;
+}
+/* The payment form's questions follow the pay-to details closely. */
+.fq-tight {
+  padding-top: 4px;
+}

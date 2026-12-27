@@ -22,6 +22,7 @@ import { referenceOk } from "../lib/letters";
 import { PayForm } from "./BillingViews";
 import { etb } from "../lib/money";
 import { confirmLeave, useLeaveGuard } from "../lib/leave-guard";
+import { Field, PhotoBox } from "./FormParts";
 
 type Step = "welcome" | "business" | "proof" | "fee" | "check";
 type Patch = Partial<
@@ -355,51 +356,56 @@ function BusinessStep({
       <StepHead n={1} of={steps} title={w.yourBusiness} onBack={onBack} />
       {a?.status === "needs_info" && a.decisionNote && <Notice text={w.weAskedFor(a.decisionNote)} error />}
       {error && <Notice text={error} error />}
-      <div className="g nt">
-        <label className="it">
-          <label>{w.shopNameLabel}</label>
+      <div className="fqs">
+        <Field label={w.shopNameLabel} hint={w.shopNameNote} htmlFor="ap-name">
           <input
+            id="ap-name"
+            className="fq-in"
             value={name}
             maxLength={40}
+            autoComplete="organization"
             onChange={(e) => setName(e.target.value)}
             placeholder={w.shopNameHint}
           />
-        </label>
-      </div>
-      <div className="gl">{w.whatDoYouSell}</div>
-      <div className="g">
-        {(kinds ?? [])
-          .filter((k) => k.signup || k.key === type)
-          .map((ty) => (
-            <button
-              className="it"
-              key={ty.key}
-              aria-pressed={type === ty.key}
-              onClick={() => {
-                haptic();
-                setType(ty.key);
-              }}
-            >
-              <div className="tile" style={{ background: ty.colour }}>
-                <Icon name={ty.icon} size={17} />
-              </div>
-              <span className="tx">
-                <span>{kindName(ty.key, kinds)}</span>
-                {kindNote(ty) && <small>{kindNote(ty)}</small>}
-              </span>
-              {type === ty.key && (
-                <div className="ck">
-                  <Icon name="check" size={20} />
-                </div>
-              )}
-            </button>
-          ))}
-      </div>
-      {kinds?.some((k) => k.mode === "ask" && k.signup) && <p className="gl">{w.askKindsNote}</p>}
-      <div className="g nt">
-        <label className="it">
-          <label>{w.city}</label>
-          <select className={city ? "set" : ""} value={city} onChange={(e) => setCity(e.target.value)}>
+        </Field>
+        <Field label={w.whatDoYouSell}>
+          <div className="g fq-g">
+            {(kinds ?? [])
+              .filter((k) => k.signup || k.key === type)
+              .map((ty) => (
+                <button
+                  className="it"
+                  key={ty.key}
+                  aria-pressed={type === ty.key}
+                  onClick={() => {
+                    haptic();
+                    setType(ty.key);
+                  }}
+                >
+                  <div className="tile" style={{ background: ty.colour }}>
+                    <Icon name={ty.icon} size={17} />
+                  </div>
+                  <span className="tx">
+                    <span>{kindName(ty.key, kinds)}</span>
+                    {kindNote(ty) && <small>{kindNote(ty)}</small>}
+                  </span>
+                  {type === ty.key && (
+                    <div className="ck">
+                      <Icon name="check" size={20} />
+                    </div>
+                  )}
+                </button>
+              ))}
+          </div>
+          {kinds?.some((k) => k.mode === "ask" && k.signup) && <p className="fq-h">{w.askKindsNote}</p>}
+        </Field>
+        <Field label={w.city} htmlFor="ap-city">
+          <select
+            id="ap-city"
+            className={`fq-in${city ? " set" : ""}`}
+            value={city}
+            onChange={(e) => setCity(e.target.value)}
+          >
             <option value="">{w.choose}</option>
             {cities.map((c) => (
               <option key={c} value={c}>
@@ -407,35 +413,32 @@ function BusinessStep({
               </option>
             ))}
           </select>
-        </label>
-        <label className="it">
-          <label>{w.areaLabel}</label>
+        </Field>
+        <Field label={w.areaLabel} optional htmlFor="ap-area">
           <input
+            id="ap-area"
+            className="fq-in"
             value={area}
             maxLength={80}
             onChange={(e) => setArea(e.target.value)}
             placeholder={w.areaHint}
           />
-        </label>
-      </div>
-      <div className="gl">{w.fromYourTelegram}</div>
-      <div className="g nt">
-        <div className="it kv">
-          <label>{w.yourName}</label>
-          <em>{me.firstName}</em>
-        </div>
-        <div className="it kv">
-          <label>{w.phone}</label>
+        </Field>
+        <Field label={w.phone} hint={hasPhone ? undefined : w.sharePhoneNote}>
           {hasPhone && me.phone ? (
-            <em>
-              {maskPhone(me.phone)} <b className="good">{w.shared}</b>
-            </em>
+            <div className="fq-in fq-done">
+              <span>{maskPhone(me.phone)}</span>
+              <b className="good">
+                <Icon name="check" size={16} stroke={2.6} /> {w.shared}
+              </b>
+            </div>
           ) : (
-            <button className="lnk" disabled={phoneWait} onClick={() => void askPhone()}>
-              {phoneWait ? w.loading : w.share}
+            <button className="fq-in fq-act" disabled={phoneWait} onClick={() => void askPhone()}>
+              <Icon name="phone" size={18} />
+              <span>{phoneWait ? w.loading : w.sharePhoneButton}</span>
             </button>
           )}
-        </div>
+        </Field>
       </div>
       <div className="bar col">
         <button className="pill blue" disabled={!ready || busy} onClick={() => void next()}>
@@ -525,6 +528,10 @@ function ProofStep({
       return save({ lat: loc.lat, lng: loc.lng });
     });
   };
+  const unpin = async () => {
+    haptic();
+    await run("unpin", () => save({ lat: null, lng: null }));
+  };
   // Switching starts that photo again, so a photo already added is only dropped after a yes.
   const [askSwitch, setAskSwitch] = useState<"licence" | "id" | null>(null);
   const noLicenceOff = useOffFeatures().has("no_licence");
@@ -545,66 +552,68 @@ function ProofStep({
   useLeaveGuard(busy !== "next" && tinClean !== (a.tin ?? ""), () => sentTin.current !== tinClean);
   const hasProof = a.proof === proof && a.hasProof;
   const pinned = a.lat !== null && a.lng !== null;
-  const ready = hasProof && tinOk && pinned && busy === null;
+  // The pin is optional (owner, 27 Dec): it's the phone's position, right only inside the shop.
+  const ready = hasProof && tinOk && busy === null;
 
   return (
     <div className="app" style={{ paddingBottom: 120 }}>
       <StepHead n={2} of={steps} title={w.showItIsReal} text={w.showItIsRealNote} onBack={onBack} />
       {error && <Notice text={error} error />}
-      <div className="seg" style={{ margin: "4px 16px 14px" }}>
-        <button className={proof === "licence" ? "s" : ""} onClick={() => switchProof("licence")}>
-          {w.tradeLicence}
-        </button>
-        {/* Sellers without a licence can be switched off; one already on that path keeps it. */}
-        {(proof === "id" || !noLicenceOff) && (
-          <button className={proof === "id" ? "s" : ""} onClick={() => switchProof("id")}>
-            {w.noLicence}
-          </button>
-        )}
-      </div>
-      {noLicenceOff && proof === "id" && a.status !== "needs_info" && <Notice text={w.noLicencePaused} />}
-      {askSwitch && (
-        <div className="g">
-          <div className="it tall">
-            <span>
-              {w.switchProofTitle}
-              <small className="sub">{w.switchProofNote}</small>
-            </span>
-          </div>
-          <div className="it">
-            <button className="lnk" style={{ paddingLeft: 0 }} onClick={() => setAskSwitch(null)}>
-              {w.keepOnTeam}
+      <div className="fqs">
+        <Field label={w.whichPaper}>
+          <div className="seg fq-seg">
+            <button className={proof === "licence" ? "s" : ""} onClick={() => switchProof("licence")}>
+              {w.tradeLicence}
             </button>
-            <button
-              className="lnk red"
-              style={{ marginLeft: "auto" }}
-              onClick={() => switchProof(askSwitch, true)}
-            >
-              {w.switchProofYes}
-            </button>
+            {/* Sellers without a licence can be switched off; one already on that path keeps it. */}
+            {(proof === "id" || !noLicenceOff) && (
+              <button className={proof === "id" ? "s" : ""} onClick={() => switchProof("id")}>
+                {w.noLicence}
+              </button>
+            )}
           </div>
-        </div>
-      )}
-      <div className="g">
-        <button className="it tall" disabled={busy !== null} onClick={() => proofFile.current?.click()}>
-          {previews.proof ? (
-            <img className="thumb" src={previews.proof} alt="" />
-          ) : (
-            <div className="tile" style={{ background: "#2a78c0" }}>
-              <Icon name="camera" size={17} />
+        </Field>
+        {noLicenceOff && proof === "id" && a.status !== "needs_info" && <Notice text={w.noLicencePaused} />}
+        {askSwitch && (
+          <div className="g">
+            <div className="it tall">
+              <span>
+                {w.switchProofTitle}
+                <small className="sub">{w.switchProofNote}</small>
+              </span>
             </div>
-          )}
-          <span>
-            {proof === "licence" ? w.licencePhoto : w.idPhoto}
-            {proof === "id" && <small className="sub">{w.idPhotoNote}</small>}
-          </span>
-          <em className={hasProof ? "good" : ""}>
-            {busy === "proof" ? w.uploading : hasProof ? w.addedPaper : w.add}
-          </em>
-        </button>
-        <label className="it">
-          <label>{w.tin}</label>
+            <div className="it">
+              <button className="lnk" style={{ paddingLeft: 0 }} onClick={() => setAskSwitch(null)}>
+                {w.keepOnTeam}
+              </button>
+              <button
+                className="lnk red"
+                style={{ marginLeft: "auto" }}
+                onClick={() => switchProof(askSwitch, true)}
+              >
+                {w.switchProofYes}
+              </button>
+            </div>
+          </div>
+        )}
+        <Field
+          label={proof === "licence" ? w.licencePhoto : w.idPhoto}
+          hint={proof === "id" ? w.idPhotoNote : undefined}
+          htmlFor="ap-proof"
+        >
+          <PhotoBox
+            id="ap-proof"
+            preview={previews.proof}
+            added={hasProof}
+            busy={busy === "proof"}
+            disabled={busy !== null}
+            onPick={() => proofFile.current?.click()}
+          />
+        </Field>
+        <Field label={w.tin} optional={proof === "id"} hint={w.tinHint} htmlFor="ap-tin">
           <input
+            id="ap-tin"
+            className="fq-in"
             value={tin}
             inputMode="numeric"
             maxLength={12}
@@ -619,34 +628,40 @@ function ProofStep({
                 });
               }
             }}
-            placeholder={proof === "licence" ? w.tinHint : w.optional}
+            placeholder="0012345678"
           />
-        </label>
-        <button className="it" disabled={busy !== null} onClick={() => void pin()}>
-          <div className="tile" style={{ background: "#34c759" }}>
-            <Icon name="pin" size={17} />
-          </div>
-          <span>{pinned ? w.shopLocation : w.pinShop}</span>
-          <em className={pinned ? "good" : ""}>{busy === "pin" ? w.loading : pinned ? w.pinned : ""}</em>
-        </button>
-        <button className="it" disabled={busy !== null} onClick={() => shopFile.current?.click()}>
-          {previews.shop ? (
-            <img className="thumb" src={previews.shop} alt="" />
-          ) : (
-            <div className="tile" style={{ background: "#8e8e93" }}>
-              <Icon name="camera" size={17} />
+        </Field>
+        <Field
+          label={w.shopLocation}
+          optional
+          hint={pinned ? w.pinnedHere(a.lat!.toFixed(4), a.lng!.toFixed(4)) : w.pinNote}
+        >
+          {pinned ? (
+            <div className="fq-in fq-done">
+              <span>{w.pinned}</span>
+              <button className="lnk red" disabled={busy !== null} onClick={() => void unpin()}>
+                {busy === "unpin" ? w.loading : w.remove}
+              </button>
             </div>
+          ) : (
+            <button className="fq-in fq-act" disabled={busy !== null} onClick={() => void pin()}>
+              <Icon name="pin" size={18} />
+              <span>{busy === "pin" ? w.loading : w.pinShop}</span>
+            </button>
           )}
-          <span>{w.shopPhoto}</span>
-          <em className={a.hasShopPhoto ? "good" : ""}>
-            {busy === "shop" ? w.uploading : a.hasShopPhoto ? w.addedPaper : w.optional}
-          </em>
-        </button>
+        </Field>
+        <Field label={w.shopPhoto} optional htmlFor="ap-shop-photo">
+          <PhotoBox
+            id="ap-shop-photo"
+            preview={previews.shop}
+            added={a.hasShopPhoto}
+            busy={busy === "shop"}
+            disabled={busy !== null}
+            onPick={() => shopFile.current?.click()}
+          />
+        </Field>
+        <p className="fq-h fq-foot">{w.papersPrivate}</p>
       </div>
-      <p className="gl" style={{ marginTop: -10 }}>
-        {w.papersPrivate}
-      </p>
-      {pinned && <p className="gl">{w.pinnedHere(a.lat!.toFixed(4), a.lng!.toFixed(4))}</p>}
       <input
         ref={proofFile}
         type="file"
@@ -676,15 +691,7 @@ function ProofStep({
           {w.continue}
         </button>
         {busy === null && !ready && (
-          <p>
-            {!hasProof
-              ? proof === "licence"
-                ? w.needLicencePhoto
-                : w.needIdPhoto
-              : !tinOk
-                ? w.needTin
-                : w.needPin}
-          </p>
+          <p>{!hasProof ? (proof === "licence" ? w.needLicencePhoto : w.needIdPhoto) : w.needTin}</p>
         )}
       </div>
     </div>
@@ -852,7 +859,7 @@ function CheckStep({
       <div className="g nt">
         {row(a.proof === "id" ? w.idPhoto : w.licencePhoto, a.hasProof ? w.addedPaper : "—", "proof")}
         {a.tin && row(w.tin, maskTin(a.tin), "proof")}
-        {row(w.shopLocation, a.lat !== null ? w.pinned : "—", "proof")}
+        {row(w.shopLocation, a.lat !== null ? w.pinned : w.notAdded, "proof")}
         {row(w.shopPhoto, a.hasShopPhoto ? w.addedPaper : w.notAdded, "proof")}
       </div>
       {fee && (
