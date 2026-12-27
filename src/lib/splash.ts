@@ -1,7 +1,7 @@
 import { holdBarColour } from "./theme";
 
 /** How long the splash shows at least, counted from when the page started loading. */
-const MIN_MS = 900;
+const MIN_MS = 3000;
 const SPLASH_BG = "#111111";
 
 /** Telegram's bars match the splash while it shows (called right after startTheme). */

@@ -496,7 +496,7 @@ const en = {
   checkComplete: "Nothing missing",
   checkMissing: "Some answers are missing: ask for more",
   approveMakes: (code: string) =>
-    `Approving makes the shop with the link …startapp=${code}. It stays hidden from buyers until the owner opens it.`,
+    `Approving makes the shop with the link …/${code}. It stays hidden from buyers until the owner opens it.`,
   approveConfirm: (shop: string, owner: string) =>
     `Approve ${shop}? ${owner} becomes the owner and is told at once.`,
   approveNow: "Approve",

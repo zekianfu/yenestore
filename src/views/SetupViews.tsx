@@ -6,6 +6,7 @@ import { useLoad, useOffFeatures } from "../lib/load";
 import { haptic, hapticNotify, openTelegram } from "../lib/telegram";
 import type { Nav } from "../App";
 import { Chev, Failed, Loading, Notice, PageTitle, Toast } from "./common";
+import { linkPrefix } from "../lib/link-prefix";
 
 const roleIn = (me: Me, code: string) => me.shops.find((s) => s.code === code)?.role;
 const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err));
@@ -345,7 +346,7 @@ export function SetupLinkView({
         </div>
         <div className="it">
           <span className="linkline" style={{ color: "var(--grey2)" }}>
-            {setup.data.link.replace(/^https:\/\//, "").replace(/=[^=]*$/, "=")}
+            {linkPrefix(setup.data.link, setup.data.code)}
             {value || "…"}
           </span>
         </div>

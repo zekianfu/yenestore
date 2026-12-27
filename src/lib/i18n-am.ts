@@ -475,7 +475,7 @@ export const am: Partial<Words> = {
   checkTinUsed: (by: string) => `ቲኑ በ${by}ም ተይዟል`,
   checkComplete: "ምንም አይጎድልም",
   checkMissing: "አንዳንድ መልሶች ይጎድላሉ፤ ተጨማሪ ይጠይቁ",
-  approveMakes: (code: string) => `ማጽደቅ ሱቁን በሊንኩ …startapp=${code} ይፈጥራል። ባለቤቱ እስኪከፍተው ድረስ ከገዢዎች ተደብቆ ይቆያል።`,
+  approveMakes: (code: string) => `ማጽደቅ ሱቁን በሊንኩ …/${code} ይፈጥራል። ባለቤቱ እስኪከፍተው ድረስ ከገዢዎች ተደብቆ ይቆያል።`,
   approveConfirm: (shop: string, owner: string) => `${shop} ይጽደቅ? ${owner} ባለቤት ይሆናሉ፤ ወዲያውኑም ይነገራቸዋል።`,
   approveNow: "አጽድቅ",
   approve: "አጽድቅ",
