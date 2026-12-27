@@ -498,7 +498,7 @@ export function SettingsView({ me, setMe, nav }: { me: Me; setMe: (m: Me) => voi
                   {deleting ? w.loading : w.deleteYes}
                 </button>{" "}
                 <button className="linkb grey" disabled={deleting} onClick={() => setAskingDelete(false)}>
-                  {w.cancel}
+                  {w.keepIt}
                 </button>
               </small>
             </span>

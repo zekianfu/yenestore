@@ -178,13 +178,14 @@ export function AdminBuyerReportView({ id, me, nav }: { id: number; me: Me; nav:
           </p>
         </>
       )}
+      {x.product?.deletedByShop && <Notice text={w.deletedByShopNote} />}
       {x.product?.hiddenByStaff && <Notice text={w.hiddenByYeneStoreNote(x.product.hiddenReason)} />}
       <div className="g">
         <button className="it" onClick={() => nav.go({ name: "adminShop", id: x.shop.id })}>
           <span>{w.openShopPage}</span>
           <Chev />
         </button>
-        {moderator && x.product?.hiddenByStaff && (
+        {moderator && x.product?.hiddenByStaff && !x.product.deletedByShop && (
           <button className="it" disabled={busy} onClick={() => void allow()}>
             <span>{w.letShopShow}</span>
             <Chev />
@@ -231,7 +232,7 @@ export function AdminBuyerReportView({ id, me, nav }: { id: number; me: Me; nav:
               <button className="pill grey" onClick={() => setDoing("close")}>
                 {w.closeReport}
               </button>
-              {moderator && x.product && !x.product.hiddenByStaff && (
+              {moderator && x.product && !x.product.hiddenByStaff && !x.product.deletedByShop && (
                 <button className="pill red" onClick={() => setDoing("hide")}>
                   {w.hideThisItem}
                 </button>

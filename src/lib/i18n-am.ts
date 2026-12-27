@@ -245,6 +245,10 @@ export const am: Partial<Words> = {
   stockLabel: "ያለ ብዛት",
   showInShop: "በሱቁ ውስጥ አሳይ",
   showInShopNote: "መስራቱን ለመቀጠል ያጥፉት። ገዢዎች አያዩትም።",
+  deleteProduct: "ምርቱን ሰርዝ",
+  deleteProductAsk: "ይህ ምርት ይሰረዝ? ከሱቅዎ ለዘለቄታው ይወገዳል። ያለፉ ትዕዛዞች፣ ደረሰኞችና ግምገማዎች አሁንም ያሳዩታል። ይህ መመለስ አይቻልም።",
+  deleteProductAskShown:
+    "ይህ ምርት ይሰረዝ? ከሱቅዎ ለዘለቄታው ይወገዳል፤ ነገር ግን እስከሚቀጥለው ወር 1 ቀን ድረስ በዕቅድዎ የምርት ገደብ ውስጥ ይቆጠራል። ያለፉ ትዕዛዞች፣ ደረሰኞችና ግምገማዎች አሁንም ያሳዩታል። ይህ መመለስ አይቻልም።",
   saveProduct: "ምርቱን አስቀምጥ",
   addValue: "ጨምር",
   valueHint: "ይጻፉና «ጨምር»ን ይጫኑ",
@@ -1198,6 +1202,8 @@ export const am: Partial<Words> = {
   deleteAccountAsk:
     "መለያዎ ይሰረዝ? ስምዎ፣ ስልክ ቁጥርዎ፣ የተቀመጠ አድራሻዎና ማሳወቂያዎችዎ ይወገዳሉ። ሱቆች ያለፉ ትዕዛዞችዎን ያለ ስምዎና ስልክዎ ይይዛሉ፤ የሰጧቸው አስተያየቶችም ያለ ስምዎ ይቀራሉ። ይህ ሊመለስ አይችልም።",
   deleteYes: "ሰርዝ",
+  keepIt: "ተው",
+  deletedByShopNote: "ሱቁ ይህን ዕቃ ሰርዞታል። ገዢዎች አያዩትም።",
   accountDeleted: "መለያዎ ተሰርዟል",
   accountDeletedSub: "የኔ ስቶርን እንደገና ከከፈቱ፣ ከአዲስ ይጀምራሉ።",
   notSet: "አልተቀመጠም",

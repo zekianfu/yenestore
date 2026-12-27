@@ -233,6 +233,7 @@ function Editor({
   const [newOption, setNewOption] = useState("");
   const [notice, setNotice] = useState<{ text: string; error?: boolean; reload?: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [askingDelete, setAskingDelete] = useState(false);
   /** The "before discount" inputs show once the owner asks, or when a version already has one. */
   const [sale, setSale] = useState(() => Object.values(start.rows).some((r) => r.was));
   const fileInput = useRef<HTMLInputElement>(null);
@@ -340,6 +341,26 @@ function Editor({
       setNewCategory(null);
     } catch (err) {
       setNotice({ text: err instanceof Error ? err.message : String(err), error: true });
+    }
+  };
+
+  const remove = async () => {
+    if (!product) return;
+    setBusy(true);
+    setNotice(null);
+    haptic("medium");
+    try {
+      await api(`/manage/${code}/products/${product.publicId}`, { method: "DELETE" });
+      hapticNotify("success");
+      allowLeave();
+      nav.back();
+    } catch (err) {
+      hapticNotify("error");
+      setAskingDelete(false);
+      window.scrollTo(0, 0);
+      setNotice({ text: err instanceof Error ? err.message : String(err), error: true });
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -834,6 +855,39 @@ function Editor({
         <p className="gl" style={{ marginTop: -10 }}>
           {w.showInShopNote}
         </p>
+      )}
+
+      {canEdit && product && (
+        // Deleting can't be undone (owner, 27 Dec): asked once more, in the row itself.
+        <div className="g">
+          {askingDelete ? (
+            <div className="it tall">
+              <span style={{ whiteSpace: "normal" }}>
+                {product.status === "active" ? w.deleteProductAskShown : w.deleteProductAsk}
+                <small className="sub" style={{ marginTop: 10 }}>
+                  <button
+                    className="linkb"
+                    style={{ color: "var(--red)" }}
+                    disabled={busy}
+                    onClick={() => void remove()}
+                  >
+                    {busy ? w.loading : w.deleteYes}
+                  </button>{" "}
+                  <button className="linkb grey" disabled={busy} onClick={() => setAskingDelete(false)}>
+                    {w.keepIt}
+                  </button>
+                </small>
+              </span>
+            </div>
+          ) : (
+            <button className="it" disabled={busy} onClick={() => setAskingDelete(true)}>
+              <div className="tile" style={{ background: "#ff3b30" }}>
+                <Icon name="trash" size={18} />
+              </div>
+              <span style={{ color: "var(--red)" }}>{w.deleteProduct}</span>
+            </button>
+          )}
+        </div>
       )}
 
       {canEdit && (

@@ -257,6 +257,11 @@ const en = {
   stockLabel: "In stock",
   showInShop: "Show in shop",
   showInShopNote: "Turn off to keep working on it. Buyers can't see it.",
+  deleteProduct: "Delete product",
+  deleteProductAsk:
+    "Delete this product? It goes from your shop for good. Past orders, receipts and reviews still show it. This can't be undone.",
+  deleteProductAskShown:
+    "Delete this product? It goes from your shop for good, but it still counts toward your plan's product limit until the 1st of next month. Past orders, receipts and reviews still show it. This can't be undone.",
   saveProduct: "Save product",
   addValue: "Add",
   valueHint: "Type and press Add",
@@ -1019,6 +1024,8 @@ const en = {
   deleteAccountAsk:
     "Delete your account? Your name, phone number, saved address and alerts are removed. Shops keep your past orders, and your reviews stay, as \u201cDeleted user\u201d. This can't be undone.",
   deleteYes: "Delete",
+  keepIt: "Cancel",
+  deletedByShopNote: "The shop deleted this item. Buyers can't see it.",
   accountDeleted: "Your account is deleted",
   accountDeletedSub: "If you open Yene Store again, you start fresh.",
   supportContactNote:

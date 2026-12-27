@@ -682,6 +682,7 @@ export interface BuyerReport {
     status: string | null;
     hiddenByStaff: boolean;
     hiddenReason: string | null;
+    deletedByShop: boolean;
   } | null;
 }
 export type ShopFilter = "all" | "open" | "setup" | "paused" | "closed";
