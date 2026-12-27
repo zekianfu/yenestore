@@ -1178,6 +1178,10 @@ export interface ShopAd {
 /** The owner's Promote and My ads (A3, A4). */
 export interface ShopAdsPage {
   on: boolean;
+  /** Ads only show, and can be bought, while the marketplace switch is on too. */
+  marketplace: boolean;
+  /** Only a shop open to buyers can run an ad. */
+  shopOpen: boolean;
   /** Per place, the lengths shops can buy now; empty = not offered. */
   lengths: Record<AdPlace, AdOffer[]>;
   /** How many days ahead a start may be chosen. */
@@ -1211,6 +1215,8 @@ export interface AdminAdList {
   counts: { check: number; running: number };
   settings: AdSettings;
   on: boolean;
+  marketplace: boolean;
+  methods: Array<"telebirr" | "bank">;
 }
 /** One ad for staff (A6). */
 export interface AdDetail {

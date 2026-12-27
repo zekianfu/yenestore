@@ -1499,6 +1499,17 @@ const en = {
     "Yene Store checks the ad and your payment. The bot tells you when it's approved and when it starts.",
   adsPausedNote: "Ads are paused for now. Ads already running get back the days they miss.",
   adsNotOffered: "Ads aren't offered yet. Yene Store will tell shops when they open.",
+  adsNoPayTo: "Ads can't be bought just yet: Yene Store is setting up where to pay. Please try again later.",
+  adsSwitchedOffStaff:
+    "Ads are switched off. Shops can't buy them and none show. Switch them on in Settings here, or under Switches.",
+  adsMarketplaceOffStaff:
+    '"Yene Store marketplace" is switched off, so no ad shows and shops can\'t buy one. Switch it on under Switches.',
+  adsShopNotOpen: "Your shop must be open to buyers to run an ad.",
+  adsOwnerOnly: "Only the shop's owner can buy ads.",
+  adsNoPricesStaff:
+    "Shops can't buy ads yet: no ad length has a price. Under Settings, give at least one length a price and switch it on.",
+  adsNoPayToStaff:
+    "Shops can't buy ads yet: there is nowhere to pay. On the Paywall page, add Yene Store's Telebirr number and name (or a bank account).",
   noAdsYet: "No ads yet. Promote your shop or one product on the Yene Store pages.",
   runningWord: "Running",
   waitingWord: "Waiting",

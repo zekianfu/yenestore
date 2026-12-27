@@ -175,7 +175,7 @@ export function ManageAdsView({ code, me, nav }: { code: string; me: Me; nav: Na
   const p = page.data;
   if (!p) return <Loading />;
   const offered = PLACES.some((x) => p.lengths[x].length > 0);
-  const canPromote = isOwner && p.on && offered && p.methods.length > 0;
+  const canPromote = isOwner && p.on && p.marketplace && p.shopOpen && offered && p.methods.length > 0;
   const running = p.ads.filter((a) => a.state === "running");
   const scheduled = p.ads.filter((a) => a.state === "scheduled");
   const waiting = p.ads.filter((a) => a.state === "waiting");
@@ -198,7 +198,17 @@ export function ManageAdsView({ code, me, nav }: { code: string; me: Me; nav: Na
   return (
     <div className="app">
       <PageTitle text={w.myAds} />
-      {!p.on ? <Notice text={w.adsPausedNote} /> : !offered ? <Notice text={w.adsNotOffered} /> : null}
+      {!p.on || !p.marketplace ? (
+        <Notice text={w.adsPausedNote} />
+      ) : !offered ? (
+        <Notice text={w.adsNotOffered} />
+      ) : p.methods.length === 0 ? (
+        <Notice text={w.adsNoPayTo} />
+      ) : !p.shopOpen ? (
+        <Notice text={w.adsShopNotOpen} />
+      ) : !isOwner ? (
+        <Notice text={w.adsOwnerOnly} />
+      ) : null}
       {p.ads.length === 0 && <p className="empty">{w.noAdsYet}</p>}
       {running.length > 0 && (
         <>
@@ -368,12 +378,20 @@ export function PromoteView({ code, nav, again }: { code: string; nav: Nav; agai
       />
     );
   const offered = PLACES.filter((x) => p.lengths[x].length > 0);
-  if (!p.on || offered.length === 0 || p.methods.length === 0)
+  if (!p.on || !p.marketplace || offered.length === 0 || p.methods.length === 0 || !p.shopOpen)
     return (
       <Center
         ring={{ icon: "alert", tone: "grey" }}
         title={w.promote}
-        text={!p.on ? w.adsPausedNote : w.adsNotOffered}
+        text={
+          !p.on || !p.marketplace
+            ? w.adsPausedNote
+            : offered.length === 0
+              ? w.adsNotOffered
+              : p.methods.length === 0
+                ? w.adsNoPayTo
+                : w.adsShopNotOpen
+        }
       />
     );
 
@@ -881,6 +899,12 @@ export function AdminAdsView({ me, nav }: { me: Me; nav: Nav }) {
     <div className="app wide">
       <PageTitle text={w.adsWord} />
       {error && <Notice text={error} error />}
+      {d && !d.on && <Notice text={w.adsSwitchedOffStaff} />}
+      {d && d.on && !d.marketplace && <Notice text={w.adsMarketplaceOffStaff} />}
+      {d && !PLACES.some((x) => d.settings[x].lengths.some((l) => l.on)) && (
+        <Notice text={w.adsNoPricesStaff} />
+      )}
+      {d && d.methods.length === 0 && <Notice text={w.adsNoPayToStaff} />}
       <div className="seg">
         {(["check", "running", "ended", "settings"] as const).map((x) => (
           <button
