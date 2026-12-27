@@ -102,15 +102,12 @@ export function ManageSearchView({ code, nav }: { code: string; me: Me; nav: Nav
           </div>
         )
       ) : products.data && products.data.rows.length > 0 ? (
-        <div className="g">
+        // Each product in its own card, with its photo (owner, 27 Dec).
+        <div className="cards">
           {products.data.rows.map((p) => (
-            <OwnerProductRow
-              key={p.publicId}
-              p={p}
-              type={setup.data?.type ?? "general"}
-              code={code}
-              nav={nav}
-            />
+            <div className="g" key={p.publicId}>
+              <OwnerProductRow p={p} type={setup.data?.type ?? "general"} code={code} nav={nav} />
+            </div>
           ))}
         </div>
       ) : (

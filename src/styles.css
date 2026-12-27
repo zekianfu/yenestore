@@ -4022,10 +4022,9 @@ select.fq-in.set {
   color: var(--grey2);
 }
 .fq-foot {
-  padding: 0 20px;
+  padding: 0 32px;
   margin: -6px 0 18px;
 }
-.g.fq-g,
 .seg.fq-seg {
   margin: 0;
 }
@@ -4096,4 +4095,331 @@ select.fq-in.set {
   padding: 13px 16px;
   line-height: 1.4;
   resize: vertical;
+}
+
+/*
+ * iOS 18 Settings look (owner, 27 Dec, design-renders-2026-12-27, style A): every page made of
+ * grouped lists or form questions gets a light grey page with white cards and an uppercase
+ * section title between cards. Buyer showcase pages (shop home, product, Yene Store home and
+ * search, For you) keep the white page with the class "plain". Without :has() (old webviews) the
+ * app keeps the earlier white look. The grey is read back by lib/theme.ts for Telegram's bars.
+ */
+:root {
+  --grouped: #f2f2f7;
+  --card: #fff;
+  --glass-grouped: rgba(242, 242, 247, 0.92);
+  --well: rgba(118, 118, 128, 0.12);
+}
+:root[data-theme="dark"] {
+  --grouped: #000;
+  --card: #1c1c1e;
+  --glass-grouped: rgba(0, 0, 0, 0.85);
+  --well: rgba(118, 118, 128, 0.24);
+}
+:root:has(.app:not(.plain) :is(.g, .fq, .stats, .empty)),
+:root:has(.app:not(.plain) :is(.g, .fq, .stats, .empty)) body,
+:root[data-tone="grouped"]:has(.skel):not(:has(.app.plain)),
+:root[data-tone="grouped"]:has(.skel):not(:has(.app.plain)) body,
+:root[data-tone="grouped"] .app:not(.plain):has(.skel) {
+  background: var(--grouped);
+}
+:root[data-tone="grouped"]:has(.skel):not(:has(.app.plain)) .topbar {
+  background: var(--glass-grouped);
+}
+:root[data-tone="grouped"] .skel {
+  background: var(--well);
+}
+.app:not(.plain):is(:has(.g), :has(.fq), :has(.stats), :has(.empty)) {
+  background: var(--grouped);
+}
+:root:has(.app:not(.plain) :is(.g, .fq, .stats, .empty)) .topbar {
+  background: var(--glass-grouped);
+}
+/* Cards: white, a little tighter corners, more room between them. */
+.app:not(.plain):is(:has(.g), :has(.fq), :has(.stats), :has(.empty)) .g:not(.sheet .g):not(.bar .g) {
+  background: var(--card);
+  border-radius: 12px;
+  margin-bottom: 26px;
+}
+.app:not(.plain):is(:has(.g), :has(.fq), :has(.stats), :has(.empty)) .stats {
+  background: var(--card);
+  border-radius: 12px;
+  margin-bottom: 26px;
+}
+/* A title that sits right above a card is a section title: small capitals, as iPhone Settings. */
+.app:not(.plain)
+  div.gl:is(
+    :has(+ .g),
+    :has(+ .stats),
+    :has(+ .cards),
+    :has(+ .tiles),
+    :has(+ .chips),
+    :has(+ .chart),
+    :has(+ div > textarea.reason)
+  ) {
+  text-transform: uppercase;
+  font-size: 13px;
+  letter-spacing: 0;
+  padding: 0 32px 7px;
+}
+/* Grey things that sit on the page itself become a soft well, so they stay visible on grey. */
+.app:not(.plain):is(:has(.g), :has(.fq), :has(.stats), :has(.empty)) .search:not(.g .search) {
+  background: var(--well);
+}
+.app:not(.plain):is(:has(.g), :has(.fq), :has(.stats), :has(.empty)) .seg:not(.g .seg):not(.fq .seg) {
+  background: var(--well);
+}
+.app:not(.plain):is(:has(.g), :has(.fq), :has(.stats), :has(.empty))
+  :is(.cx:not(.plain), .chip:not(.s)):not(.g *):not(.sheet *),
+:root:has(.app:not(.plain) :is(.g, .fq, .stats, .empty)) .topbar .menu-btn,
+:root[data-tone="grouped"]:has(.skel):not(:has(.app.plain)) .topbar .menu-btn,
+.app:not(.plain):is(:has(.g), :has(.fq), :has(.stats), :has(.empty))
+  :is(.pactions button, .pthumb:not(.add)) {
+  background: var(--well);
+}
+.app:not(.plain):is(:has(.g), :has(.fq), :has(.stats), :has(.empty)) .chart:not(.sheet *),
+.app:not(.plain):is(:has(.g), :has(.fq), :has(.stats), :has(.empty))
+  textarea.reason:not(.sheet *):not(.bar *):not(.g *) {
+  background: var(--card);
+}
+.g textarea.reason {
+  background: var(--well);
+}
+
+/* A list where each item is its own card (the admin's Shops list). */
+.cards {
+  margin: 0 16px 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.cards .g,
+.app:not(.plain):is(:has(.g), :has(.fq), :has(.stats), :has(.empty)) .cards .g:not(.sheet .g):not(.bar .g) {
+  margin: 0;
+}
+/* A note right under a card stays close to it, as iPhone footers do. */
+.app:not(.plain):is(:has(.g), :has(.fq), :has(.stats), :has(.empty)) .g + p.gl[style*="margin-top: -"] {
+  margin-top: -19px !important;
+  margin-bottom: 26px;
+}
+
+/* Form questions, style 1 (inputs.png): the question's name small inside the card, the typing
+ * line under it, "Optional" on the right; the help line under the card. */
+.fq {
+  padding: 0 16px;
+}
+.fq-card {
+  background: var(--fill);
+  border-radius: 12px;
+  padding: 9px 16px 10px;
+}
+.fq-card > .fq-l {
+  margin: 0 0 2px;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--grey2);
+}
+.fq-card > .fq-l small {
+  font-size: 13px;
+}
+.fq-card:focus-within > .fq-l > span {
+  color: var(--blue);
+}
+.fq-card:has(:focus-visible) {
+  outline: 2px solid var(--blue);
+  outline-offset: -2px;
+}
+.fq-card .fq-in {
+  min-height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background-color: transparent;
+}
+.fq-card select.fq-in {
+  padding-right: 24px;
+  background-position: right 2px center;
+}
+.fq-card .fq-area {
+  min-height: 84px;
+  padding: 4px 0 0;
+  resize: none;
+}
+.fq-card .fq-act {
+  justify-content: flex-start;
+  color: var(--blue);
+}
+.fq-card .fq-done {
+  background: transparent;
+}
+.fq-card .fq-up {
+  margin: 6px 0 4px;
+}
+.fq-card .fq-row {
+  margin-top: 6px;
+  padding-top: 8px;
+  border-top: 0.5px solid var(--line);
+}
+.fq-card .fq-add {
+  border-radius: 10px;
+  min-height: 34px;
+}
+.fq-card .seg {
+  margin: 6px 0 4px;
+}
+/* Inside a card, grey parts use the see-through well, so they show on white and on dark cards. */
+.fq-card :is(.fq-add, .seg, .fq-up.on) {
+  background: var(--well);
+}
+.fq > .fq-h {
+  margin: 7px 16px 0;
+}
+/* The checklist's progress card. */
+.g.setup-prog {
+  padding: 13px 16px 14px;
+}
+.g.setup-prog .steps {
+  padding: 0;
+}
+.g.setup-prog .steps small {
+  font-size: 15px;
+  color: var(--ink);
+  font-weight: 600;
+}
+.g.setup-prog .prog-bars {
+  display: flex;
+  gap: 5px;
+  margin-top: 10px;
+}
+.g.setup-prog .prog-bars i {
+  flex: 1;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--track);
+}
+.g.setup-prog .prog-bars i.on {
+  background: var(--green);
+}
+/* The admin dashboard's number tiles: two to a row, each its own card. */
+.tiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 0 16px 26px;
+}
+.tiles > * {
+  background: var(--fill);
+  border-radius: 12px;
+  padding: 11px 14px 12px;
+  min-width: 0;
+}
+/* A tile that opens a list (New people): left-aligned like the others, a small chevron, a press. */
+.tiles > button {
+  position: relative;
+  display: block;
+  width: 100%;
+  border: 0;
+  text-align: left;
+  color: var(--ink);
+  font: inherit;
+}
+.tiles > button::after {
+  content: "";
+  position: absolute;
+  top: 16px;
+  right: 15px;
+  width: 7px;
+  height: 7px;
+  border-top: 2px solid var(--mute);
+  border-right: 2px solid var(--mute);
+  transform: rotate(45deg);
+}
+.tiles > button:active {
+  opacity: 0.55;
+}
+.tiles small {
+  display: block;
+  font-size: 13px;
+  color: var(--grey2);
+}
+.tiles b {
+  display: block;
+  margin-top: 4px;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+  overflow-wrap: break-word;
+}
+/* On the grey page the question cards and number tiles are white. */
+.app:not(.plain):is(:has(.g), :has(.fq), :has(.stats), :has(.empty)) .fq-card,
+.app:not(.plain):is(:has(.g), :has(.fq), :has(.stats), :has(.empty)) .tiles > * {
+  background: var(--card);
+}
+/* An odd last tile takes the whole row. */
+.tiles > :last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+.it em.linkline {
+  color: var(--grey);
+  font-size: 15px;
+  padding: 0;
+}
+/* Inside a question card: a note sits flush with the typing line; no resize grip. */
+.fq-card .need-l {
+  margin: 4px 0 0;
+}
+/* After a card, a letters-needed note keeps the card's new spacing. */
+.app:not(.plain):is(:has(.g), :has(.fq), :has(.stats), :has(.empty)) .g + .need-l {
+  margin-top: -19px;
+  margin-bottom: 26px;
+}
+/* Sign-up's "What do you sell?": each kind its own card; the chosen one gets a coloured edge. */
+.fq-kinds {
+  margin-bottom: 22px;
+}
+.fq-kinds .cards {
+  margin-bottom: 0;
+}
+.fq-kinds .cards .g:has(> [aria-pressed="true"]) {
+  outline: 2px solid var(--a);
+  outline-offset: -2px;
+}
+.fq-kinds .cards .it {
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+.fq-kinds > .fq-h {
+  margin: 8px 32px 0;
+}
+/* Questions in a row share one card with a thin line between them (inputs.png: "About the item",
+ * "Details"); a help line under a question ends its card, so the next one starts a new card. */
+.fq:not(:has(> .fq-h)):has(+ .fq) {
+  margin-bottom: 0;
+}
+.fq:not(:has(> .fq-h)):has(+ .fq) > .fq-card {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.fq:not(:has(> .fq-h)) + .fq > .fq-card {
+  position: relative;
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+.fq:not(:has(> .fq-h)) + .fq > .fq-card::before {
+  content: "";
+  position: absolute;
+  left: 16px;
+  right: 0;
+  top: 0;
+  border-top: 0.5px solid var(--line);
+}
+/* Product cards: a larger photo on a soft grey, so an item without a photo still shows a tile. */
+.cards .ci {
+  padding: 12px 14px;
+}
+.cards .ci .ph {
+  width: 64px;
+  height: 64px;
+  background: var(--well);
+  overflow: hidden;
 }

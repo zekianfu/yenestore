@@ -68,7 +68,12 @@ export function ProductView({
 
   if (product.error) return <Failed text={product.error} retry={product.reload} />;
   if (!shop && shopData.error) return <Failed text={shopData.error} retry={shopData.reload} />;
-  if (!p || !shop) return <Loading />;
+  if (!p || !shop)
+    return (
+      <div className="app plain">
+        <Loading />
+      </div>
+    );
 
   // Until the buyer picks, show the first variant that is in stock.
   const base = p.variants.find((v) => v.inStock) ?? p.variants[0]!;
@@ -120,7 +125,7 @@ export function ProductView({
   };
 
   return (
-    <div className="app">
+    <div className="app plain">
       <div className="photos-wrap">
         <div
           className="photos"

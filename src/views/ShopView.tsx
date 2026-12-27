@@ -117,7 +117,12 @@ export function ShopView({ code, page, loadShop, nav, searching = false }: Props
 
   const data = page ?? shop.data;
   if (shop.error && !data) return <Failed text={shop.error} retry={shop.reload} />;
-  if (!data) return <Loading />;
+  if (!data)
+    return (
+      <div className="app plain">
+        <Loading />
+      </div>
+    );
   const s = data.shop;
   const place = [s.area, s.city].filter(Boolean).join(", ");
   // "Bole, Addis Ababa · delivers in Addis Ababa", or "· pickup only".
@@ -126,7 +131,7 @@ export function ShopView({ code, page, loadShop, nav, searching = false }: Props
   const open = (id: string) => nav.go({ name: "product", code, id });
 
   return (
-    <div className="app">
+    <div className="app plain">
       {searching && <PageTitle text={w.search} />}
       {!searching && (
         <>

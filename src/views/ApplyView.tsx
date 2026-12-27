@@ -368,37 +368,42 @@ function BusinessStep({
             placeholder={w.shopNameHint}
           />
         </Field>
-        <Field label={w.whatDoYouSell}>
-          <div className="g fq-g">
+        {/* Each kind in its own card (owner, 27 Dec: "make the shop list separate, not in one card"). */}
+        <div className="fq-kinds" role="group" aria-labelledby="ap-kind-l">
+          <div className="gl" id="ap-kind-l">
+            {w.whatDoYouSell}
+          </div>
+          <div className="cards">
             {(kinds ?? [])
               .filter((k) => k.signup || k.key === type)
               .map((ty) => (
-                <button
-                  className="it"
-                  key={ty.key}
-                  aria-pressed={type === ty.key}
-                  onClick={() => {
-                    haptic();
-                    setType(ty.key);
-                  }}
-                >
-                  <div className="tile" style={{ background: ty.colour }}>
-                    <Icon name={ty.icon} size={17} />
-                  </div>
-                  <span className="tx">
-                    <span>{kindName(ty.key, kinds)}</span>
-                    {kindNote(ty) && <small>{kindNote(ty)}</small>}
-                  </span>
-                  {type === ty.key && (
-                    <div className="ck">
-                      <Icon name="check" size={20} />
+                <div className="g" key={ty.key}>
+                  <button
+                    className="it"
+                    aria-pressed={type === ty.key}
+                    onClick={() => {
+                      haptic();
+                      setType(ty.key);
+                    }}
+                  >
+                    <div className="tile" style={{ background: ty.colour }}>
+                      <Icon name={ty.icon} size={17} />
                     </div>
-                  )}
-                </button>
+                    <span className="tx">
+                      <span>{kindName(ty.key, kinds)}</span>
+                      {kindNote(ty) && <small>{kindNote(ty)}</small>}
+                    </span>
+                    {type === ty.key && (
+                      <div className="ck">
+                        <Icon name="check" size={20} />
+                      </div>
+                    )}
+                  </button>
+                </div>
               ))}
           </div>
           {kinds?.some((k) => k.mode === "ask" && k.signup) && <p className="fq-h">{w.askKindsNote}</p>}
-        </Field>
+        </div>
         <Field label={w.city} htmlFor="ap-city">
           <select
             id="ap-city"

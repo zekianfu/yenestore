@@ -188,7 +188,7 @@ export function ForYouView({ nav }: { nav: Nav }) {
   const page = useLoad(() => api<ForYouList>("/market/foryou"), []);
   const list = page.data;
   return (
-    <div className="app">
+    <div className="app plain">
       <PageTitle text={list && !list.personalised ? w.popularNow : w.forYou} />
       {page.error && !list ? (
         <Failed text={page.error} retry={page.reload} />

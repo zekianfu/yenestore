@@ -167,7 +167,7 @@ export type Route =
   | { name: "adminShop"; id: number }
   | { name: "adminOrders"; status?: OrderFilter }
   | { name: "adminOrder"; id: number }
-  | { name: "adminBuyers" }
+  | { name: "adminBuyers"; joined?: "today" | "month" }
   | { name: "adminBuyer"; id: number }
   | { name: "adminBlocks" }
   | { name: "adminReports" }
@@ -721,7 +721,7 @@ export function App() {
       case "adminOrder":
         return <AdminOrderView id={route.id} nav={nav} />;
       case "adminBuyers":
-        return <AdminBuyersView nav={nav} />;
+        return <AdminBuyersView nav={nav} joined={route.joined} />;
       case "adminBuyer":
         return <AdminBuyerView id={route.id} nav={nav} />;
       case "adminBlocks":

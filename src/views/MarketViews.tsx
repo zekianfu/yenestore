@@ -233,7 +233,7 @@ export function MarketHomeView({ me, nav }: { me: Me; nav: Nav }) {
     );
   const d = home.data;
   return (
-    <div className="app">
+    <div className="app plain">
       <PageTitle text={w.yeneStore} />
       <button className="search" onClick={() => nav.replace({ name: "marketSearch" })}>
         <Icon name="search" size={18} />
@@ -315,7 +315,7 @@ export function MarketSearchView({ nav }: { nav: Nav }) {
   );
   const d = found.data;
   return (
-    <div className="app">
+    <div className="app plain">
       <PageTitle text={w.search} />
       <label className="search">
         <Icon name="search" size={18} />

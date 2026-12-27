@@ -501,6 +501,7 @@ export const am: Partial<Words> = {
 
   // Setting up and opening a shop
   doneOf: (n: number, total: number) => `${n} ከ${total} ተጠናቋል`,
+  setupStepsTitle: "ደረጃዎች",
   setupApproved: "ጸድቋል",
   setupLink: "የሱቅ ሊንክ",
   setupLook: "አርማና ቀለም",
@@ -579,6 +580,7 @@ export const am: Partial<Words> = {
   >,
   searchShops: "በስም ወይም በሊንክ ይፈልጉ",
   noShops: "እዚህ ሱቅ የለም።",
+  searchShopsHint: "በስም ወይም በሊንክ ይፈልጉ",
   ordersThisMonth: (n: number) => `በዚህ ወር ${n} ትዕዛዝ`,
   pausedByUs: "በየኔ ስቶር ቆሟል",
   closedByUs: "በየኔ ስቶር ተዘግቷል",
@@ -689,6 +691,11 @@ export const am: Partial<Words> = {
   buyers: "ገዢዎች",
   searchBuyers: "ስም፣ @username ወይም ስልክ",
   noBuyers: "ገዢ አልተገኘም።",
+  newPeopleToday: "ዛሬ የተቀላቀሉ ሰዎች",
+  newPeopleMonth: "በዚህ ወር የተቀላቀሉ ሰዎች",
+  noNewPeople: "እስካሁን አዲስ ሰው የለም።",
+  newestOnly: (n: number) => `አዲሶቹ ${n} ብቻ ይታያሉ።`,
+  noOrdersYet: "እስካሁን ትዕዛዝ የለም",
   ordersAtShops: (orders: number, shops: number) => `በ${shops} ሱቅ ${orders} ትዕዛዝ`,
   blocked: "ታግዷል",
   blockedEverywhere: "በሁሉም ሱቆች ታግዷል",
@@ -725,6 +732,10 @@ export const am: Partial<Words> = {
   numberOnBlockedList: "ይህ ገዢ ማዘዝ አይችልም፤ ቁጥሩ በታገዱ ቁጥሮች ዝርዝር ውስጥ ነው።",
   oldNumberBlocked: "ይህ ገዢ ቀደም ሲል የተጠቀመበት ቁጥር ታግዷል። አሁን ያለው ቁጥሩ አልታገደም።",
   ordersAndBuyers: "ትዕዛዞችና ገዢዎች",
+  secMyShop: "ሱቄ",
+  secMoney: "ገንዘብ",
+  secPlatform: "ፕላትፎርም",
+  secMessagesRecords: "መልዕክቶችና መዝገብ",
   // Reports
   reports: "ሪፖርቶች",
   reportsAndExcel: "ሪፖርቶችና ኤክሴል",

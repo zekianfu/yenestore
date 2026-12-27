@@ -57,15 +57,12 @@ export function ProductsView({ code, me, nav }: { code: string; me: Me; nav: Nav
       ) : list.data.products.length === 0 ? (
         <p className="empty">{status ? w.noResults : w.noProductsYet}</p>
       ) : (
-        <div className="g">
+        // Each product in its own card, with its photo (owner, 27 Dec).
+        <div className="cards">
           {list.data.products.map((p) => (
-            <OwnerProductRow
-              key={p.publicId}
-              p={p}
-              type={setup.data?.type ?? "general"}
-              code={code}
-              nav={nav}
-            />
+            <div className="g" key={p.publicId}>
+              <OwnerProductRow p={p} type={setup.data?.type ?? "general"} code={code} nav={nav} />
+            </div>
           ))}
         </div>
       )}

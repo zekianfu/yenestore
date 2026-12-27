@@ -98,23 +98,8 @@ export function MenuView({
         <p>{me.phone ? maskPhone(me.phone) : w.noPhoneYet}</p>
       </header>
 
-      {/* Only what the bottom bar and the page don't already have, so nothing shows twice. */}
-      {area === "owner" && code && live && (
-        <div className="g">
-          <Row
-            icon="share"
-            colour="#ff2d55"
-            label={w.shareKit}
-            onClick={() => nav.go({ name: "manageShare", code })}
-          />
-          <Row
-            icon="bag"
-            colour="#34c759"
-            label={w.viewShop}
-            onClick={() => nav.go({ name: "shop", code })}
-          />
-        </div>
-      )}
+      {/* Only what the bottom bar and the page don't already have, so nothing shows twice.
+          Sections with a title between cards, as iPhone Settings (ios18-a.png, 27 Dec). */}
       {area === "buyer" && code && (
         <div className="g">
           <Row
@@ -125,52 +110,97 @@ export function MenuView({
           />
         </div>
       )}
-      {(showMarket || area === "market") && (
-        <div className="g">
-          {showMarket && (
-            <Row icon="globe" colour="#2a78c0" label={w.yeneStore} onClick={() => go({ name: "market" })} />
-          )}
-          {/* Item alerts (alerts.png, I3): a buyer's saved searches, wherever Yene Store shows. */}
-          <Row icon="bell" colour="#ff9500" label={w.alertsTitle} onClick={() => go({ name: "alerts" })} />
-          {/* Follow shops (follow.png, F3): the shops this buyer follows. */}
-          <Row
-            icon="star"
-            colour="#ff2d55"
-            label={w.followingWord}
-            onClick={() => go({ name: "following" })}
-          />
-        </div>
-      )}
       {area === "owner" && code && here && (
-        <div className="g">
+        <>
           {live && (
+            <>
+              <div className="gl">{w.secMyShop}</div>
+              <div className="g">
+                <Row
+                  icon="bag"
+                  colour="#34c759"
+                  label={w.viewShop}
+                  onClick={() => nav.go({ name: "shop", code })}
+                />
+                <Row
+                  icon="share"
+                  colour="#ff2d55"
+                  label={w.shareKit}
+                  onClick={() => nav.go({ name: "manageShare", code })}
+                />
+                <Row
+                  icon="star"
+                  colour="#ff9500"
+                  label={w.reviewsWord}
+                  onClick={() => nav.go({ name: "manageReviews", code })}
+                />
+              </div>
+            </>
+          )}
+          <div className="gl">{w.secMoney}</div>
+          <div className="g">
+            <Row
+              icon="cash"
+              colour="#ff9500"
+              label={w.planAndPayments}
+              onClick={() => nav.go({ name: "manageBilling", code })}
+            />
+            {/* Ads (ads.png, A3/A4): for open shops; the team can look, only the owner pays. */}
+            {live && here.role !== "staff" && (
+              <Row
+                icon="megaphone"
+                colour="#2a78c0"
+                label={w.myAds}
+                onClick={() => nav.go({ name: "manageAds", code })}
+              />
+            )}
+          </div>
+        </>
+      )}
+      {(showMarket || area === "market") && (
+        <>
+          <div className="gl">{w.yeneStore}</div>
+          <div className="g">
+            {showMarket && (
+              <Row icon="globe" colour="#2a78c0" label={w.explore} onClick={() => go({ name: "market" })} />
+            )}
+            {/* Item alerts (alerts.png, I3): a buyer's saved searches, wherever Yene Store shows. */}
+            <Row icon="bell" colour="#ff9500" label={w.alertsTitle} onClick={() => go({ name: "alerts" })} />
+            {/* Follow shops (follow.png, F3): the shops this buyer follows. */}
             <Row
               icon="star"
-              colour="#ff9500"
-              label={w.reviewsWord}
-              onClick={() => nav.go({ name: "manageReviews", code })}
+              colour="#ff2d55"
+              label={w.followingWord}
+              onClick={() => go({ name: "following" })}
             />
-          )}
-          <Row
-            icon="cash"
-            colour="#ff9500"
-            label={w.planAndPayments}
-            onClick={() => nav.go({ name: "manageBilling", code })}
-          />
-          {/* Ads (ads.png, A3/A4): for open shops; the team can look, only the owner pays. */}
-          {live && here.role !== "staff" && (
-            <Row
-              icon="megaphone"
-              colour="#2a78c0"
-              label={w.myAds}
-              onClick={() => nav.go({ name: "manageAds", code })}
-            />
-          )}
-        </div>
+          </div>
+        </>
       )}
 
       {area === "admin" && (
         <>
+          {/* Shops first (owner, 27 Dec: "I don't see shops in the menu"); the same as the tab. */}
+          <div className="gl">{w.shopsTab}</div>
+          <div className="g">
+            <Row icon="shop" colour="#2a78c0" label={w.shopsTab} onClick={() => go({ name: "adminShops" })} />
+            {me.platformRole !== "support" && (
+              <Row
+                icon="doc"
+                colour="#ff9500"
+                label={w.shopRequests}
+                onClick={() => go({ name: "adminRequests" })}
+              />
+            )}
+            {(me.platformRole === "super_admin" || me.platformRole === "reviewer") && (
+              <Row
+                icon="check"
+                colour="#2A78C0"
+                label={w.badgeRequests}
+                onClick={() => nav.go({ name: "adminVerifyList" })}
+              />
+            )}
+          </div>
+          <div className="gl">{w.ordersAndBuyers}</div>
           <div className="g">
             <Row
               icon="list"
@@ -185,31 +215,20 @@ export function MenuView({
               onClick={() => nav.go({ name: "adminBuyers" })}
             />
             <Row
-              icon="chart"
-              colour="#007aff"
-              label={w.reportsAndExcel}
-              onClick={() => nav.go({ name: "adminReports" })}
-            />
-            <Row
               icon="flag"
               colour="#ff3b30"
               label={w.buyerReports}
               onClick={() => nav.go({ name: "adminBuyerReports" })}
             />
+          </div>
+          <div className="gl">{w.secMoney}</div>
+          <div className="g">
             {(me.platformRole === "super_admin" || me.platformRole === "reviewer") && (
               <Row
                 icon="cash"
                 colour="#ff9500"
                 label={w.paymentsWord}
                 onClick={() => nav.go({ name: "adminPayments" })}
-              />
-            )}
-            {(me.platformRole === "super_admin" || me.platformRole === "reviewer") && (
-              <Row
-                icon="check"
-                colour="#2A78C0"
-                label={w.badgeRequests}
-                onClick={() => nav.go({ name: "adminVerifyList" })}
               />
             )}
             {(me.platformRole === "super_admin" || me.platformRole === "reviewer") && (
@@ -221,64 +240,80 @@ export function MenuView({
               />
             )}
             <Row
+              icon="chart"
+              colour="#007aff"
+              label={w.reportsAndExcel}
+              onClick={() => nav.go({ name: "adminReports" })}
+            />
+          </div>
+          {me.platformRole === "super_admin" && (
+            <>
+              <div className="gl">{w.secPlatform}</div>
+              <div className="g">
+                <Row
+                  icon="people"
+                  colour="#8e8e93"
+                  label={w.staff}
+                  onClick={() => nav.go({ name: "adminStaff" })}
+                />
+                <Row
+                  icon="list"
+                  colour="#34c759"
+                  label={w.switches}
+                  onClick={() => nav.go({ name: "adminSwitches" })}
+                />
+                <Row
+                  icon="box"
+                  colour="#ff9500"
+                  label={w.shopKinds}
+                  onClick={() => nav.go({ name: "adminKinds" })}
+                />
+                <Row
+                  icon="cash"
+                  colour="#ffcc00"
+                  label={w.paywall}
+                  onClick={() => nav.go({ name: "adminBilling" })}
+                />
+                <Row
+                  icon="check"
+                  colour="#2A78C0"
+                  label={w.verifiedBadge}
+                  onClick={() => nav.go({ name: "adminVerifyRules" })}
+                />
+                <Row
+                  icon="brush"
+                  colour="#8e8e93"
+                  label={w.platformSettings}
+                  onClick={() => nav.go({ name: "adminSettings" })}
+                />
+              </div>
+            </>
+          )}
+          <div className="gl">{w.secMessagesRecords}</div>
+          <div className="g">
+            {me.platformRole === "super_admin" && (
+              <>
+                <Row
+                  icon="chat"
+                  colour="#32ade6"
+                  label={w.messageShops}
+                  onClick={() => nav.go({ name: "adminMessages" })}
+                />
+                <Row
+                  icon="doc"
+                  colour="#5856d6"
+                  label={w.record}
+                  onClick={() => nav.go({ name: "adminRecord" })}
+                />
+              </>
+            )}
+            <Row
               icon="alert"
               colour="#ff3b30"
               label={w.stuckRow}
               onClick={() => nav.go({ name: "adminStuck" })}
             />
           </div>
-          {me.platformRole === "super_admin" && (
-            <div className="g">
-              <Row
-                icon="people"
-                colour="#8e8e93"
-                label={w.staff}
-                onClick={() => nav.go({ name: "adminStaff" })}
-              />
-              <Row
-                icon="list"
-                colour="#34c759"
-                label={w.switches}
-                onClick={() => nav.go({ name: "adminSwitches" })}
-              />
-              <Row
-                icon="box"
-                colour="#ff9500"
-                label={w.shopKinds}
-                onClick={() => nav.go({ name: "adminKinds" })}
-              />
-              <Row
-                icon="cash"
-                colour="#ffcc00"
-                label={w.paywall}
-                onClick={() => nav.go({ name: "adminBilling" })}
-              />
-              <Row
-                icon="chat"
-                colour="#32ade6"
-                label={w.messageShops}
-                onClick={() => nav.go({ name: "adminMessages" })}
-              />
-              <Row
-                icon="doc"
-                colour="#5856d6"
-                label={w.record}
-                onClick={() => nav.go({ name: "adminRecord" })}
-              />
-              <Row
-                icon="check"
-                colour="#2A78C0"
-                label={w.verifiedBadge}
-                onClick={() => nav.go({ name: "adminVerifyRules" })}
-              />
-              <Row
-                icon="brush"
-                colour="#8e8e93"
-                label={w.platformSettings}
-                onClick={() => nav.go({ name: "adminSettings" })}
-              />
-            </div>
-          )}
         </>
       )}
 

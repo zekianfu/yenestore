@@ -27,11 +27,14 @@ function Step({
   n,
   done,
   label,
+  sub,
   onClick,
 }: {
   n: number;
   done: boolean;
   label: string;
+  /** A second, smaller line (the shop link under "Shop link", setup.png). */
+  sub?: string;
   onClick?: () => void;
 }) {
   const inner = (
@@ -43,16 +46,20 @@ function Step({
       ) : (
         <div className="num">{n}</div>
       )}
-      <span>{label}</span>
+      <span>
+        {label}
+        {sub && <small className="sub">{sub}</small>}
+      </span>
       {onClick && <Chev />}
     </>
   );
+  const cls = sub ? "it tall" : "it";
   return onClick ? (
-    <button className="it" onClick={onClick}>
+    <button className={cls} onClick={onClick}>
       {inner}
     </button>
   ) : (
-    <div className="it">{inner}</div>
+    <div className={cls}>{inner}</div>
   );
 }
 
@@ -119,20 +126,25 @@ export function SetupView({
   return (
     <div className="app" style={{ paddingBottom: 170 }}>
       <PageTitle text={w.setUpYourShop} />
-      <div className="steps" style={{ padding: "0 20px 14px" }}>
-        <small>{w.doneOf(s.done, s.total)}</small>
-        <div>
+      {/* Progress in its own card, then the steps under a title (setup.png, 27 Dec). */}
+      <div className="g setup-prog">
+        <div className="steps">
+          <small>{w.doneOf(s.done, s.total)}</small>
+        </div>
+        <div className="prog-bars" aria-hidden>
           {Array.from({ length: s.total }, (_, i) => (
             <i key={i} className={i < s.done ? "on" : ""} />
           ))}
         </div>
       </div>
       {error && <Notice text={error} error />}
+      <div className="gl">{w.setupStepsTitle}</div>
       <div className="g">
         <Step
           n={1}
           done={s.required.link}
           label={w.setupLink}
+          sub={s.required.link ? s.link.replace(/^https:\/\//, "") : undefined}
           onClick={() => nav.go({ name: "manageSetupLink", code, setup: true })}
         />
         <Step
@@ -201,8 +213,9 @@ export function SetupView({
 
       <div className="gl">{w.setupLink}</div>
       <div className="g">
-        <div className="it">
-          <span className="linkline">{s.link.replace(/^https:\/\//, "")}</span>
+        <div className="it kv">
+          <span>{w.linkWord}</span>
+          <em className="linkline">{s.link.replace(/^https:\/\//, "")}</em>
         </div>
         <button
           className="it"

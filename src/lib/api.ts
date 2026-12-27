@@ -785,7 +785,9 @@ export interface AdminBuyerRow {
   phone: string | null;
   orders: number;
   shops: number;
-  lastOrderAt: string;
+  lastOrderAt: string | null;
+  /** When the person first opened Yene Store (the dashboard's "New people"). */
+  joinedAt: string;
   blocked: boolean;
 }
 export interface AdminBuyer {

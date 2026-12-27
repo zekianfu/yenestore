@@ -66,11 +66,11 @@ export function onTelegramTheme(fn: () => void): () => void {
 }
 
 /** Telegram's header, background and bottom bar in the app's own page colour. */
-export function setTelegramColour(hex: `#${string}`) {
+export function setTelegramColour(hex: `#${string}`, bottom: `#${string}` = hex) {
   if (!isInTelegram()) return;
   safe(() => miniApp.setHeaderColor(hex));
   safe(() => miniApp.setBgColor(hex));
-  safe(() => miniApp.setBottomBarColor(hex));
+  safe(() => miniApp.setBottomBarColor(bottom));
 }
 
 /** Closes the Mini App (the person opens it again from the chat). */

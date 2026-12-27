@@ -270,18 +270,41 @@ export function AdminOrderView({ id, nav }: { id: number; nav: Nav }) {
   );
 }
 
-/** Everyone who has ordered. Inside the admin's Search page it shows who matches the search. */
-export function AdminBuyersView({ nav, q = "", embedded }: { nav: Nav; q?: string; embedded?: boolean }) {
+/**
+ * Everyone who has ordered. Inside the admin's Search page it shows who matches the search. From the
+ * dashboard's "New people" tiles (`joined`), everyone who joined today or this month, ordered or not.
+ */
+/** Most people one /admin/buyers call returns (PAGE in the server's services/admin-orders.ts). */
+const BUYERS_PAGE = 50;
+
+export function AdminBuyersView({
+  nav,
+  q = "",
+  embedded,
+  joined,
+}: {
+  nav: Nav;
+  q?: string;
+  embedded?: boolean;
+  joined?: "today" | "month";
+}) {
   const w = t();
   const search = useDebounced(q);
   const list = useLoad(
-    () => api<{ buyers: AdminBuyerRow[] }>(`/admin/buyers?q=${encodeURIComponent(search)}`),
-    [search],
+    () =>
+      api<{ buyers: AdminBuyerRow[] }>(
+        `/admin/buyers?q=${encodeURIComponent(search)}${joined ? `&joined=${joined}` : ""}`,
+      ),
+    [search, joined],
   );
   return (
     <div className={embedded ? undefined : "app wide"}>
-      {!embedded && <PageTitle text={w.buyers} />}
       {!embedded && (
+        <PageTitle
+          text={joined === "today" ? w.newPeopleToday : joined === "month" ? w.newPeopleMonth : w.buyers}
+        />
+      )}
+      {!embedded && !joined && (
         <div className="g">
           <button className="it" onClick={() => nav.go({ name: "adminBlocks" })}>
             <div className="tile" style={{ background: "#ff3b30" }}>
@@ -297,7 +320,7 @@ export function AdminBuyersView({ nav, q = "", embedded }: { nav: Nav; q?: strin
       ) : !list.data ? (
         <Loading />
       ) : list.data.buyers.length === 0 ? (
-        <p className="empty">{w.noBuyers}</p>
+        <p className="empty">{joined ? w.noNewPeople : w.noBuyers}</p>
       ) : (
         <div className="g">
           {list.data.buyers.map((b) => (
@@ -308,7 +331,9 @@ export function AdminBuyersView({ nav, q = "", embedded }: { nav: Nav; q?: strin
                   {[b.username ? `@${b.username}` : null, b.phone].filter(Boolean).join(" · ")}
                 </div>
                 <div className="v">
-                  {w.ordersAtShops(b.orders, b.shops)} · {shortWhen(b.lastOrderAt)}
+                  {joined
+                    ? `${w.joined(shortWhen(b.joinedAt))} · ${b.orders ? w.ordersAtShops(b.orders, b.shops) : w.noOrdersYet}`
+                    : `${w.ordersAtShops(b.orders, b.shops)} · ${shortWhen(b.lastOrderAt)}`}
                 </div>
               </div>
               {b.blocked && (
@@ -320,6 +345,10 @@ export function AdminBuyersView({ nav, q = "", embedded }: { nav: Nav; q?: strin
             </button>
           ))}
         </div>
+      )}
+      {/* The server sends at most 50 people; say so when the list is full. */}
+      {joined && list.data && list.data.buyers.length >= BUYERS_PAGE && (
+        <p className="foot">{w.newestOnly(BUYERS_PAGE)}</p>
       )}
     </div>
   );

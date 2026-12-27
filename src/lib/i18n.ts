@@ -524,6 +524,7 @@ const en = {
 
   // Setting up and opening a shop (step 3c)
   doneOf: (n: number, total: number) => `${n} of ${total} done`,
+  setupStepsTitle: "Steps",
   setupApproved: "Approved",
   setupLink: "Shop link",
   setupLook: "Logo and colour",
@@ -607,6 +608,7 @@ const en = {
   >,
   searchShops: "Search by name or link",
   noShops: "No shops here.",
+  searchShopsHint: "Search by name or link",
   ordersThisMonth: (n: number) => (n === 1 ? "1 order this month" : `${n} orders this month`),
   pausedByUs: "Paused by Yene Store",
   closedByUs: "Closed by Yene Store",
@@ -721,6 +723,11 @@ const en = {
   buyers: "Buyers",
   searchBuyers: "Name, @username or phone",
   noBuyers: "No buyers found.",
+  newPeopleToday: "New people today",
+  newPeopleMonth: "New people this month",
+  noNewPeople: "Nobody new yet.",
+  newestOnly: (n: number) => `Showing the newest ${n}.`,
+  noOrdersYet: "No orders yet",
   ordersAtShops: (orders: number, shops: number) =>
     `${orders === 1 ? "1 order" : `${orders} orders`} at ${shops === 1 ? "1 shop" : `${shops} shops`}`,
   blocked: "Blocked",
@@ -762,6 +769,11 @@ const en = {
   numberOnBlockedList: "This buyer can't order: their number is on the Blocked numbers list.",
   oldNumberBlocked: "A number this buyer used before is blocked. Their current number isn't.",
   ordersAndBuyers: "Orders and buyers",
+  // ☰ menu section titles (iOS 18 look, 27 Dec)
+  secMyShop: "My shop",
+  secMoney: "Money",
+  secPlatform: "Platform",
+  secMessagesRecords: "Messages and records",
   // Reports (step 3d-3)
   reports: "Reports",
   reportsAndExcel: "Reports and Excel",

@@ -56,35 +56,36 @@ export function AdminHomeView({ me, nav }: { me: Me; nav: Nav }) {
       <PageTitle text={w.dashboard} />
       <div className="cols">
         <div>
+          {/* Number tiles, two to a row, each its own card (admin.png, 27 Dec). */}
           <div className="gl">{w.today}</div>
-          <div className="stats">
+          <div className="tiles">
             <div>
-              <b>{x.today.orders}</b>
               <small>{w.orders}</small>
+              <b>{x.today.orders}</b>
             </div>
             <div>
-              <b>{amount(x.today.salesSantim)}</b>
               <small>{w.sales}</small>
+              <b>{amount(x.today.salesSantim)}</b>
             </div>
-            <div>
-              <b>{x.today.newPeople}</b>
+            <button onClick={() => nav.go({ name: "adminBuyers", joined: "today" })}>
               <small>{w.newPeople}</small>
-            </div>
+              <b>{x.today.newPeople}</b>
+            </button>
           </div>
           <div className="gl">{w.thisMonth}</div>
-          <div className="stats">
+          <div className="tiles">
             <div>
-              <b>{x.month.orders}</b>
               <small>{w.orders}</small>
+              <b>{x.month.orders}</b>
             </div>
             <div>
-              <b>{amount(x.month.salesSantim)}</b>
               <small>{w.sales}</small>
+              <b>{amount(x.month.salesSantim)}</b>
             </div>
-            <div>
-              <b>{x.month.newPeople}</b>
+            <button onClick={() => nav.go({ name: "adminBuyers", joined: "month" })}>
               <small>{w.newPeople}</small>
-            </div>
+              <b>{x.month.newPeople}</b>
+            </button>
           </div>
         </div>
         <div>
@@ -160,11 +161,14 @@ export function AdminShopsView({
     `admin:shops:${embedded ? "search" : "list"}:${status ?? ""}`,
     status ?? "all",
   );
-  const [query, setQuery] = useState(q.trim());
+  // Its own search box on the Shops page (admin.png, 27 Dec); inside Search, that page's box.
+  const [typed, setTyped] = useRemembered("admin:shops:q", "");
+  const source = embedded ? q : typed;
+  const [query, setQuery] = useState(source.trim());
   useEffect(() => {
-    const id = setTimeout(() => setQuery(q.trim()), 300);
+    const id = setTimeout(() => setQuery(source.trim()), 300);
     return () => clearTimeout(id);
-  }, [q]);
+  }, [source]);
   const list = useLoad(
     () => api<{ shops: AdminShopRow[] }>(`/admin/shops?status=${filter}&q=${encodeURIComponent(query)}`),
     [filter, query],
@@ -173,6 +177,19 @@ export function AdminShopsView({
   return (
     <div className={embedded ? undefined : "app wide"}>
       {!embedded && <PageTitle text={w.allShops} />}
+      {!embedded && (
+        <label className="search">
+          <Icon name="search" size={17} />
+          <input
+            value={typed}
+            onChange={(e) => setTyped(e.target.value)}
+            placeholder={w.searchShopsHint}
+            aria-label={w.searchShopsHint}
+            enterKeyHint="search"
+            maxLength={60}
+          />
+        </label>
+      )}
       <div className="seg" hidden={embedded}>
         {(["all", "open", "setup", "paused", "closed"] as const).map((s) => (
           <button
@@ -194,26 +211,29 @@ export function AdminShopsView({
       ) : list.data.shops.length === 0 ? (
         <p className="empty">{w.noShops}</p>
       ) : (
-        <div className="g">
+        // Each shop in its own card (owner, 27 Dec: "make shop list separate cards").
+        <div className="cards">
           {list.data.shops.map((s) => (
-            <button key={s.id} className="or" onClick={() => nav.go({ name: "adminShop", id: s.id })}>
-              <ShopTile
-                name={s.name}
-                logoUrl={s.logoUrl}
-                colour={s.accentColor || kindColour(s.type, kinds)}
-              />
-              <div className="m">
-                <b>{s.name}</b>
-                <div className="v">
-                  {[kindName(s.type, kinds), w.ordersThisMonth(s.ordersMonth)].join(" · ")}
+            <div key={s.id} className="g">
+              <button className="or" onClick={() => nav.go({ name: "adminShop", id: s.id })}>
+                <ShopTile
+                  name={s.name}
+                  logoUrl={s.logoUrl}
+                  colour={s.accentColor || kindColour(s.type, kinds)}
+                />
+                <div className="m">
+                  <b>{s.name}</b>
+                  <div className="v">
+                    {[kindName(s.type, kinds), w.ordersThisMonth(s.ordersMonth)].join(" · ")}
+                  </div>
+                  {where(s) && <div className="v">{where(s)}</div>}
                 </div>
-                {where(s) && <div className="v">{where(s)}</div>}
-              </div>
-              <div className="rt">
-                <span className={`cp ${SHOP_CHIP[s.status]}`}>{w.shopFilter[s.status]}</span>
-              </div>
-              <Chev />
-            </button>
+                <div className="rt">
+                  <span className={`cp ${SHOP_CHIP[s.status]}`}>{w.shopFilter[s.status]}</span>
+                </div>
+                <Chev />
+              </button>
+            </div>
           ))}
         </div>
       )}
