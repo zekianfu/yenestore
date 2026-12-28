@@ -11,6 +11,7 @@ import {
   type ApplyState,
   type Me,
   type PayMethod,
+  type SignupRules,
 } from "../lib/api";
 import { sharePhone } from "../lib/phone";
 import { t } from "../lib/i18n";
@@ -77,6 +78,56 @@ export function HomeView({ nav, isAdmin }: { nav: Nav; isAdmin: boolean }) {
   );
 }
 
+const DEFAULT_RULES: SignupRules = {
+  proof: false,
+  tin: false,
+  pin: false,
+  shopPhoto: false,
+  review: false,
+  terms: false,
+  approval: false,
+  reapplyWait: false,
+};
+
+async function submitApply(fee: ApplicationFee | null | undefined, agree: boolean) {
+  return api<ApplyState>("/apply/submit", {
+    body: {
+      ...(agree ? { agree: true } : {}),
+      ...(fee && fee.dueSantim > 0 ? { feeSantim: fee.dueSantim } : {}),
+    },
+  });
+}
+
+function TermsBox({
+  agree,
+  setAgree,
+}: {
+  agree: boolean;
+  setAgree: (v: boolean) => void;
+}) {
+  const w = t();
+  return (
+    <div className="g">
+      <button
+        className="it tall"
+        aria-pressed={agree}
+        onClick={() => {
+          haptic();
+          setAgree(!agree);
+        }}
+      >
+        <div className={`box${agree ? " on" : ""}`}>
+          {agree && <Icon name="check" size={16} stroke={2.6} />}
+        </div>
+        <span>
+          {w.agreeTerms}
+          <small className="sub">{w.agreeTermsNote}</small>
+        </span>
+      </button>
+    </div>
+  );
+}
+
 /** Applying to open a shop (plan section 4.1, picture 4). Saved after every step. */
 export function ApplyView({ me, setMe, nav }: { me: Me; setMe: (m: Me) => void; nav: Nav }) {
   const w = t();
@@ -86,6 +137,34 @@ export function ApplyView({ me, setMe, nav }: { me: Me; setMe: (m: Me) => void; 
   if (!state.data) return <Loading />;
   const data = state.data;
   const a = data.application;
+  const rules = data.rules ?? DEFAULT_RULES;
+  const hasProofStep = rules.proof || rules.tin || rules.pin || rules.shopPhoto;
+  const hasFeeStep = Boolean(data.fee);
+  const hasReviewStep = rules.review;
+  const stepsList: Step[] = [
+    "business",
+    ...(hasProofStep ? (["proof"] as const) : []),
+    ...(hasFeeStep ? (["fee"] as const) : []),
+    ...(hasReviewStep ? (["check"] as const) : []),
+  ];
+  const totalSteps = stepsList.length;
+  const stepNum = (s: Step) => Math.max(1, stepsList.indexOf(s) + 1);
+  const nextAfter = (s: Step): Step | null => {
+    const i = stepsList.indexOf(s);
+    return i >= 0 && i + 1 < stepsList.length ? stepsList[i + 1]! : null;
+  };
+  const prevBefore = (s: Step): Step => {
+    const i = stepsList.indexOf(s);
+    return i > 0 ? stepsList[i - 1]! : "welcome";
+  };
+
+  const openNewShop = () => {
+    void api<Me>("/me")
+      .then(setMe, () => undefined)
+      .finally(() =>
+        nav.replace(data.approvedCode ? { name: "manage", code: data.approvedCode } : { name: "managePick" }),
+      );
+  };
 
   // Where they are: a sent, approved or declined application has its own page.
   if (a?.status === "submitted") return <SentView a={a} me={me} setMe={setMe} nav={nav} />;
@@ -95,7 +174,7 @@ export function ApplyView({ me, setMe, nav }: { me: Me; setMe: (m: Me) => void; 
         ring={{ icon: "check", tone: "green" }}
         title={w.applicationApproved(a.shopName ?? "")}
         text={w.applicationApprovedNote}
-        action={{ label: w.openManage, onClick: () => nav.replace({ name: "managePick" }) }}
+        action={{ label: w.openManage, onClick: openNewShop }}
       />
     );
   if (a?.status === "declined" && step === null) {
@@ -113,7 +192,24 @@ export function ApplyView({ me, setMe, nav }: { me: Me; setMe: (m: Me) => void; 
   }
 
   const current: Step = step ?? (a && a.status !== "declined" ? "business" : "welcome");
-  const merge = (next: ApplyState) => state.setData({ ...data, ...next });
+  const merge = (next: ApplyState) => {
+    state.setData({ ...data, ...next });
+    if (next.application?.status === "approved") {
+      void api<Me>("/me").then(setMe, () => undefined);
+    }
+  };
+  const finish = (next: ApplyState) => {
+    merge(next);
+    setStep(null);
+  };
+  const reloadFee = () =>
+    void api<ApplyState>("/apply").then(
+      (next) => {
+        merge(next);
+        setStep("fee");
+      },
+      () => undefined,
+    );
 
   // A declined one is in the past: the new application starts empty.
   const draft = a && a.status !== "declined" ? a : null;
@@ -127,37 +223,58 @@ export function ApplyView({ me, setMe, nav }: { me: Me; setMe: (m: Me) => void; 
         me={me}
         setMe={setMe}
         phoneOk={data.phoneOk}
-        steps={data.fee ? 4 : 3}
+        rules={rules}
+        fee={data.fee ?? null}
+        stepN={stepNum("business")}
+        steps={totalSteps}
+        isLast={nextAfter("business") === null}
         onBack={() => setStep("welcome")}
         onSaved={(next) => {
           merge(next);
-          setStep("proof");
+          if (next.application?.status === "submitted" || next.application?.status === "approved")
+            setStep(null);
+          else setStep(nextAfter("business") ?? "business");
         }}
+        onFeeChanged={reloadFee}
       />
     );
   if (current === "proof")
     return (
       <ProofStep
         a={draft!}
+        rules={rules}
+        fee={data.fee ?? null}
         onSaved={merge}
-        steps={data.fee ? 4 : 3}
-        onBack={() => setStep("business")}
+        stepN={stepNum("proof")}
+        steps={totalSteps}
+        isLast={nextAfter("proof") === null}
+        onBack={() => setStep(prevBefore("proof"))}
         onNext={(next) => {
           merge(next);
-          setStep(next.fee ? "fee" : "check");
+          if (next.application?.status === "submitted" || next.application?.status === "approved")
+            setStep(null);
+          else setStep(nextAfter("proof") ?? "check");
         }}
+        onFeeChanged={reloadFee}
       />
     );
   if (current === "fee" && data.fee)
     return (
       <FeeStep
         fee={data.fee}
+        rules={rules}
+        stepN={stepNum("fee")}
+        steps={totalSteps}
+        isLast={nextAfter("fee") === null}
         onSaved={merge}
-        onBack={() => setStep("proof")}
+        onBack={() => setStep(prevBefore("fee"))}
         onNext={(next) => {
           merge(next);
-          setStep("check");
+          if (next.application?.status === "submitted" || next.application?.status === "approved")
+            setStep(null);
+          else setStep(nextAfter("fee") ?? "check");
         }}
+        onFeeChanged={reloadFee}
       />
     );
   return (
@@ -165,22 +282,14 @@ export function ApplyView({ me, setMe, nav }: { me: Me; setMe: (m: Me) => void; 
       a={draft!}
       me={me}
       fee={data.fee ?? null}
+      rules={rules}
       missing={data.missing}
+      stepN={stepNum("check")}
+      steps={totalSteps}
       onEdit={(s) => setStep(s)}
-      onBack={() => setStep(data.fee ? "fee" : "proof")}
-      onSent={(next) => {
-        merge(next);
-        setStep(null);
-      }}
-      onFeeChanged={() =>
-        void api<ApplyState>("/apply").then(
-          (next) => {
-            merge(next);
-            setStep("fee");
-          },
-          () => undefined,
-        )
-      }
+      onBack={() => setStep(prevBefore("check"))}
+      onSent={finish}
+      onFeeChanged={reloadFee}
     />
   );
 }
@@ -290,18 +399,28 @@ function BusinessStep({
   me,
   setMe,
   phoneOk,
+  rules,
+  fee,
+  stepN,
   steps,
+  isLast,
   onSaved,
   onBack,
+  onFeeChanged,
 }: {
   a: Application | null;
   cities: string[];
   me: Me;
   setMe: (m: Me) => void;
   phoneOk: boolean;
+  rules: SignupRules;
+  fee: ApplicationFee | null;
+  stepN: number;
   steps: number;
+  isLast: boolean;
   onSaved: (next: ApplyState) => void;
   onBack: () => void;
+  onFeeChanged: () => void;
 }) {
   const w = t();
   const [name, setName] = useState(a?.shopName ?? "");
@@ -309,7 +428,9 @@ function BusinessStep({
   const kinds = useKinds();
   const [city, setCity] = useState(a?.city ?? "");
   const [area, setArea] = useState(a?.area ?? "");
+  const [agree, setAgree] = useState(false);
   const [busy, setBusy] = useState(false);
+  const closedForDraft = useOffFeatures().has("signups") && (!a || a.status === "draft");
   // Typed but not saved yet: the menu or Back asks first (Continue saves it).
   useLeaveGuard(
     !busy &&
@@ -334,7 +455,8 @@ function BusinessStep({
     }
   };
 
-  const ready = name.trim().length >= 2 && type !== null && city !== "" && hasPhone;
+  const fieldsReady = name.trim().length >= 2 && type !== null && city !== "" && hasPhone;
+  const ready = fieldsReady && (!isLast || !rules.terms || agree) && !(isLast && closedForDraft);
   const next = async () => {
     setBusy(true);
     setError(null);
@@ -342,10 +464,24 @@ function BusinessStep({
     try {
       // Telegram asks once, so the answer about the application can reach them.
       if (!me.canMessage && (await askToMessage())) setMe({ ...me, canMessage: true });
-      onSaved(await save({ shopName: name, shopType: type, city, area: area.trim() || null }));
+      const saved = await save({ shopName: name, shopType: type, city, area: area.trim() || null });
+      if (isLast) {
+        const sent = await submitApply(saved.fee ?? fee, rules.terms && agree);
+        hapticNotify("success");
+        onSaved(sent);
+      } else {
+        onSaved(saved);
+      }
     } catch (err) {
       hapticNotify("error");
       setError(err instanceof Error ? err.message : String(err));
+      const missing = err instanceof ApiError ? (err.fields?.missing as unknown) : undefined;
+      if (
+        err instanceof ApiError &&
+        err.fields &&
+        ("fee" in err.fields || (Array.isArray(missing) && missing.includes("fee")))
+      )
+        onFeeChanged();
     } finally {
       setBusy(false);
     }
@@ -353,7 +489,7 @@ function BusinessStep({
 
   return (
     <div className="app" style={{ paddingBottom: 120 }}>
-      <StepHead n={1} of={steps} title={w.yourBusiness} onBack={onBack} />
+      <StepHead n={stepN} of={steps} title={w.yourBusiness} onBack={onBack} />
       {a?.status === "needs_info" && a.decisionNote && <Notice text={w.weAskedFor(a.decisionNote)} error />}
       {error && <Notice text={error} error />}
       <div className="fqs">
@@ -445,20 +581,25 @@ function BusinessStep({
           )}
         </Field>
       </div>
+      {isLast && rules.terms && <TermsBox agree={agree} setAgree={setAgree} />}
       <div className="bar col">
         <button className="pill blue" disabled={!ready || busy} onClick={() => void next()}>
-          {busy ? w.loading : w.continue}
+          {busy ? w.loading : isLast ? (rules.approval || fee ? w.sendApplication : w.createShop) : w.continue}
         </button>
         {/* The button is pale: say what is still needed, the first thing first. */}
         {!busy && !ready && (
           <p>
-            {name.trim().length < 2
-              ? w.needShopName
-              : type === null
-                ? w.needType
-                : city === ""
-                  ? w.needCity
-                  : w.needPhoneApply}
+            {isLast && closedForDraft
+              ? w.signupsClosed
+              : name.trim().length < 2
+                ? w.needShopName
+                : type === null
+                  ? w.needType
+                  : city === ""
+                    ? w.needCity
+                    : !hasPhone
+                      ? w.needPhoneApply
+                      : w.needAgreeTerms}
           </p>
         )}
       </div>
@@ -468,20 +609,31 @@ function BusinessStep({
 
 function ProofStep({
   a,
+  rules,
+  fee,
+  stepN,
   steps,
+  isLast,
   onSaved,
   onNext,
   onBack,
+  onFeeChanged,
 }: {
   a: Application;
+  rules: SignupRules;
+  fee: ApplicationFee | null;
+  stepN: number;
   steps: number;
+  isLast: boolean;
   onSaved: (next: ApplyState) => void;
   onNext: (next: ApplyState) => void;
   onBack: () => void;
+  onFeeChanged: () => void;
 }) {
   const w = t();
   const [proof, setProof] = useState<"licence" | "id">(a.proof ?? "licence");
   const [tin, setTin] = useState(a.tin ?? "");
+  const [agree, setAgree] = useState(false);
   const sentTin = useRef<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -500,6 +652,13 @@ function ProofStep({
     } catch (err) {
       hapticNotify("error");
       setError(err instanceof Error ? err.message : String(err));
+      const missing = err instanceof ApiError ? (err.fields?.missing as unknown) : undefined;
+      if (
+        err instanceof ApiError &&
+        err.fields &&
+        ("fee" in err.fields || (Array.isArray(missing) && missing.includes("fee")))
+      )
+        onFeeChanged();
       return null;
     } finally {
       setBusy(null);
@@ -539,7 +698,10 @@ function ProofStep({
   };
   // Switching starts that photo again, so a photo already added is only dropped after a yes.
   const [askSwitch, setAskSwitch] = useState<"licence" | "id" | null>(null);
-  const noLicenceOff = useOffFeatures().has("no_licence");
+  const off = useOffFeatures();
+  const noLicenceOff = off.has("no_licence");
+  const closedForDraft = off.has("signups") && a.status === "draft";
+  const idPaused = rules.proof && !closedForDraft && noLicenceOff && a.proof === "id" && a.status === "draft";
   const switchProof = (p: "licence" | "id", sure = false) => {
     if (p === proof) return;
     haptic();
@@ -551,122 +713,144 @@ function ProofStep({
   };
 
   const tinClean = tin.replace(/\s/g, "");
-  const tinOk = proof === "id" ? tinClean === "" || /^\d{10}$/.test(tinClean) : /^\d{10}$/.test(tinClean);
+  const tinRequired = rules.proof && rules.tin && proof === "licence";
+  const tinOk = !rules.tin
+    ? true
+    : tinRequired
+      ? /^\d{10}$/.test(tinClean)
+      : tinClean === "" || /^\d{10}$/.test(tinClean);
   // A TIN that isn't saved yet (it saves when it's complete) would be lost by Back. One whose quiet
   // save has started (Back takes the focus first) is not; uploads and the pin don't count.
-  useLeaveGuard(busy !== "next" && tinClean !== (a.tin ?? ""), () => sentTin.current !== tinClean);
-  const hasProof = a.proof === proof && a.hasProof;
+  useLeaveGuard(rules.tin && busy !== "next" && tinClean !== (a.tin ?? ""), () => sentTin.current !== tinClean);
+  const hasProof = !rules.proof || (a.proof === proof && a.hasProof);
   const pinned = a.lat !== null && a.lng !== null;
-  // The pin is optional (owner, 27 Dec): it's the phone's position, right only inside the shop.
-  const ready = hasProof && tinOk && busy === null;
+  const ready =
+    hasProof &&
+    tinOk &&
+    busy === null &&
+    (!isLast || !rules.terms || agree) &&
+    !(isLast && (closedForDraft || idPaused));
 
   return (
     <div className="app" style={{ paddingBottom: 120 }}>
-      <StepHead n={2} of={steps} title={w.showItIsReal} text={w.showItIsRealNote} onBack={onBack} />
+      <StepHead n={stepN} of={steps} title={w.showItIsReal} text={w.showItIsRealNote} onBack={onBack} />
       {error && <Notice text={error} error />}
       <div className="fqs">
-        <Field label={w.whichPaper}>
-          <div className="seg fq-seg">
-            <button className={proof === "licence" ? "s" : ""} onClick={() => switchProof("licence")}>
-              {w.tradeLicence}
-            </button>
-            {/* Sellers without a licence can be switched off; one already on that path keeps it. */}
-            {(proof === "id" || !noLicenceOff) && (
-              <button className={proof === "id" ? "s" : ""} onClick={() => switchProof("id")}>
-                {w.noLicence}
+        {rules.proof && (
+          <>
+            <Field label={w.whichPaper}>
+              <div className="seg fq-seg">
+                <button className={proof === "licence" ? "s" : ""} onClick={() => switchProof("licence")}>
+                  {w.tradeLicence}
+                </button>
+                {/* Sellers without a licence can be switched off; one already on that path keeps it. */}
+                {(proof === "id" || !noLicenceOff) && (
+                  <button className={proof === "id" ? "s" : ""} onClick={() => switchProof("id")}>
+                    {w.noLicence}
+                  </button>
+                )}
+              </div>
+            </Field>
+            {noLicenceOff && proof === "id" && a.status !== "needs_info" && (
+              <Notice text={w.noLicencePaused} />
+            )}
+            {askSwitch && (
+              <div className="g">
+                <div className="it tall">
+                  <span>
+                    {w.switchProofTitle}
+                    <small className="sub">{w.switchProofNote}</small>
+                  </span>
+                </div>
+                <div className="it">
+                  <button className="lnk" style={{ paddingLeft: 0 }} onClick={() => setAskSwitch(null)}>
+                    {w.keepOnTeam}
+                  </button>
+                  <button
+                    className="lnk red"
+                    style={{ marginLeft: "auto" }}
+                    onClick={() => switchProof(askSwitch, true)}
+                  >
+                    {w.switchProofYes}
+                  </button>
+                </div>
+              </div>
+            )}
+            <Field
+              label={proof === "licence" ? w.licencePhoto : w.idPhoto}
+              hint={proof === "id" ? w.idPhotoNote : undefined}
+              htmlFor="ap-proof"
+            >
+              <PhotoBox
+                id="ap-proof"
+                preview={previews.proof}
+                added={a.proof === proof && a.hasProof}
+                busy={busy === "proof"}
+                disabled={busy !== null}
+                onPick={() => proofFile.current?.click()}
+              />
+            </Field>
+          </>
+        )}
+        {rules.tin && (
+          <Field label={w.tin} optional={!tinRequired} hint={w.tinHint} htmlFor="ap-tin">
+            <input
+              id="ap-tin"
+              className="fq-in"
+              value={tin}
+              inputMode="numeric"
+              maxLength={12}
+              onChange={(e) => setTin(e.target.value)}
+              onBlur={() => {
+                // Saved quietly: the buttons stay ready, so the tap that left the field still counts.
+                // Continue saves it again, and shows any problem then.
+                if (tinOk && tinClean !== (a.tin ?? "")) {
+                  sentTin.current = tinClean;
+                  void save({ tin: tinClean || null }).then(onSaved, () => {
+                    sentTin.current = null;
+                  });
+                }
+              }}
+              placeholder="0012345678"
+            />
+          </Field>
+        )}
+        {rules.pin && (
+          <Field
+            label={w.shopLocation}
+            optional
+            hint={pinned ? w.pinnedHere(a.lat!.toFixed(4), a.lng!.toFixed(4)) : w.pinNote}
+          >
+            {pinned ? (
+              <div className="fq-in fq-done">
+                <span>{w.pinned}</span>
+                <button className="lnk red" disabled={busy !== null} onClick={() => void unpin()}>
+                  {busy === "unpin" ? w.loading : w.remove}
+                </button>
+              </div>
+            ) : (
+              <button className="fq-in fq-act" disabled={busy !== null} onClick={() => void pin()}>
+                <Icon name="pin" size={18} />
+                <span>{busy === "pin" ? w.loading : w.pinShop}</span>
               </button>
             )}
-          </div>
-        </Field>
-        {noLicenceOff && proof === "id" && a.status !== "needs_info" && <Notice text={w.noLicencePaused} />}
-        {askSwitch && (
-          <div className="g">
-            <div className="it tall">
-              <span>
-                {w.switchProofTitle}
-                <small className="sub">{w.switchProofNote}</small>
-              </span>
-            </div>
-            <div className="it">
-              <button className="lnk" style={{ paddingLeft: 0 }} onClick={() => setAskSwitch(null)}>
-                {w.keepOnTeam}
-              </button>
-              <button
-                className="lnk red"
-                style={{ marginLeft: "auto" }}
-                onClick={() => switchProof(askSwitch, true)}
-              >
-                {w.switchProofYes}
-              </button>
-            </div>
-          </div>
+          </Field>
         )}
-        <Field
-          label={proof === "licence" ? w.licencePhoto : w.idPhoto}
-          hint={proof === "id" ? w.idPhotoNote : undefined}
-          htmlFor="ap-proof"
-        >
-          <PhotoBox
-            id="ap-proof"
-            preview={previews.proof}
-            added={hasProof}
-            busy={busy === "proof"}
-            disabled={busy !== null}
-            onPick={() => proofFile.current?.click()}
-          />
-        </Field>
-        <Field label={w.tin} optional={proof === "id"} hint={w.tinHint} htmlFor="ap-tin">
-          <input
-            id="ap-tin"
-            className="fq-in"
-            value={tin}
-            inputMode="numeric"
-            maxLength={12}
-            onChange={(e) => setTin(e.target.value)}
-            onBlur={() => {
-              // Saved quietly: the buttons stay ready, so the tap that left the field still counts.
-              // Continue saves it again, and shows any problem then.
-              if (tinOk && tinClean !== (a.tin ?? "")) {
-                sentTin.current = tinClean;
-                void save({ tin: tinClean || null }).then(onSaved, () => {
-                  sentTin.current = null;
-                });
-              }
-            }}
-            placeholder="0012345678"
-          />
-        </Field>
-        <Field
-          label={w.shopLocation}
-          optional
-          hint={pinned ? w.pinnedHere(a.lat!.toFixed(4), a.lng!.toFixed(4)) : w.pinNote}
-        >
-          {pinned ? (
-            <div className="fq-in fq-done">
-              <span>{w.pinned}</span>
-              <button className="lnk red" disabled={busy !== null} onClick={() => void unpin()}>
-                {busy === "unpin" ? w.loading : w.remove}
-              </button>
-            </div>
-          ) : (
-            <button className="fq-in fq-act" disabled={busy !== null} onClick={() => void pin()}>
-              <Icon name="pin" size={18} />
-              <span>{busy === "pin" ? w.loading : w.pinShop}</span>
-            </button>
-          )}
-        </Field>
-        <Field label={w.shopPhoto} optional htmlFor="ap-shop-photo">
-          <PhotoBox
-            id="ap-shop-photo"
-            preview={previews.shop}
-            added={a.hasShopPhoto}
-            busy={busy === "shop"}
-            disabled={busy !== null}
-            onPick={() => shopFile.current?.click()}
-          />
-        </Field>
-        <p className="fq-h fq-foot">{w.papersPrivate}</p>
+        {rules.shopPhoto && (
+          <Field label={w.shopPhoto} optional htmlFor="ap-shop-photo">
+            <PhotoBox
+              id="ap-shop-photo"
+              preview={previews.shop}
+              added={a.hasShopPhoto}
+              busy={busy === "shop"}
+              disabled={busy !== null}
+              onPick={() => shopFile.current?.click()}
+            />
+          </Field>
+        )}
+        {(rules.proof || rules.shopPhoto) && <p className="fq-h fq-foot">{w.papersPrivate}</p>}
       </div>
+      {isLast && rules.terms && <TermsBox agree={agree} setAgree={setAgree} />}
       <input
         ref={proofFile}
         type="file"
@@ -691,12 +875,36 @@ function ProofStep({
         <button
           className="pill blue"
           disabled={!ready}
-          onClick={() => void run("next", () => save({ tin: tinClean || null })).then((n) => n && onNext(n))}
+          onClick={() =>
+            void run("next", async () => {
+              const saved = rules.tin ? await save({ tin: tinClean || null }) : await save({});
+              if (isLast) return submitApply(saved.fee ?? fee, rules.terms && agree);
+              return saved;
+            }).then((n) => n && onNext(n))
+          }
         >
-          {w.continue}
+          {busy === "next"
+            ? w.loading
+            : isLast
+              ? rules.approval || fee
+                ? w.sendApplication
+                : w.createShop
+              : w.continue}
         </button>
         {busy === null && !ready && (
-          <p>{!hasProof ? (proof === "licence" ? w.needLicencePhoto : w.needIdPhoto) : w.needTin}</p>
+          <p>
+            {isLast && closedForDraft
+              ? w.signupsClosed
+              : isLast && idPaused
+                ? w.noLicencePaused
+                : !hasProof
+                  ? proof === "licence"
+                    ? w.needLicencePhoto
+                    : w.needIdPhoto
+                  : !tinOk
+                    ? w.needTin
+                    : w.needAgreeTerms}
+          </p>
         )}
       </div>
     </div>
@@ -706,18 +914,29 @@ function ProofStep({
 /** Paywall: the opening fee, paid by Telebirr or bank, with its transaction number and receipt. */
 function FeeStep({
   fee,
+  rules,
+  stepN,
+  steps,
+  isLast,
   onSaved,
   onNext,
   onBack,
+  onFeeChanged,
 }: {
   fee: ApplicationFee;
+  rules: SignupRules;
+  stepN: number;
+  steps: number;
+  isLast: boolean;
   onSaved: (next: ApplyState) => void;
   onNext: (next: ApplyState) => void;
   onBack: () => void;
+  onFeeChanged: () => void;
 }) {
   const w = t();
   const [method, setMethod] = useState<PayMethod | null>(fee.method ?? fee.methods[0] ?? null);
   const [reference, setReference] = useState(fee.reference ?? "");
+  const [agree, setAgree] = useState(false);
   const [preview, setPreview] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -732,6 +951,13 @@ function FeeStep({
     } catch (err) {
       hapticNotify("error");
       setError(err instanceof Error ? err.message : String(err));
+      const missing = err instanceof ApiError ? (err.fields?.missing as unknown) : undefined;
+      if (
+        err instanceof ApiError &&
+        err.fields &&
+        ("fee" in err.fields || (Array.isArray(missing) && missing.includes("fee")))
+      )
+        onFeeChanged();
       return null;
     } finally {
       setBusy(null);
@@ -746,10 +972,17 @@ function FeeStep({
       return next;
     });
   const next = () =>
-    void run("next", () => save({ feeMethod: method, feeReference: reference.trim() || null })).then(
-      (s) => s && onNext(s),
-    );
-  const ready = method !== null && referenceOk(reference) && fee.hasReceipt && busy === null;
+    void run("next", async () => {
+      const saved = await save({ feeMethod: method, feeReference: reference.trim() || null });
+      if (isLast) return submitApply(saved.fee ?? fee, rules.terms && agree);
+      return saved;
+    }).then((s) => s && onNext(s));
+  const ready =
+    method !== null &&
+    referenceOk(reference) &&
+    fee.hasReceipt &&
+    busy === null &&
+    (!isLast || !rules.terms || agree);
   // The method and number are saved with Continue: Back would lose them.
   useLeaveGuard(
     busy === null &&
@@ -758,7 +991,7 @@ function FeeStep({
 
   return (
     <div className="app" style={{ paddingBottom: 120 }}>
-      <StepHead n={3} of={4} title={w.payOpeningFee} text={w.payOpeningFeeNote} onBack={onBack} />
+      <StepHead n={stepN} of={steps} title={w.payOpeningFee} text={w.payOpeningFeeNote} onBack={onBack} />
       {error && <Notice text={error} error />}
       <PayForm
         amountSantim={fee.dueSantim}
@@ -773,12 +1006,21 @@ function FeeStep({
         uploading={busy === "receipt"}
         onPickReceipt={pick}
       />
+      {isLast && rules.terms && <TermsBox agree={agree} setAgree={setAgree} />}
       <div className="bar col">
         <button className="pill blue" disabled={!ready} onClick={next}>
-          {busy === "next" ? w.loading : w.continue}
+          {busy === "next" ? w.loading : isLast ? w.sendApplication : w.continue}
         </button>
         {busy === null && !ready && (
-          <p>{method === null ? w.needMethod : !referenceOk(reference) ? w.needReference : w.needReceipt}</p>
+          <p>
+            {method === null
+              ? w.needMethod
+              : !referenceOk(reference)
+                ? w.needReference
+                : !fee.hasReceipt
+                  ? w.needReceipt
+                  : w.needAgreeTerms}
+          </p>
         )}
       </div>
     </div>
@@ -789,7 +1031,10 @@ function CheckStep({
   a,
   me,
   fee,
+  rules,
   missing,
+  stepN,
+  steps,
   onEdit,
   onSent,
   onBack,
@@ -798,7 +1043,10 @@ function CheckStep({
   a: Application;
   me: Me;
   fee: ApplicationFee | null;
+  rules: SignupRules;
   missing: string[];
+  stepN: number;
+  steps: number;
   onEdit: (s: Step) => void;
   onSent: (next: ApplyState) => void;
   onBack: () => void;
@@ -811,10 +1059,11 @@ function CheckStep({
   // ID photo while sellers without a licence are paused: the server refuses both.
   const off = useOffFeatures();
   const closedForDraft = off.has("signups") && a.status === "draft";
-  const idPaused = !closedForDraft && off.has("no_licence") && a.proof === "id" && a.status === "draft";
+  const idPaused = rules.proof && !closedForDraft && off.has("no_licence") && a.proof === "id" && a.status === "draft";
   const [agree, setAgree] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const showProofGroup = rules.proof || rules.tin || rules.pin || rules.shopPhoto;
   const send = async () => {
     setBusy(true);
     setError(null);
@@ -822,11 +1071,7 @@ function CheckStep({
     try {
       // The fee shown is sent too: if Yene Store changed it meanwhile, the server refuses and the
       // applicant sees the new amount on the payment step.
-      onSent(
-        await api<ApplyState>("/apply/submit", {
-          body: fee && fee.dueSantim > 0 ? { agree: true, feeSantim: fee.dueSantim } : { agree: true },
-        }),
-      );
+      onSent(await submitApply(fee, rules.terms && agree));
       hapticNotify("success");
     } catch (err) {
       hapticNotify("error");
@@ -851,7 +1096,7 @@ function CheckStep({
   );
   return (
     <div className="app" style={{ paddingBottom: 150 }}>
-      <StepHead n={fee ? 4 : 3} of={fee ? 4 : 3} title={w.checkAndSend} onBack={onBack} />
+      <StepHead n={stepN} of={steps} title={w.checkAndSend} onBack={onBack} />
       {error && <Notice text={error} error />}
       {missing.length > 0 && <Notice text={w.stillMissing} error />}
       <div className="g nt">
@@ -861,42 +1106,28 @@ function CheckStep({
         {a.area && row(w.areaLabel, a.area, "business")}
         {row(w.phone, me.phone ? maskPhone(me.phone) : "—", "business")}
       </div>
-      <div className="g nt">
-        {row(a.proof === "id" ? w.idPhoto : w.licencePhoto, a.hasProof ? w.addedPaper : "—", "proof")}
-        {a.tin && row(w.tin, maskTin(a.tin), "proof")}
-        {row(w.shopLocation, a.lat !== null ? w.pinned : w.notAdded, "proof")}
-        {row(w.shopPhoto, a.hasShopPhoto ? w.addedPaper : w.notAdded, "proof")}
-      </div>
+      {showProofGroup && (
+        <div className="g nt">
+          {rules.proof &&
+            row(a.proof === "id" ? w.idPhoto : w.licencePhoto, a.hasProof ? w.addedPaper : "—", "proof")}
+          {rules.tin && a.tin && row(w.tin, maskTin(a.tin), "proof")}
+          {rules.pin && row(w.shopLocation, a.lat !== null ? w.pinned : w.notAdded, "proof")}
+          {rules.shopPhoto && row(w.shopPhoto, a.hasShopPhoto ? w.addedPaper : w.notAdded, "proof")}
+        </div>
+      )}
       {fee && (
         <div className="g nt">
           {row(w.feeLabel, fee.hasReceipt && fee.reference ? w.feePaid(etb(fee.dueSantim)) : "—", "fee")}
         </div>
       )}
-      <div className="g">
-        <button
-          className="it tall"
-          aria-pressed={agree}
-          onClick={() => {
-            haptic();
-            setAgree(!agree);
-          }}
-        >
-          <div className={`box${agree ? " on" : ""}`}>
-            {agree && <Icon name="check" size={16} stroke={2.6} />}
-          </div>
-          <span>
-            {w.agreeTerms}
-            <small className="sub">{w.agreeTermsNote}</small>
-          </span>
-        </button>
-      </div>
+      {rules.terms && <TermsBox agree={agree} setAgree={setAgree} />}
       <div className="bar col">
         <button
           className="pill blue"
-          disabled={!agree || busy || missing.length > 0 || closedForDraft || idPaused}
+          disabled={(rules.terms && !agree) || busy || missing.length > 0 || closedForDraft || idPaused}
           onClick={() => void send()}
         >
-          {busy ? w.loading : w.sendApplication}
+          {busy ? w.loading : rules.approval || fee ? w.sendApplication : w.createShop}
         </button>
         {closedForDraft && <p>{w.signupsClosed}</p>}
         {idPaused && <p>{w.noLicencePaused}</p>}

@@ -235,10 +235,22 @@ export interface Application {
   decisionNote: string | null;
   reapplyAfter: string | null;
 }
+export interface SignupRules {
+  proof: boolean;
+  tin: boolean;
+  pin: boolean;
+  shopPhoto: boolean;
+  review: boolean;
+  terms: boolean;
+  approval: boolean;
+  reapplyWait: boolean;
+}
 export interface ApplyState {
   application: Application | null;
   missing: string[];
   phoneOk: boolean;
+  rules?: SignupRules;
+  approvedCode?: string | null;
   /** The opening fee, while paying is on (paywall). */
   fee?: ApplicationFee | null;
   cities?: string[];
