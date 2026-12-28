@@ -133,6 +133,7 @@ export function ApplyView({ me, setMe, nav }: { me: Me; setMe: (m: Me) => void; 
   const w = t();
   const state = useLoad(() => api<ApplyState>("/apply"), []);
   const [step, setStep] = useState<Step | null>(null);
+  const [justApproved, setJustApproved] = useState(false);
   if (state.error && !state.data) return <Failed text={state.error} retry={state.reload} />;
   if (!state.data) return <Loading />;
   const data = state.data;
@@ -166,9 +167,10 @@ export function ApplyView({ me, setMe, nav }: { me: Me; setMe: (m: Me) => void; 
       );
   };
 
-  // Where they are: a sent, approved or declined application has its own page.
+  // Where they are: a sent or declined application has its own page. An approved screen only shows
+  // right after creating the shop in this visit; returning to /apply later starts a fresh sign-up.
   if (a?.status === "submitted") return <SentView a={a} me={me} setMe={setMe} nav={nav} />;
-  if (a?.status === "approved")
+  if (a?.status === "approved" && justApproved)
     return (
       <Center
         ring={{ icon: "check", tone: "green" }}
@@ -191,10 +193,13 @@ export function ApplyView({ me, setMe, nav }: { me: Me; setMe: (m: Me) => void; 
     );
   }
 
-  const current: Step = step ?? (a && a.status !== "declined" ? "business" : "welcome");
+  // A declined or old approved one is in the past: a new application starts empty.
+  const draft = a && a.status !== "declined" && a.status !== "approved" ? a : null;
+  const current: Step = step ?? (draft ? "business" : "welcome");
   const merge = (next: ApplyState) => {
     state.setData({ ...data, ...next });
     if (next.application?.status === "approved") {
+      setJustApproved(true);
       void api<Me>("/me").then(setMe, () => undefined);
     }
   };
@@ -211,8 +216,6 @@ export function ApplyView({ me, setMe, nav }: { me: Me; setMe: (m: Me) => void; 
       () => undefined,
     );
 
-  // A declined one is in the past: the new application starts empty.
-  const draft = a && a.status !== "declined" ? a : null;
   if (current === "welcome")
     return <WelcomeStep started={draft !== null} onStart={() => setStep("business")} />;
   if (current === "business")
