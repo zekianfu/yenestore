@@ -9,6 +9,7 @@ import {
   movePart,
   newPart,
   putPart,
+  samePage,
   toBox,
   type Part,
 } from "./shop-page";
@@ -16,7 +17,7 @@ import {
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 const parts: Part[] = [
   { id: "line", kind: "line", on: true, text: "Hi" },
-  newPart("banner", []),
+  { ...newPart("banner", []), id: "banner" },
   { id: "new", kind: "new", on: true },
 ];
 
@@ -51,19 +52,29 @@ describe("the shop page", () => {
       parts.map((p) => p.id),
     );
     const first = putPart(parts, one);
-    expect(first.map((p) => p.id)).toEqual(["line", "banner", "collection-1", "new"]);
+    expect(first.map((p) => p.id)).toEqual(["line", "banner", one.id, "new"]);
     const two = newPart(
       "collection",
       first.map((p) => p.id),
     );
-    expect(putPart(first, two).map((p) => p.id)).toEqual([
-      "line",
-      "banner",
-      "collection-1",
-      "collection-2",
-      "new",
-    ]);
+    expect(putPart(first, two).map((p) => p.id)).toEqual(["line", "banner", one.id, two.id, "new"]);
     expect(putPart(first, { ...one, on: false })[2]!.on).toBe(false);
+  });
+
+  it("gives two new banners made at the same moment two ids", () => {
+    expect(newPart("banner", []).id).not.toBe(newPart("banner", []).id);
+    expect(newPart("banner", []).id).toMatch(/^banner-[0-9a-f]{8}$/);
+    expect(newPart("faq", []).id).toBe("faq");
+  });
+
+  it("knows its own page again, whatever the order of the fields", () => {
+    const a = { parts, looks: {} };
+    const b = {
+      looks: {},
+      parts: parts.map((x) => Object.fromEntries(Object.entries(x).reverse()) as never),
+    };
+    expect(samePage(a, b)).toBe(true);
+    expect(samePage(a, { ...a, parts: movePart(parts, 0, 1) })).toBe(false);
   });
 
   it("offers only what there is room for", () => {

@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import type { Nav } from "../App";
 import { Icon } from "../components/Icon";
 import { api } from "../lib/api";
-import { useFormKey } from "../lib/form-key";
+import { newKey, useFormKey } from "../lib/form-key";
 import { t } from "../lib/i18n";
 import { tm } from "../lib/i18n-money";
 import { allowLeave, useLeaveGuard } from "../lib/leave-guard";
@@ -86,7 +86,7 @@ export function SellView({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // One key for this sale: pressing Save again after a lost answer never saves it twice.
-  const key = useRef(crypto.randomUUID());
+  const key = useRef(newKey());
   useLeaveGuard(!busy && qty.size > 0);
   if (stock.error && !stock.data) return <Failed text={stock.error} retry={stock.reload} />;
   if (!stock.data) return <Loading />;
@@ -96,7 +96,7 @@ export function SellView({
   const set = (i: StockItem, n: number) => {
     haptic("light");
     // A changed basket is another sale.
-    key.current = crypto.randomUUID();
+    key.current = newKey();
     setQty((old) => {
       const next = new Map(old);
       if (n <= 0) next.delete(i.variantId);

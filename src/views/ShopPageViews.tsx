@@ -29,6 +29,7 @@ import {
   movePart,
   newPart,
   putPart,
+  samePage,
   toBox,
   type BannerWords,
   type Look,
@@ -91,15 +92,18 @@ function partSub(x: Part): string {
   return [x.title, dates].filter(Boolean).join(" · ") || p.partSay.banner;
 }
 
-/** Someone else saved the page first, or it can't be saved as it is: trying again won't help. */
+/** It can't be saved as it is: trying again won't help. */
 const refused = (e: unknown) =>
   e instanceof ApiError && e.status >= 400 && e.status < 500 && e.status !== 408 && e.status !== 429;
 
+type Make = (doc: PageDoc) => PageDoc;
+
 /**
- * The editor's page, changed on screen at once and saved one after another: a change made while
- * another is on its way goes out with the version that one came back with. Words being typed wait
- * a moment (`wait`); leaving the page sends them at once. After a dropped connection the same page
- * is sent again by itself, and nothing can be published until it is saved.
+ * The editor's page, changed on screen at once and saved one after another. What is kept until it
+ * is saved are the changes themselves, not the finished page: when someone else saved first, they
+ * are made again on the newest page, so nobody's work is lost. Words being typed wait a moment
+ * (`wait`); leaving the page sends them at once. After a dropped connection they are sent again by
+ * themselves, and nothing can be published until they are saved.
  */
 function usePageDoc(code: string) {
   const page = useLoad(() => api<PageEditor>(`/manage/${code}/page`), [code]);
@@ -108,10 +112,13 @@ function usePageDoc(code: string) {
   /** Goes up when the page on the server replaced what was here: an open form starts again. */
   const [round, setRound] = useState(0);
   const base = useRef<PageEditor | null>(null);
-  const unsaved = useRef<PageDoc | null>(null);
+  const unsaved = useRef<Make[]>([]);
   const timer = useRef(0);
   const running = useRef(false);
+  const failing = useRef(false);
   const here = useRef(true);
+  /** Tries made after this page was left; then it is given up. */
+  const away = useRef(0);
   useEffect(() => {
     base.current = page.data;
   }, [page.data]);
@@ -119,35 +126,58 @@ function usePageDoc(code: string) {
     base.current = p;
     page.setData(p);
   };
+  const made = () => unsaved.current.reduce((doc, make) => make(doc), docOf(base.current!));
   const run = async () => {
     clearTimeout(timer.current);
     timer.current = 0;
     if (running.current) return;
     running.current = true;
-    while (unsaved.current) {
-      const doc = unsaved.current;
+    let tries = 0;
+    while (unsaved.current.length) {
+      const sent = unsaved.current.length;
+      const doc = made();
+      const done = () => {
+        unsaved.current = unsaved.current.slice(sent);
+      };
       try {
         accept(await put(code, base.current!.version, doc));
+        done();
         setError(null);
-        if (unsaved.current === doc) unsaved.current = null;
+        failing.current = false;
       } catch (e) {
-        hapticNotify("error");
-        setError(words(e));
-        if (!refused(e)) {
-          if (here.current) timer.current = window.setTimeout(() => void latest.current(), 4000);
-          break;
-        }
-        unsaved.current = null;
         try {
-          accept(await api<PageEditor>(`/manage/${code}/page`));
+          if (e instanceof ApiError && e.code === "conflict" && ++tries <= 3) {
+            const newest = await api<PageEditor>(`/manage/${code}/page`);
+            // Our own save whose answer was lost: nobody else was here, go on from it.
+            const own = samePage(newest, doc);
+            accept(newest);
+            if (own) done();
+            else if (!here.current) unsaved.current = [];
+            else setRound((n) => n + 1);
+            setAhead(made());
+            continue;
+          }
+          if (refused(e) && !(e instanceof ApiError && e.status === 422)) {
+            // Not allowed at all: show what the server has.
+            accept(await api<PageEditor>(`/manage/${code}/page`));
+            unsaved.current = [];
+            setRound((n) => n + 1);
+          }
         } catch {
-          page.reload();
+          // No connection for that either: the changes stay here and are tried again below.
         }
-        setRound((n) => n + 1);
+        if (!failing.current) hapticNotify("error");
+        setError(words(e));
+        failing.current = true;
+        // A 422 (such as a first day after the last one) waits for the next change to put it right.
+        if (unsaved.current.length && !(e instanceof ApiError && e.status === 422))
+          if (here.current || (away.current += 1) <= 5)
+            timer.current = window.setTimeout(() => void latest.current(), 4000);
+        break;
       }
     }
     running.current = false;
-    if (!unsaved.current) setAhead(null);
+    if (!unsaved.current.length) setAhead(null);
   };
   const latest = useRef(run);
   useEffect(() => {
@@ -157,26 +187,31 @@ function usePageDoc(code: string) {
     here.current = true;
     return () => {
       here.current = false;
-      if (unsaved.current) void latest.current();
+      // With an error on screen they were asked, and chose to leave without saving.
+      if (failing.current) {
+        clearTimeout(timer.current);
+        unsaved.current = [];
+      } else if (unsaved.current.length) void latest.current();
     };
   }, []);
-  useLeaveGuard(ahead !== null && error !== null);
-  /** `make` gets the newest page, also when it is called late (a photo that took a while). */
-  const change = (make: (doc: PageDoc) => PageDoc, wait = 0) => {
-    unsaved.current = make(unsaved.current ?? docOf(base.current!));
-    setAhead(unsaved.current);
+  const waiting = ahead !== null;
+  useLeaveGuard(waiting && error !== null);
+  // Closing the browser's tab ends everything at once, so it asks also while a save is on its way.
+  useEffect(() => {
+    if (!waiting) return;
+    const ask = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", ask);
+    return () => window.removeEventListener("beforeunload", ask);
+  }, [waiting]);
+  /** `make` gets the newest page, also when it is called late or again; twice must be as once. */
+  const change = (make: Make, wait = 0) => {
+    unsaved.current = [...unsaved.current, make];
+    setAhead(made());
     clearTimeout(timer.current);
     if (wait && here.current) timer.current = window.setTimeout(() => void latest.current(), wait);
     else void latest.current();
   };
-  return {
-    page,
-    shown: page.data && { ...page.data, ...ahead },
-    saving: ahead !== null,
-    error,
-    change,
-    round,
-  };
+  return { page, shown: page.data && { ...page.data, ...ahead }, saving: waiting, error, change, round };
 }
 
 /** The list of the page's parts: switch them on and off, drag them, open them (picture 3). */
@@ -241,7 +276,17 @@ export function ShopPageView({
       <div className="gl">{p.topToBottom}</div>
       <PartList
         parts={shown.parts}
-        onMove={(from, to) => change((doc) => ({ ...doc, parts: movePart(doc.parts, from, to) }))}
+        onMove={(from, to) => {
+          const { id } = shown.parts[from]!;
+          change((doc) => ({
+            ...doc,
+            parts: movePart(
+              doc.parts,
+              doc.parts.findIndex((x) => x.id === id),
+              to,
+            ),
+          }));
+        }}
         onOpen={(x) => nav.go({ name: "managePart", code, id: x.id })}
         onSwitch={(x, on) =>
           // Nothing in it yet: switching it on is asking to fill it.
@@ -441,7 +486,17 @@ export function DeskPageView({
           <PartList
             parts={shown.parts}
             open={openId}
-            onMove={(from, to) => change((doc) => ({ ...doc, parts: movePart(doc.parts, from, to) }))}
+            onMove={(from, to) => {
+              const { id } = shown.parts[from]!;
+              change((doc) => ({
+                ...doc,
+                parts: movePart(
+                  doc.parts,
+                  doc.parts.findIndex((x) => x.id === id),
+                  to,
+                ),
+              }));
+            }}
             onOpen={(x) => setOpen({ id: x.id })}
             onSwitch={(x, on) =>
               on && isEmpty(x)
@@ -689,14 +744,11 @@ function Sheet({ title, onClose, children }: { title: string; onClose: () => voi
 /** Loads the page, then opens the part (or an empty new one) for changing. */
 export function PartView({ code, id, add, nav }: { code: string; id?: string; add?: PartKind; nav: Nav }) {
   const page = useLoad(() => api<PageEditor>(`/manage/${code}/page`), [code]);
+  // Made once: its id is by chance, and a form drawn again must stay the same form.
+  const [made] = useState(() => (add ? newPart(add, []) : null));
   if (page.error && !page.data) return <Failed text={page.error} retry={page.reload} />;
   if (!page.data) return <Loading />;
-  const part = add
-    ? newPart(
-        add,
-        page.data.parts.map((p) => p.id),
-      )
-    : page.data.parts.find((p) => p.id === id);
+  const part = made ?? page.data.parts.find((p) => p.id === id);
   if (!part) return <Failed text={t().notFound} retry={page.reload} />;
   return <PartForm key={part.id} code={code} page={page.data} start={part} fresh={Boolean(add)} nav={nav} />;
 }

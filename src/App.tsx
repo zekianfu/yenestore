@@ -602,7 +602,9 @@ export function App() {
       // Inside a page (one product, a form) Back goes to its list; the address stays the same.
       const inside = stackNow.current.length > 1;
       const asked = window.location.pathname;
-      if (page && (inside || leaveBlocked())) window.history.pushState(null, "", `/manage/${page}`);
+      // A page opened from another menu page has its own address: the browser is already there.
+      const stays = inside && pageOf(stackNow.current.slice(0, -1)) === page;
+      if (page && (stays || leaveBlocked())) window.history.pushState(null, "", `/manage/${page}`);
       if (inside) return nav.back();
       if (shop) nav.backTo(routeAt(asked, shop));
     };

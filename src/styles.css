@@ -5044,7 +5044,8 @@ select.fq-in.set {
     :has(+ .fqs),
     :has(+ .seg),
     :has(+ div > textarea.reason)
-  ) {
+  ),
+.app.own div.gl {
   text-transform: none;
   font-size: 15px;
   font-weight: 600;

@@ -1,3 +1,4 @@
+import { newKey } from "./form-key";
 /** The shop's own front page: what the editor and the buyers' page share (owner-cms, 2 Jan 2027). */
 import type { ProductCard } from "./api";
 
@@ -76,9 +77,10 @@ export function canAdd(parts: Part[]): PartKind[] {
 }
 
 export function newPart(kind: PartKind, taken: string[]): Part {
-  let n = 1;
-  while (taken.includes(`${kind}-${n}`)) n += 1;
-  const base = { id: taken.includes(kind) || kind === "collection" ? `${kind}-${n}` : kind, on: true };
+  // By chance, not counted: two people adding a banner at the same moment get two banners.
+  let id: string = kind;
+  while (taken.includes(id) || (id === kind && MOST[kind] > 1)) id = `${kind}-${newKey().slice(0, 8)}`;
+  const base = { id, on: true };
   switch (kind) {
     case "line":
       return { ...base, kind, text: "" };
@@ -128,7 +130,7 @@ export function putPart(parts: Part[], part: Part): Part[] {
 
 /** Moves one part up or down the page. */
 export function movePart<T>(list: T[], from: number, to: number): T[] {
-  if (from === to || to < 0 || to >= list.length) return list;
+  if (from === to || from < 0 || to < 0 || to >= list.length) return list;
   const next = [...list];
   next.splice(to, 0, ...next.splice(from, 1));
   return next;
@@ -189,4 +191,15 @@ export function lookDays(key: LookKey, now = Date.now()): { from: string; until:
       };
   }
   throw new Error("no next holiday");
+}
+
+/** The same parts and looks, whatever order the server wrote their fields in. */
+export function samePage(a: PageDoc, b: PageDoc): boolean {
+  const plain = (d: PageDoc) =>
+    JSON.stringify([d.parts, d.looks], (_, v: unknown) =>
+      v && typeof v === "object" && !Array.isArray(v)
+        ? Object.fromEntries(Object.entries(v).sort(([x], [y]) => (x < y ? -1 : 1)))
+        : v,
+    );
+  return plain(a) === plain(b);
 }

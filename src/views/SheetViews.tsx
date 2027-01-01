@@ -59,9 +59,22 @@ export function DeskProductsView({ code, nav, ask }: { code: string; nav: Nav; a
 
   /** Shown at once; put back if the server says no. */
   const change = async (i: StockItem, c: SheetChange, text: string, undo?: SheetChange) => {
-    const back = { priceSantim: i.priceSantim, costSantim: i.costSantim, onHand: i.onHand, left: i.left };
+    const back = {
+      priceSantim: i.priceSantim,
+      wasPriceSantim: i.wasPriceSantim,
+      costSantim: i.costSantim,
+      onHand: i.onHand,
+      left: i.left,
+    };
     put(i.variantId, {
-      ...(c.priceSantim === undefined ? {} : { priceSantim: c.priceSantim }),
+      ...(c.priceSantim === undefined
+        ? {}
+        : {
+            priceSantim: c.priceSantim,
+            // As on the server: a crossed-out price goes once the price reaches it.
+            wasPriceSantim:
+              i.wasPriceSantim !== null && i.wasPriceSantim > c.priceSantim ? i.wasPriceSantim : null,
+          }),
       ...(c.costSantim === undefined ? {} : { costSantim: c.costSantim }),
       ...(c.onHand === undefined ? {} : { onHand: c.onHand, left: Math.max(0, c.onHand - i.held) }),
     });
