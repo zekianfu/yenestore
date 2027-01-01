@@ -14,7 +14,17 @@ import {
 import { t } from "../lib/i18n";
 import { etb } from "../lib/money";
 import { haptic, hapticNotify } from "../lib/telegram";
-import { Center, Chev, Failed, ItemThumb, Loading, Notice, OrderItemRow, PageTitle } from "./common";
+import {
+  Center,
+  Chev,
+  Failed,
+  ItemThumb,
+  Loading,
+  Notice,
+  OrderItemRow,
+  PageTitle,
+  SearchButton,
+} from "./common";
 import { stepTime, useLoad, useRefresh, when } from "../lib/load";
 import { appendOlder, joinOlder } from "../lib/older";
 import { localPhone } from "../lib/admin";
@@ -192,7 +202,10 @@ export function ManageOrdersView({ code, nav }: { code: string; nav: Nav }) {
 
   return (
     <div className="app">
-      <PageTitle text={w.orders} />
+      <PageTitle
+        text={w.orders}
+        right={<SearchButton onClick={() => nav.go({ name: "manageSearch", code })} />}
+      />
       {(pause.data?.status === "paused" || pause.data?.status === "closed") && (
         <button className="notice warn tap" onClick={() => nav.go({ name: "managePause", code })}>
           {pause.data.status === "closed" ? w.shopClosedBanner : w.shopPausedBanner}

@@ -25,11 +25,18 @@ export function routeFor(entry: Entry, me: Me): Route {
         return { name: "manageVerify", code: shop.code };
       if (shop && entry.page === "ads" && shop.role !== "staff")
         return { name: "manageAds", code: shop.code };
+      if (shop && entry.page === "day") return { name: "manageDay", code: shop.code };
+      if (shop && entry.page === "money" && shop.role !== "staff")
+        return { name: "manageMoney", code: shop.code };
+      if (shop && entry.page === "messages" && shop.role === "owner")
+        return { name: "manageMessages", code: shop.code };
+      // "See all" under new requests: that list, not Home.
+      if (shop && entry.page === "requests") return { name: "manage", code: shop.code };
       if (shop) return manageHome(shop);
       return me.shops.length === 1 ? manageHome(me.shops[0]!) : { name: "managePick" };
     }
     case "home":
-      // The bot's menu button: owners land on their orders, everyone else on the Yene Store
+      // The bot's menu button: owners land on their Home page, everyone else on the Yene Store
       // marketplace (the old welcome page shows there while the marketplace is switched off).
       return me.shops.length === 1
         ? manageHome(me.shops[0]!)
@@ -71,6 +78,9 @@ export function stackFor(entry: Entry, me: Me): Route[] {
     case "manageBilling":
     case "manageVerify":
     case "manageAds":
+    case "manageDay":
+    case "manageMoney":
+    case "manageMessages":
       return shop ? [manageHome(shop), top] : [top];
     case "adminRequest":
     case "adminPayment":
@@ -85,9 +95,9 @@ export function stackFor(entry: Entry, me: Me): Route[] {
   }
 }
 
-/** A shop being set up opens on its checklist; an open shop on its orders. */
-function manageHome(shop: Me["shops"][number]): Route {
+/** A shop being set up opens on its checklist; an open shop on Home. */
+export function manageHome(shop: Me["shops"][number]): Route {
   return shop.status === "setup"
     ? { name: "manageSetup", code: shop.code }
-    : { name: "manage", code: shop.code };
+    : { name: "manageHome", code: shop.code };
 }

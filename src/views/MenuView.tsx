@@ -4,6 +4,7 @@ import { Icon } from "../components/Icon";
 import { api, buyersCanSee, type Me } from "../lib/api";
 import { LANGUAGES, language, t } from "../lib/i18n";
 import { initials } from "../lib/initials";
+import { manageHome } from "../lib/start-stack";
 import { shareCard } from "../lib/share";
 import { askToMessage, haptic, hapticNotify } from "../lib/telegram";
 import { setThemeChoice, useThemeChoice, type ThemeChoice } from "../lib/theme";
@@ -61,10 +62,6 @@ function ShopPicture({ name, logoUrl, colour }: { name: string; logoUrl: string 
     </div>
   );
 }
-
-/** Where a shop's owner screens start: the checklist while it's still being set up. */
-const shopHome = (s: Me["shops"][number]): Route =>
-  s.status === "setup" ? { name: "manageSetup", code: s.code } : { name: "manage", code: s.code };
 
 export function MenuView({
   me,
@@ -327,7 +324,7 @@ export function MenuView({
                 className="it tall"
                 onClick={() => {
                   haptic();
-                  go(shopHome(s));
+                  go(manageHome(s));
                 }}
               >
                 <ShopPicture name={s.name} logoUrl={s.logoUrl} colour={s.accentColor} />

@@ -39,10 +39,10 @@ describe("stackFor: a deep link gets its hub underneath, so Back leads somewhere
     expect(names(stackFor({ kind: "order", code: "bole", orderId: "o1" }, me()))).toEqual(["shop", "order"]);
   });
 
-  it("the bot's Open order opens over the shop's orders", () => {
+  it("the bot's Open order opens over the shop's Home", () => {
     const s = stackFor({ kind: "manage", code: "bole", orderNumber: 3 }, me({ shops: [shop()] }));
     expect(s).toEqual([
-      { name: "manage", code: "bole" },
+      { name: "manageHome", code: "bole" },
       { name: "manageOrder", code: "bole", number: 3 },
     ]);
   });
@@ -57,28 +57,39 @@ describe("stackFor: a deep link gets its hub underneath, so Back leads somewhere
 
   it("the team link opens Team for the owner only", () => {
     const owner = stackFor({ kind: "manage", code: "bole", page: "team" }, me({ shops: [shop()] }));
-    expect(names(owner)).toEqual(["manage", "manageTeam"]);
+    expect(names(owner)).toEqual(["manageHome", "manageTeam"]);
     const manager = stackFor(
       { kind: "manage", code: "bole", page: "team" },
       me({ shops: [shop({ role: "manager" })] }),
     );
-    expect(names(manager)).toEqual(["manage"]);
+    expect(names(manager)).toEqual(["manageHome"]);
   });
 
   it("the badge link opens Verified badge for owners and managers, not staff", () => {
     const owner = stackFor({ kind: "manage", code: "bole", page: "verify" }, me({ shops: [shop()] }));
-    expect(names(owner)).toEqual(["manage", "manageVerify"]);
+    expect(names(owner)).toEqual(["manageHome", "manageVerify"]);
     const staff = stackFor(
       { kind: "manage", code: "bole", page: "verify" },
       me({ shops: [shop({ role: "staff" })] }),
     );
-    expect(names(staff)).toEqual(["manage"]);
+    expect(names(staff)).toEqual(["manageHome"]);
+  });
+
+  it("the summary's buttons open the day, the money and the messages, each for who may see it", () => {
+    const open = (page: "day" | "money" | "messages" | "requests", role: string) =>
+      names(stackFor({ kind: "manage", code: "bole", page }, me({ shops: [shop({ role })] })));
+    expect(open("day", "staff")).toEqual(["manageHome", "manageDay"]);
+    expect(open("money", "manager")).toEqual(["manageHome", "manageMoney"]);
+    expect(open("money", "staff")).toEqual(["manageHome"]);
+    expect(open("messages", "owner")).toEqual(["manageHome", "manageMessages"]);
+    expect(open("messages", "manager")).toEqual(["manageHome"]);
+    expect(open("requests", "staff")).toEqual(["manage"]);
   });
 
   it("an order link for a shop that isn't theirs falls back to one page", () => {
     expect(
       names(stackFor({ kind: "manage", code: "other", orderNumber: 3 }, me({ shops: [shop()] }))),
-    ).toEqual(["manage"]);
+    ).toEqual(["manageHome"]);
   });
 
   it("admin request and payment links open over the admin home", () => {

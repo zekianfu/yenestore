@@ -279,7 +279,7 @@ function OpenedView({ code, nav }: { code: string; nav: Nav }) {
         <button className="pill blue" onClick={() => nav.go({ name: "manageShare", code })}>
           {w.seeShareKit}
         </button>
-        <button className="pill grey" onClick={() => nav.replace({ name: "manage", code })}>
+        <button className="pill grey" onClick={() => nav.replace({ name: "manageHome", code })}>
           {w.goToOrders}
         </button>
       </div>

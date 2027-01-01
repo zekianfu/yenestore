@@ -181,7 +181,7 @@ export type Entry =
       kind: "manage";
       code?: string;
       orderNumber?: number;
-      page?: "team" | "billing" | "verify" | "ads" | "requests";
+      page?: "team" | "billing" | "verify" | "ads" | "requests" | "money" | "day" | "messages";
     }
   | { kind: "apply" }
   | { kind: "admin"; requestId?: number; paymentId?: number; adId?: number }
@@ -535,6 +535,8 @@ export interface ManageVariant {
   id: number;
   options: string[];
   priceSantim: number;
+  /** What one costs the shop; absent for people who may not see it. */
+  costSantim?: number | null;
   wasPriceSantim: number | null;
   onHand: number;
   held: number;

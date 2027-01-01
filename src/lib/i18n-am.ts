@@ -409,6 +409,7 @@ export const am: Partial<Words> = {
   pinShop: "አሁን ያሉበትን ቦታ ይጠቀሙ",
   saveContinue: "አስቀምጥና ቀጥል",
   pinNote: "አሁን ሱቁ ውስጥ ከሆኑ ብቻ። መዝለል ይችላሉ።",
+  yourLinkWillBe: "የሱቅዎ ሊንክ፦",
   shopNameNote: "ገዢዎች ይህን ስም ያያሉ።",
   sharePhoneButton: "ስልክ ቁጥሬን አጋራ",
   sharePhoneNote: "ቴሌግራም ቁጥርዎን ከማጋራቱ በፊት ይጠይቅዎታል።",

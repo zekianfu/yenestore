@@ -41,6 +41,8 @@ const PATHS: Record<string, string> = {
   sliders: "M4 7h9M17 7h3M15 5v4M4 17h3M11 17h9M9 15v4",
   alert: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0-13v5m0 3.5h.01",
   doc: "M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6",
+  book: "M6 3h12v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM4 19a2 2 0 0 1 2-2h12M9 7h5",
+  lock: "M6 11h12v9H6zM9 11V7.5a3 3 0 0 1 6 0V11",
   chart: "M5 20v-8M10 20V5M15 20v-6M20 20V9",
   // A loudspeaker, for ads.
   megaphone: "M4 10v4h3l7 4V6l-7 4H4Zm13-1.5a4.5 4.5 0 0 1 0 7M7 14l1 5h2.5l-1-5",

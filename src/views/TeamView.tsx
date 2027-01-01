@@ -404,7 +404,7 @@ export function JoinView({
           </button>
         )}
         {state === "member" ? (
-          <button className="pill blue" onClick={() => nav.replace({ name: "manage", code: shop.code })}>
+          <button className="pill blue" onClick={() => nav.replace({ name: "manageHome", code: shop.code })}>
             {w.openManage}
           </button>
         ) : (

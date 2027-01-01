@@ -1,6 +1,6 @@
 import { YeneMark } from "../components/YeneMark";
 import { kindName, kindNote, useKinds } from "../lib/kinds";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Nav } from "../App";
 import { Icon } from "../components/Icon";
 import {
@@ -163,7 +163,7 @@ export function ApplyView({ me, setMe, nav }: { me: Me; setMe: (m: Me) => void; 
     void api<Me>("/me")
       .then(setMe, () => undefined)
       .finally(() =>
-        nav.replace(data.approvedCode ? { name: "manage", code: data.approvedCode } : { name: "managePick" }),
+        nav.replace(data.approvedCode ? { name: "manageHome", code: data.approvedCode } : { name: "managePick" }),
       );
   };
 
@@ -396,6 +396,33 @@ function WelcomeStep({ started, onStart }: { started: boolean; onStart: () => vo
   );
 }
 
+/** The shop's link, made from the name while it is typed: "Zeki Car" → yenestore.net/zeki-car. */
+function NameLink({ name }: { name: string }) {
+  const w = t();
+  const [got, setGot] = useState<{ name: string; link: string | null } | null>(null);
+  const typed = name.trim();
+  useEffect(() => {
+    if (typed.length < 2) return;
+    let live = true;
+    const id = setTimeout(() => {
+      api<{ link: string | null }>(`/apply/link?name=${encodeURIComponent(typed)}`)
+        .then((r) => live && setGot({ name: typed, link: r.link }))
+        // Only a preview: without it the form works as before.
+        .catch(() => {});
+    }, 350);
+    return () => {
+      live = false;
+      clearTimeout(id);
+    };
+  }, [typed]);
+  if (typed.length < 2 || !got?.link) return null;
+  return (
+    <p className="fq-h linkline" style={{ padding: 0 }} aria-live="polite">
+      {w.yourLinkWillBe} <b>{got.link.replace(/^https?:\/\//, "")}</b>
+    </p>
+  );
+}
+
 function BusinessStep({
   a,
   cities,
@@ -506,6 +533,7 @@ function BusinessStep({
             onChange={(e) => setName(e.target.value)}
             placeholder={w.shopNameHint}
           />
+          <NameLink name={name} />
         </Field>
         {/* Each kind in its own card (owner, 27 Dec: "make the shop list separate, not in one card"). */}
         <div className="fq-kinds" role="group" aria-labelledby="ap-kind-l">

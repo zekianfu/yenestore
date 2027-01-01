@@ -126,6 +126,17 @@ import {
   RateView,
   ReviewsView,
 } from "./views/MarketViews";
+import {
+  EntriesView,
+  EntryView,
+  ManageHomeView,
+  MoneySettingsView,
+  MoneyView,
+  type EntryKind,
+} from "./views/MoneyViews";
+import { CreditAddView, CreditPersonView, CreditView } from "./views/CreditViews";
+import { DayView, SellView, StockItemView, StockView, type StockShow } from "./views/SellViews";
+import { tm } from "./lib/i18n-money";
 import { allowLeave, leaveBlocked, setLeaveAsker } from "./lib/leave-guard";
 
 export type Route =
@@ -141,6 +152,20 @@ export type Route =
   | { name: "order"; code: string; id: string; fresh?: boolean }
   | { name: "managePick" }
   | { name: "manage"; code: string }
+  /** The owner's money pages (1 Jan 2027). */
+  | { name: "manageHome"; code: string }
+  | { name: "manageMoney"; code: string }
+  | { name: "manageEntry"; code: string; kind: EntryKind }
+  | { name: "manageEntries"; code: string }
+  | { name: "manageReceipt"; code: string; id: number }
+  | { name: "manageMessages"; code: string }
+  | { name: "manageCredit"; code: string }
+  | { name: "manageCreditPerson"; code: string; id: number; pay?: boolean }
+  | { name: "manageCreditAdd"; code: string }
+  | { name: "manageSell"; code: string; credit?: boolean }
+  | { name: "manageDay"; code: string }
+  | { name: "manageStock"; code: string; show: StockShow }
+  | { name: "manageStockItem"; code: string; id?: number }
   | { name: "manageOrder"; code: string; number: number }
   | { name: "manageProducts"; code: string }
   | { name: "manageProduct"; code: string; id?: string; setup?: true }
@@ -571,16 +596,20 @@ export function App() {
     <ManageTabBar
       active={active}
       ask={askShop(c)}
+      money={me?.shops.find((s) => s.code === c)?.role !== "staff"}
       onPick={(tab) =>
-        nav.replace(
-          tab === "orders"
-            ? { name: "manage", code: c }
-            : tab === "products"
-              ? { name: "manageProducts", code: c }
-              : tab === "search"
-                ? { name: "manageSearch", code: c }
-                : { name: "manageShop", code: c },
-        )
+        nav.replace({
+          name: (
+            {
+              home: "manageHome",
+              orders: "manage",
+              products: "manageProducts",
+              money: "manageMoney",
+              shop: "manageShop",
+            } as const
+          )[tab],
+          code: c,
+        })
       }
     />
   );
@@ -965,12 +994,48 @@ export function App() {
           </>
         );
       case "manageSearch":
+        return <ManageSearchView code={route.code} me={me} nav={nav} />;
+      case "manageHome":
         return (
           <>
-            <ManageSearchView code={route.code} me={me} nav={nav} />
-            {manageTabs("search", route.code)}
+            <ManageHomeView code={route.code} me={me} nav={nav} ask={askShop(route.code)} />
+            {manageTabs("home", route.code)}
           </>
         );
+      case "manageMoney":
+        return (
+          <>
+            <MoneyView code={route.code} me={me} setMe={setMe} nav={nav} ask={askShop(route.code)} />
+            {manageTabs("money", route.code)}
+          </>
+        );
+      case "manageEntry":
+        return <EntryView code={route.code} kind={route.kind} nav={nav} />;
+      case "manageEntries":
+        return <EntriesView code={route.code} nav={nav} />;
+      case "manageReceipt":
+        return (
+          <AdminPaperView
+            path={`/manage/${route.code}/entries/${route.id}/receipt`}
+            title={tm().receiptPhoto}
+          />
+        );
+      case "manageMessages":
+        return <MoneySettingsView code={route.code} />;
+      case "manageCredit":
+        return <CreditView code={route.code} me={me} nav={nav} />;
+      case "manageCreditPerson":
+        return <CreditPersonView code={route.code} id={route.id} me={me} pay={route.pay} />;
+      case "manageCreditAdd":
+        return <CreditAddView code={route.code} nav={nav} />;
+      case "manageSell":
+        return <SellView code={route.code} nav={nav} ask={askShop(route.code)} credit={route.credit} />;
+      case "manageDay":
+        return <DayView code={route.code} nav={nav} />;
+      case "manageStock":
+        return <StockView code={route.code} show={route.show} nav={nav} />;
+      case "manageStockItem":
+        return <StockItemView code={route.code} id={route.id} nav={nav} />;
       case "manageProduct":
         return (
           <ProductEditView
@@ -1049,7 +1114,7 @@ export function App() {
             nav={nav}
             onJoined={(next, code) => {
               setMe(next);
-              nav.replace({ name: "manage", code });
+              nav.replace({ name: "manageHome", code });
             }}
           />
         );

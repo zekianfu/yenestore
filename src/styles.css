@@ -4423,3 +4423,242 @@ select.fq-in.set {
   background: var(--well);
   overflow: hidden;
 }
+
+/*
+ * The owner's money pages (design of 1 Jan 2027, design-renders-2027-01-01): the same white cards
+ * on grey, plus one big number, seven bars, two buttons side by side and a large amount to type.
+ */
+.bigcard {
+  margin: 12px 16px;
+  background: var(--card);
+  border-radius: 12px;
+  padding: 16px;
+}
+.bigcard .k,
+.bigcard .s {
+  font-size: 14px;
+  color: var(--grey2);
+}
+.bigcard .big {
+  display: block;
+  padding: 0;
+  text-align: left;
+  font-size: 36px;
+  font-weight: 700;
+  letter-spacing: -1px;
+  margin: 2px 0;
+  overflow-wrap: anywhere;
+}
+.bigcard .big small,
+.amt small {
+  font-size: 16px;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--grey);
+}
+.bigcard .up {
+  color: var(--green);
+  font-weight: 600;
+}
+.bigcard .down {
+  color: var(--no-ink);
+  font-weight: 600;
+}
+.days7 {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  height: 118px;
+  margin-top: 16px;
+}
+.days7 div {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  font-size: 12px;
+  color: var(--grey2);
+}
+.days7 u {
+  text-decoration: none;
+  font-size: 11px;
+  white-space: nowrap;
+}
+.days7 i {
+  display: block;
+  width: 100%;
+  max-width: 34px;
+  border-radius: 4px 4px 0 0;
+  background: color-mix(in srgb, var(--a) 34%, var(--card));
+  margin: 3px 0 6px;
+  flex: none;
+}
+.days7 b {
+  font-weight: 400;
+}
+.days7 .on i {
+  background: var(--a);
+}
+.days7 .on :is(u, b) {
+  color: var(--ink);
+  font-weight: 600;
+}
+.duo {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 10px;
+  margin: 0 16px 26px;
+}
+.duo .pill {
+  height: 46px;
+  font-size: 16px;
+  padding: 0 8px;
+  text-align: center;
+  line-height: 1.15;
+}
+.duo.under {
+  margin-top: -14px;
+}
+.amt {
+  display: flex;
+  justify-content: center;
+  align-items: baseline;
+  gap: 6px;
+  margin: 12px 16px 26px;
+  padding: 18px 16px;
+  background: var(--card);
+  border-radius: 12px;
+}
+.amt input {
+  border: 0;
+  background: none;
+  outline: none;
+  padding: 0;
+  min-width: 1ch;
+  max-width: 78%;
+  /* As wide as what is typed, so the number and "ETB" stay together in the middle. */
+  field-sizing: content;
+  text-align: center;
+  font-size: 48px;
+  font-weight: 700;
+  letter-spacing: -1.5px;
+}
+.amt input::placeholder {
+  color: var(--mute);
+}
+.amt:focus-within {
+  outline: 2px solid var(--blue);
+  outline-offset: -2px;
+}
+.vh {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.wchips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 16px;
+}
+.wchips button {
+  font-size: 15px;
+  font-weight: 500;
+  padding: 8px 13px;
+  border-radius: 18px;
+  background: var(--well);
+}
+.wchips button.s {
+  background: var(--a);
+  color: #fff;
+  font-weight: 600;
+}
+.it.sum > :is(span, em) {
+  font-weight: 700;
+  color: var(--ink);
+}
+.it em.in {
+  color: var(--green);
+}
+.it em.bad {
+  color: var(--no-ink);
+  font-weight: 600;
+}
+.it span.a-ink {
+  color: var(--a-ink, var(--a));
+}
+.it span .sub.pre {
+  white-space: pre-line;
+}
+.it .thumb {
+  flex: none;
+}
+.tile.av.face {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  font-size: 15px;
+  font-weight: 600;
+}
+.it > label ~ input.right {
+  text-align: right;
+}
+.it > label:has(~ input.right) {
+  color: var(--ink);
+  white-space: normal;
+}
+.okmark {
+  color: var(--green);
+  display: grid;
+}
+.qtyr {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+}
+.qtyr b {
+  min-width: 1.4ch;
+  text-align: center;
+  font-weight: 600;
+}
+.qtyr button {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--well);
+  color: var(--a-ink, var(--a));
+  font-size: 20px;
+  line-height: 1;
+}
+.qtyr button:disabled {
+  opacity: 0.4;
+}
+.gl.first {
+  margin-top: 12px;
+}
+/* A note sits close under its card, as iPhone footers do. */
+.g + p.foot {
+  margin-top: -18px;
+}
+/* Lines between rows start where the words do: after a picture, or at the edge without one. */
+.app.own .g:not(:has(.tile, .thumb)) .it + .it::before {
+  left: 16px;
+}
+.app.own .g:has(.thumb) .it + .it::before {
+  left: 87px;
+}
+.app.own .g:has(.face) .it + .it::before {
+  left: 67px;
+}
+/* Every title on these pages is a section title, also above an amount or a choice. */
+.app.own div.gl {
+  text-transform: uppercase;
+}

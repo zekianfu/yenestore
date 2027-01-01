@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { Icon, ProductArt } from "../components/Icon";
 import type { OrderItem } from "../lib/api";
 import { t } from "../lib/i18n";
+import { tm } from "../lib/i18n-money";
 import { etb } from "../lib/money";
 import { haptic } from "../lib/telegram";
 
@@ -164,8 +165,8 @@ export function Failed({ text, retry }: { text: string; retry: () => void }) {
   return <Center title={text} action={{ label: t().tryAgain, onClick: retry }} />;
 }
 
-/** The owner's tabs. Look, delivery and staff join in steps 2b to 2d. */
-export type ManageTab = "orders" | "products" | "search" | "shop";
+/** The owner's tabs (design of 1 Jan 2027). Search is a button on Orders and Products. */
+export type ManageTab = "home" | "orders" | "products" | "money" | "shop";
 
 /** Where a page's title and its one button go: the top bar of the page it sits on. */
 const BarSlots = createContext<{ title: HTMLElement | null; right: HTMLElement | null }>({
@@ -238,17 +239,22 @@ export function ManageTabBar({
   active,
   onPick,
   ask = false,
+  money,
 }: {
   active: ManageTab;
   onPick: (tab: ManageTab) => void;
-  /** An "ask the seller" shop: its first tab is Requests (kinds.png K5). */
+  /** An "ask the seller" shop has Requests instead of Orders (kinds.png K5). */
   ask?: boolean;
+  /** Staff sell and close the day, but don't see the shop's money. */
+  money: boolean;
 }) {
   const w = t();
+  const m = tm();
   const tabs = [
+    { id: "home" as const, label: m.homeTab, icon: "home" },
     { id: "orders" as const, label: ask ? w.requestsTab : w.orders, icon: ask ? "chat" : "list" },
     { id: "products" as const, label: w.products, icon: "box" },
-    { id: "search" as const, label: w.search, icon: "search" },
+    ...(money ? [{ id: "money" as const, label: m.moneyTab, icon: "cash" }] : []),
     { id: "shop" as const, label: w.shopTab, icon: "shop" },
   ];
   return (
@@ -264,6 +270,22 @@ export function ManageTabBar({
         </button>
       ))}
     </nav>
+  );
+}
+
+/** Search for an order or a product, on the right of those pages' top bar. */
+export function SearchButton({ onClick }: { onClick: () => void }) {
+  return (
+    <button
+      className="menu-btn"
+      aria-label={t().search}
+      onClick={() => {
+        haptic();
+        onClick();
+      }}
+    >
+      <Icon name="search" size={20} stroke={2} />
+    </button>
   );
 }
 

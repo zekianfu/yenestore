@@ -12,11 +12,12 @@ import {
   type ProductStatus,
 } from "../lib/api";
 import { t } from "../lib/i18n";
+import { tm } from "../lib/i18n-money";
 import { useLoad, useOffFeatures } from "../lib/load";
 import { etb } from "../lib/money";
 import { uploadPhoto } from "../lib/photo";
 import { haptic, hapticNotify } from "../lib/telegram";
-import { Chev, Failed, Fab, Loading, Notice, PageTitle } from "./common";
+import { Chev, Failed, Fab, Loading, Notice, PageTitle, SearchButton } from "./common";
 import { combos, fromSantim, keyOf, remapRows, toSantim, type Row } from "../lib/variants";
 import { SaleTag } from "../components/Price";
 import { allowLeave, useLeaveGuard } from "../lib/leave-guard";
@@ -42,7 +43,10 @@ export function ProductsView({ code, me, nav }: { code: string; me: Me; nav: Nav
 
   return (
     <div className="app">
-      <PageTitle text={w.products} />
+      <PageTitle
+        text={w.products}
+        right={<SearchButton onClick={() => nav.go({ name: "manageSearch", code })} />}
+      />
       {canEdit && addingOff && <Notice text={w.addingProductsPaused} />}
       <div className="seg">
         {(["", "active", "hidden"] as const).map((s) => (
@@ -171,6 +175,7 @@ export function ProductEditView({
       setup={setup.data}
       product={product.data}
       canEdit={role === "owner" || role === "manager"}
+      isOwner={role === "owner"}
       nav={nav}
       reload={product.reload}
       onDone={onDone}
@@ -215,6 +220,7 @@ function Editor({
   setup,
   product,
   canEdit,
+  isOwner,
   nav,
   reload,
   onDone,
@@ -223,11 +229,13 @@ function Editor({
   setup: CatalogueSetup;
   product: ManageProduct | null;
   canEdit: boolean;
+  isOwner: boolean;
   nav: Nav;
   reload: () => void;
   onDone?: () => Promise<void>;
 }) {
   const w = t();
+  const m = tm();
   const start = useMemo(() => initialState(setup, product), [setup, product]);
   const [name, setName] = useState(product?.name ?? "");
   const [categoryId, setCategoryId] = useState<number | null>(product?.categoryId ?? null);
@@ -248,12 +256,21 @@ function Editor({
   const [notice, setNotice] = useState<{ text: string; error?: boolean; reload?: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
   const [askingDelete, setAskingDelete] = useState(false);
+  /**
+   * What one costs the shop. The server sends it only to those who may see it. Versions that cost
+   * different amounts are changed on the Stock page, one by one.
+   */
+  const known = product?.variants.map((v) => v.costSantim) ?? [];
+  const seesCost = product ? known.some((c) => c !== undefined) : isOwner;
+  const oneCost = known.every((c) => c === known[0]);
+  const [cost, setCost] = useState(known[0] == null ? "" : fromSantim(known[0]));
   /** The "before discount" inputs show once the owner asks, or when a version already has one. */
   const [sale, setSale] = useState(() => Object.values(start.rows).some((r) => r.was));
   const fileInput = useRef<HTMLInputElement>(null);
 
   // Cars, rentals and houses (kinds.png): one listing is one thing, so no versions and no stock.
   const ask = setup.kind?.mode === "ask";
+  const editsCost = seesCost && oneCost && !ask;
   const units = setup.kind?.units ?? ["item"];
   // A product whose unit the kind no longer offers starts on the kind's first unit, so it can
   // still be saved (the picker is hidden when only one unit is left).
@@ -277,6 +294,7 @@ function Editor({
     rows,
     [...hidden],
     sale,
+    cost,
     priceUnit,
   ]);
   const [opened] = useState(snapshot);
@@ -381,6 +399,11 @@ function Editor({
   const save = async () => {
     setNotice(null);
     let wasWrong = false;
+    const costSantim = /^\s*$/.test(cost) ? null : /^[\s0.,]+$/.test(cost) ? 0 : toSantim(cost);
+    if (editsCost && cost.trim() && costSantim === null) {
+      window.scrollTo(0, 0);
+      return setNotice({ text: m.costWrong, error: true });
+    }
     const variants = visible.map((c) => {
       const r = rowFor(c);
       const priceSantim = toSantim(r.price);
@@ -393,6 +416,7 @@ function Editor({
         options: c,
         priceSantim,
         wasPriceSantim,
+        ...(editsCost ? { costSantim } : {}),
         onHand: Math.max(0, Math.floor(Number(r.stock) || 0)),
       };
     });
@@ -843,6 +867,28 @@ function Editor({
             </div>
           )}
         </>
+      )}
+
+      {seesCost && !ask && (
+        <div className="fqs fq-tight">
+          <Field
+            label={m.itemCost}
+            optional
+            htmlFor="pe-cost"
+            hint={oneCost ? m.itemCostNote : m.costsDiffer}
+          >
+            <input
+              id="pe-cost"
+              className="fq-in"
+              inputMode="decimal"
+              autoComplete="off"
+              value={oneCost ? cost : ""}
+              onChange={(e) => setCost(e.target.value)}
+              placeholder="ETB"
+              disabled={!canEdit || !oneCost}
+            />
+          </Field>
+        </div>
       )}
 
       <div className="fqs fq-tight">

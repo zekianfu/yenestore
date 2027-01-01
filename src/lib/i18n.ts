@@ -427,6 +427,7 @@ const en = {
   pinShop: "Use my current location",
   saveContinue: "Save and continue",
   pinNote: "Only if you're at the shop now. You can skip this.",
+  yourLinkWillBe: "Your shop link:",
   shopNameNote: "Buyers see this name.",
   sharePhoneButton: "Share my phone number",
   sharePhoneNote: "Telegram asks you before it shares your number.",

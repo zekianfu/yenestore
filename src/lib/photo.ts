@@ -83,6 +83,15 @@ export async function uploadPaper(kind: "licence" | "id" | "shop" | "receipt", f
   return sendPrivate(await api<Upload>("/apply/uploads", { body: { kind, contentType: blob.type } }), blob);
 }
 
+/** A photo of an expense's paper receipt, into the private bucket. */
+export async function uploadEntryReceipt(code: string, file: File) {
+  const blob = await shrink(file);
+  return sendPrivate(
+    await api<Upload>(`/manage/${code}/entries/upload`, { body: { contentType: blob.type } }),
+    blob,
+  );
+}
+
 /** A payment receipt (paywall), into the PRIVATE bucket; only the owner sends one. */
 export async function uploadReceipt(code: string, file: File) {
   const blob = await shrink(file);
