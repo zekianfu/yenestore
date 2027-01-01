@@ -11,25 +11,29 @@ let check: (() => boolean) | null = null;
 /**
  * `stillDirty`, when given, is asked at the moment of leaving too: for something that happens
  * between the last render and the tap (a quiet save started as the field lost focus).
+ * `null` leaves the asking to the page around this one.
  */
-export function useLeaveGuard(dirty: boolean, stillDirty?: () => boolean) {
-  const latest = useRef(dirty);
+export function useLeaveGuard(dirty: boolean | null, stillDirty?: () => boolean) {
+  const off = dirty === null;
+  const latest = useRef(dirty ?? false);
   const still = useRef(stillDirty);
   useEffect(() => {
     still.current = stillDirty;
   });
   useEffect(() => {
+    if (dirty === null) return;
     latest.current = dirty;
     setClosingConfirm(dirty);
   }, [dirty]);
   useEffect(() => {
+    if (off) return;
     const fn = () => latest.current && (still.current?.() ?? true);
     check = fn;
     return () => {
       if (check === fn) check = null;
       setClosingConfirm(false);
     };
-  }, []);
+  }, [off]);
 }
 
 /** Whether leaving now would lose what was typed. */

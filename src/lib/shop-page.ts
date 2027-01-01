@@ -193,13 +193,15 @@ export function lookDays(key: LookKey, now = Date.now()): { from: string; until:
   throw new Error("no next holiday");
 }
 
-/** The same parts and looks, whatever order the server wrote their fields in. */
+/** The same parts and looks, whatever order the server wrote their fields in and spaces it tidied. */
 export function samePage(a: PageDoc, b: PageDoc): boolean {
   const plain = (d: PageDoc) =>
     JSON.stringify([d.parts, d.looks], (_, v: unknown) =>
       v && typeof v === "object" && !Array.isArray(v)
         ? Object.fromEntries(Object.entries(v).sort(([x], [y]) => (x < y ? -1 : 1)))
-        : v,
+        : typeof v === "string"
+          ? v.trim().replace(/\s+/g, " ")
+          : v,
     );
   return plain(a) === plain(b);
 }

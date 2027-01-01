@@ -117,6 +117,8 @@ function usePageDoc(code: string) {
   const running = useRef(false);
   const failing = useRef(false);
   const here = useRef(true);
+  /** They left without saving: a photo that arrives after that is not saved either. */
+  const dropped = useRef(false);
   /** Tries made after this page was left; then it is given up. */
   const away = useRef(0);
   useEffect(() => {
@@ -151,9 +153,11 @@ function usePageDoc(code: string) {
             // Our own save whose answer was lost: nobody else was here, go on from it.
             const own = samePage(newest, doc);
             accept(newest);
-            if (own) done();
-            else if (!here.current) unsaved.current = [];
-            else setRound((n) => n + 1);
+            if (own) {
+              done();
+              setError(null);
+              failing.current = false;
+            } else setRound((n) => n + 1);
             setAhead(made());
             continue;
           }
@@ -185,10 +189,12 @@ function usePageDoc(code: string) {
   });
   useEffect(() => {
     here.current = true;
+    dropped.current = false;
     return () => {
       here.current = false;
       // With an error on screen they were asked, and chose to leave without saving.
       if (failing.current) {
+        dropped.current = true;
         clearTimeout(timer.current);
         unsaved.current = [];
       } else if (unsaved.current.length) void latest.current();
@@ -205,6 +211,7 @@ function usePageDoc(code: string) {
   }, [waiting]);
   /** `make` gets the newest page, also when it is called late or again; twice must be as once. */
   const change = (make: Make, wait = 0) => {
+    if (dropped.current) return;
     unsaved.current = [...unsaved.current, make];
     setAhead(made());
     clearTimeout(timer.current);
@@ -561,13 +568,17 @@ export function DeskPageView({
                 fresh={!saved}
                 nav={nav}
                 live={{
-                  unsaved: saving && error !== null,
-                  change: (x) =>
+                  change: (x, changed) =>
                     change((doc) => {
                       const was = doc.parts.find((y) => y.id === x.id);
+                      // Someone else took it off the page meanwhile: it stays off.
+                      if (!was && saved) return doc;
+                      // Only what was changed here: someone else may have changed the rest of it.
                       // Its switch may have been moved meanwhile; filling an empty part shows it.
-                      const on = was && !isEmpty(was) ? was.on : true;
-                      return { ...doc, parts: putPart(doc.parts, { ...x, on }) };
+                      const next = was
+                        ? ({ ...was, ...changed, on: isEmpty(was) || was.on } as Part)
+                        : { ...x, on: true };
+                      return { ...doc, parts: putPart(doc.parts, next) };
                     }, 600),
                   remove: () => {
                     change((doc) => dropPart(doc, part.id));
@@ -797,7 +808,7 @@ function PartForm({
   fresh: boolean;
   nav: Nav;
   /** On a computer every change is saved by itself, and shows in the phone beside it. */
-  live?: { change: (part: Part) => void; remove: () => void; unsaved: boolean };
+  live?: { change: (part: Part, changed: Partial<Part>) => void; remove: () => void };
 }) {
   const p = tp();
   const [part, putPartHere] = useState<Part>(start);
@@ -808,17 +819,22 @@ function PartForm({
   });
   /** Also works after this form was left: a photo may arrive later. */
   const setPart = (next: Part | ((old: Part) => Part)) => {
-    const made = typeof next === "function" ? next(newest.current) : next;
+    const old = newest.current;
+    const made = typeof next === "function" ? next(old) : next;
+    const changed = Object.fromEntries(
+      Object.entries(made).filter(([k, v]) => v !== old[k as keyof Part]),
+    ) as Partial<Part>;
     newest.current = made;
     putPartHere(made);
     // A new part waits for its first words or photo.
-    if (!fresh || !isEmpty(made)) sendLive.current?.(made);
+    if (!fresh || !isEmpty(made)) sendLive.current?.(made, changed);
   };
   const [uploading, setUploading] = useState(false);
   const [asking, setAsking] = useState(false);
   const { busy, error, save } = useSave(code, page, nav);
   const dirty = JSON.stringify(part) !== JSON.stringify(start);
-  useLeaveGuard(live ? live.unsaved : dirty && !busy);
+  // On a computer the page around it does the asking.
+  useLeaveGuard(live ? null : dirty && !busy);
   const photos = usePhotos(code, page, setUploading);
   const [now] = useState(() => Date.now());
   // While a look is on, its banner stands in for the shop's own.
