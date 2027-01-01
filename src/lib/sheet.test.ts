@@ -8,6 +8,7 @@ import {
   newPrice,
   planFile,
   readFile,
+  santimOf,
   withoutStock,
 } from "./sheet";
 
@@ -18,6 +19,7 @@ const item = (variantId: number, name: string, over: Partial<StockItem> = {}): S
   options: [],
   photo: null,
   priceSantim: 90_000,
+  wasPriceSantim: null,
   costSantim: 48_000,
   shown: true,
   hiddenByYeneStore: false,
@@ -56,6 +58,31 @@ describe("reading a file", () => {
     expect(
       gridFromXml(sheet, "<sst><si><r><t>It</t></r><r><t xml:space='preserve'>em</t></r></si></sst>"),
     ).toEqual([["Item", "", "Price & more"], [], ["", "12.5"]]);
+    // Excel leaves empty lines out: the line numbers still match what the owner sees.
+    expect(
+      gridFromXml(`<row r="1"><c r="A1"><v>1</v></c></row><row r="4"><c r="A4"><v>4</v></c></row>`, ""),
+    ).toEqual([["1"], [], [], ["4"]]);
+  });
+  it("reads a comma as thousands only where thousands go", () => {
+    expect(santimOf("ETB 3,200.50")).toBe(320_050);
+    expect(santimOf("1,250,000")).toBe(125_000_000);
+    expect(santimOf("1200,50")).toBe(120_050);
+    expect(santimOf("99,5")).toBe(9_950);
+    expect(santimOf("1,2,3")).toBeNaN();
+    expect(santimOf("")).toBeNull();
+  });
+  it("a list of theirs with numbered lines never changes an item by its line number", () => {
+    const plan = planFile(
+      [
+        ["Number", "Item", "Price"],
+        ["1", "Sugar", "50"],
+        ["2", "Netela", "950"],
+      ],
+      [item(1, "Habesha kemis"), item(7, "Netela")],
+      true,
+    );
+    expect(plan!.changes).toEqual([{ variantId: 7, priceSantim: 95_000 }]);
+    expect(plan!.fresh.map((f) => f.name)).toEqual(["Sugar"]);
   });
   it("opens a real .xlsx", async () => {
     const text = new TextEncoder();

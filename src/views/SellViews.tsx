@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import type { Nav } from "../App";
 import { Icon } from "../components/Icon";
 import { api } from "../lib/api";
+import { useFormKey } from "../lib/form-key";
 import { t } from "../lib/i18n";
 import { tm } from "../lib/i18n-money";
 import { allowLeave, useLeaveGuard } from "../lib/leave-guard";
@@ -539,6 +540,7 @@ export function StockItemView({ code, id, nav }: { code: string; id?: number; na
   const [unit, setUnit] = useState("");
   const [paid, setPaid] = useState<PaidWith | "no">("cash");
   const [cost, setCost] = useState<string | null>(null);
+  const key = useFormKey();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   useLeaveGuard(!busy && (qty !== "" || unit !== "" || cost !== null));
@@ -592,13 +594,13 @@ export function StockItemView({ code, id, nav }: { code: string; id?: number; na
     run(() =>
       arriving
         ? api(`/manage/${code}/stock/arrived`, {
-            body: {
+            body: key.with({
               variantId: item.variantId,
               qty: n,
               ...(d.seesProfit && unitSantim !== null
                 ? { unitCostSantim: unitSantim, paidWith: paid === "no" ? null : paid }
                 : {}),
-            },
+            }),
           })
         : api(`/manage/${code}/stock/costs`, {
             method: "PUT",

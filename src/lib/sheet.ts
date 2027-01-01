@@ -47,11 +47,16 @@ function columnOf(ref: string): number {
   return n - 1;
 }
 
+const MAX_LINES = 20_000;
 export function gridFromXml(sheet: string, shared: string): Grid {
   const strings = [...shared.matchAll(/<si(?:\s[^>]*)?>([\s\S]*?)<\/si>/g)].map((m) => textIn(m[1]!));
-  return [...sheet.matchAll(/<row\b[^>]*?(?:\/>|>([\s\S]*?)<\/row>)/g)].map((row) => {
+  const grid: Grid = [];
+  for (const row of sheet.matchAll(/<row\b([^>]*?)(?:\/>|>([\s\S]*?)<\/row>)/g)) {
+    // Empty lines are left out of the file, so each line says its own number.
+    const number = Number(/\br="(\d+)"/.exec(row[1]!)?.[1] ?? 0);
+    while (number <= MAX_LINES && grid.length < number - 1) grid.push([]);
     const cells: string[] = [];
-    for (const c of (row[1] ?? "").matchAll(/<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)) {
+    for (const c of (row[2] ?? "").matchAll(/<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)) {
       const at = /\br="([A-Z]+\d+)"/.exec(c[1]!)?.[1];
       const type = /\bt="(\w+)"/.exec(c[1]!)?.[1];
       const inside = c[2] ?? "";
@@ -61,8 +66,9 @@ export function gridFromXml(sheet: string, shared: string): Grid {
       const n = at ? columnOf(at) : cells.length;
       if (n < 200) cells[n] = text;
     }
-    return Array.from(cells, (x) => (x ?? "").trim());
-  });
+    grid.push(Array.from(cells, (x) => (x ?? "").trim()));
+  }
+  return grid;
 }
 
 const MAX_FILE = 5_000_000;
@@ -162,12 +168,18 @@ const HEADS = {
   stock: ["in stock", "stock", "quantity", "qty", "ክምችት", "ብዛት"],
   category: ["category", "ምድብ"],
 } as const;
+/** In our own file only, beside the number. */
+const OPTIONS_HEAD = ["options"];
 type Head = keyof typeof HEADS;
 
-/** "ETB 3,200.50" → 320050 santim; null for an empty box; NaN for anything else. */
-function santimOf(s: string): number | null {
-  const t = s.replace(/etb|birr|ብር|[,\s]/gi, "");
+/**
+ * "ETB 3,200.50" → 320050 santim; null for an empty box; NaN for anything else. A comma means
+ * thousands only where thousands go: "1200,50" is 1200.50, as everywhere in the app (toSantim).
+ */
+export function santimOf(s: string): number | null {
+  let t = s.replace(/etb|birr|ብር|\s/gi, "");
   if (t === "") return null;
+  t = /^\d{1,3}(,\d{3})+(\.\d+)?$/.test(t) ? t.replace(/,/g, "") : t.replace(",", ".");
   return /^\d+(\.\d+)?$/.test(t) ? Math.round(Number(t) * 100) : NaN;
 }
 const countOf = (s: string): number | null => {
@@ -181,6 +193,8 @@ export interface SheetChange {
   variantId: number;
   priceSantim?: number;
   costSantim?: number | null;
+  /** Undo only: the crossed-out price a mistaken price took away. */
+  wasPriceSantim?: number;
   onHand?: number;
   onHandSeen?: number;
 }
@@ -217,6 +231,8 @@ export function planFile(grid: Grid, items: StockItem[], costs: boolean): FilePl
       grid[headAt]!.findIndex((c) => (HEADS[h] as readonly string[]).includes(plain(c))),
     ]),
   ) as Record<Head, number>;
+  // The number means our item only in our own file; someone's own list may just number its lines.
+  if (!grid[headAt]!.some((c) => OPTIONS_HEAD.includes(plain(c)))) at.id = -1;
   const byId = new Map(items.map((i) => [String(i.variantId), i]));
   const byName = new Map<string, StockItem[]>();
   for (const i of items) byName.set(plain(i.name), [...(byName.get(plain(i.name)) ?? []), i]);

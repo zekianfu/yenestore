@@ -12,6 +12,7 @@ import {
   newPrice,
   planFile,
   readFile,
+  santimOf,
   withoutStock,
   type FilePlan,
   type PriceRule,
@@ -74,14 +75,15 @@ export function DeskProductsView({ code, nav, ask }: { code: string; nav: Nav; a
       page.reload();
     }
   };
-  const save = (i: StockItem, column: Column, n: number | null) => {
+  /** `seen` is what the box showed when it was opened: a sale made since then isn't undone. */
+  const save = (i: StockItem, column: Column, n: number | null, seen: number | null) => {
     const id = i.variantId;
     const say = (from: string, to: string) => `${fullName(i)} ${from} → ${to}`;
     if (column === "stock") {
       if (n === null || n === i.onHand) return;
       return void change(
         i,
-        { variantId: id, onHand: n, onHandSeen: i.onHand },
+        { variantId: id, onHand: n, onHandSeen: seen ?? i.onHand },
         say(String(i.onHand), String(n)),
         { variantId: id, onHand: i.onHand, onHandSeen: n },
       );
@@ -93,7 +95,13 @@ export function DeskProductsView({ code, nav, ask }: { code: string; nav: Nav; a
         i,
         { variantId: id, priceSantim: santim },
         say(amount(i.priceSantim), amount(santim)),
-        { variantId: id, priceSantim: i.priceSantim },
+        {
+          variantId: id,
+          priceSantim: i.priceSantim,
+          ...(i.wasPriceSantim !== null && i.wasPriceSantim > i.priceSantim
+            ? { wasPriceSantim: i.wasPriceSantim }
+            : {}),
+        },
       );
     }
     const was = i.costSantim ?? null;
@@ -141,7 +149,7 @@ export function DeskProductsView({ code, nav, ask }: { code: string; nav: Nav; a
         value={value}
         whole={column === "stock"}
         empty={column === "cost"}
-        onSave={(n) => save(i, column, n)}
+        onSave={(n, seen) => save(i, column, n, seen)}
         onBad={() => setNote({ text: d.badNumber, error: true })}
         onMove={(by) => go(row + by, column)}
       />
@@ -220,7 +228,7 @@ export function DeskProductsView({ code, nav, ask }: { code: string; nav: Nav; a
                 return (
                   <tr key={i.variantId} className={i.shown ? "" : "off"}>
                     <td>
-                      <div className="mini">
+                      <div className="minipic">
                         <ProductArt src={i.photo} type="general" size={22} />
                       </div>
                     </td>
@@ -333,24 +341,31 @@ function Cell({
   whole: boolean;
   /** May be left empty (a cost nobody knows). */
   empty: boolean;
-  onSave: (n: number | null) => void;
+  onSave: (n: number | null, seen: number | null) => void;
   onBad: () => void;
   onMove: (by: 1 | -1) => void;
 }) {
   const [text, setText] = useState<string | null>(null);
   const leave = useRef(false);
+  // The number when the box was opened: it may change under the cursor when the page refreshes.
+  const seen = useRef<number | null>(null);
   const commit = () => {
-    const typed = text?.replace(/[,\s]/g, "");
+    const typed = text?.trim();
     setText(null);
-    if (leave.current || typed === undefined || typed === (value === null ? "" : String(value))) {
+    if (
+      leave.current ||
+      typed === undefined ||
+      typed === (seen.current === null ? "" : String(seen.current))
+    ) {
       leave.current = false;
       return;
     }
-    if (typed === "") return empty ? onSave(null) : onBad();
-    const n = Number(typed);
-    const ok = /^\d+(\.\d{1,2})?$/.test(typed) && n <= (whole ? 1_000_000 : 1_000_000_000);
+    if (typed === "") return empty ? onSave(null, seen.current) : onBad();
+    const santim = santimOf(typed);
+    const n = santim === null ? NaN : santim / 100;
+    const ok = n <= (whole ? 1_000_000 : 1_000_000_000);
     if (!ok || (whole && !Number.isInteger(n)) || (!whole && !empty && n === 0)) return onBad();
-    onSave(n);
+    onSave(n, seen.current);
   };
   const keys = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Escape") {
@@ -376,6 +391,7 @@ function Cell({
       value={text ?? show(value)}
       placeholder={empty ? "–" : undefined}
       onFocus={(e) => {
+        seen.current = value;
         setText(value === null ? "" : String(value));
         const el = e.currentTarget;
         requestAnimationFrame(() => el.select());
@@ -447,7 +463,11 @@ function PricesDialog({
         />
         <Seg
           value={rule.by}
-          onPick={(by) => setRule({ ...rule, by })}
+          onPick={(by) => {
+            // 1,000 birr is not 1,000 %.
+            if (by !== rule.by) setText("");
+            setRule({ ...rule, by });
+          }}
           options={[
             { id: "percent", label: d.percent },
             { id: "etb", label: d.birr },

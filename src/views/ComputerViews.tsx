@@ -88,15 +88,14 @@ export function ComputerSignIn({
         <h1>{d.signInTitle}</h1>
         {out && <p className="pc-out">{d.signedOut}</p>}
         <div className="pc-card">
-          <div className={`pc-qr${ended ? " over" : ""}`}>
+          <div className={`pc-qr${ended || code.error ? " over" : ""}`}>
             {code.data && <img src={code.data.qr} alt="" />}
-            {(ended || (code.error && !code.data)) && (
+            {(ended || code.error) && (
               <div>
-                <p>{ended ? d.codeOver : code.error}</p>
+                <p>{code.error ?? d.codeOver}</p>
                 <button
                   className="pc-b main"
                   onClick={() => {
-                    setOver(null);
                     code.reload();
                   }}
                 >

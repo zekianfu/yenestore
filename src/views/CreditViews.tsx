@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { Nav } from "../App";
 import { localPhone } from "../lib/admin";
 import { api, type Me } from "../lib/api";
+import { useFormKey } from "../lib/form-key";
 import { t } from "../lib/i18n";
 import { tm } from "../lib/i18n-money";
 import { allowLeave, useLeaveGuard } from "../lib/leave-guard";
@@ -267,6 +268,7 @@ export function CreditPersonView({
   const m = tm();
   const w = t();
   const path = `/manage/${code}/credit/${id}`;
+  const key = useFormKey();
   const page = useLoad(() => api<CreditPerson & { moves: CreditMove[] }>(path), [path]);
   const [paying, setPaying] = useState(pay === true);
   const [value, setValue] = useState("");
@@ -393,7 +395,13 @@ export function CreditPersonView({
               className="pill blue"
               disabled={busy || santim === null}
               onClick={() =>
-                void act(() => api(`${path}/paid`, { body: { amountSantim: santim, paidWith: paid } }))
+                void act(async () => {
+                  const got = await api<CreditPerson & { moves: CreditMove[] }>(`${path}/paid`, {
+                    body: key.with({ amountSantim: santim, paidWith: paid }),
+                  });
+                  key.done();
+                  return got;
+                })
               }
             >
               {busy ? w.loading : w.save}
@@ -442,12 +450,13 @@ export function CreditAddView({ code, nav }: { code: string; nav: Nav }) {
   const [error, setError] = useState<string | null>(null);
   useLeaveGuard(!busy && (value !== "" || buyer.name !== ""));
   const santim = toSantim(value);
+  const key = useFormKey();
   const save = async () => {
     setBusy(true);
     setError(null);
     try {
       await api(`/manage/${code}/credit`, {
-        body: { person: buyerBody(buyer), amountSantim: santim, dueDay: dueDay(due) },
+        body: key.with({ person: buyerBody(buyer), amountSantim: santim, dueDay: dueDay(due) }),
       });
       hapticNotify("success");
       allowLeave();

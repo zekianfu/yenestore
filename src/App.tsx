@@ -598,10 +598,24 @@ export function App() {
     const onBack = () => {
       const now = stackNow.current.at(-1);
       const shop = me?.shops.find((s) => now && "code" in now && s.code === now.code);
-      if (shop) nav.backTo(routeAt(window.location.pathname, shop));
+      const page = pageOf(stackNow.current);
+      // Inside a page (one product, a form) Back goes to its list; the address stays the same.
+      const inside = stackNow.current.length > 1;
+      const asked = window.location.pathname;
+      if (page && (inside || leaveBlocked())) window.history.pushState(null, "", `/manage/${page}`);
+      if (inside) return nav.back();
+      if (shop) nav.backTo(routeAt(asked, shop));
+    };
+    // The browser asks before a tab with something unsaved is closed or loaded again.
+    const onClose = (e: BeforeUnloadEvent) => {
+      if (leaveBlocked()) e.preventDefault();
     };
     window.addEventListener("popstate", onBack);
-    return () => window.removeEventListener("popstate", onBack);
+    window.addEventListener("beforeunload", onClose);
+    return () => {
+      window.removeEventListener("popstate", onBack);
+      window.removeEventListener("beforeunload", onClose);
+    };
   }, [pc, me, nav]);
 
   // The shop's colour (plan: one accent per shop).

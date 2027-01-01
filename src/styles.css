@@ -4963,7 +4963,7 @@ select.fq-in.set {
 .topbar + .app.own > .gl:first-child {
   margin-top: 8px;
 }
-.mini {
+.minipic {
   flex: none;
   width: 42px;
   height: 42px;
@@ -4973,12 +4973,12 @@ select.fq-in.set {
   display: grid;
   place-items: center;
 }
-.mini img {
+.minipic img {
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
-.own .g:not(:has(.tile, .thumb)):has(.mini) .it + .it::before {
+.own .g:not(:has(.tile, .thumb)):has(.minipic) .it + .it::before {
   left: 70px;
 }
 .parts.moving .it:first-child {
@@ -5236,10 +5236,10 @@ select.fq-in.set {
   bottom: auto;
   left: auto;
 }
-.pc .sheet-bg {
+html:has(.pc) .sheet-bg {
   align-items: center;
 }
-.pc .sheet {
+html:has(.pc) .sheet {
   border-radius: 28px;
   max-width: 460px;
 }
@@ -5517,7 +5517,7 @@ select.pc-b {
   padding-top: 7px;
   padding-bottom: 7px;
 }
-.pc-sheet .off .mini,
+.pc-sheet .off .minipic,
 .pc-sheet .off .pc-name {
   opacity: 0.5;
 }

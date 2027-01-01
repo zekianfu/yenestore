@@ -3,6 +3,7 @@ import type { Nav } from "../App";
 import { Icon } from "../components/Icon";
 import { api, type Me } from "../lib/api";
 import { tm } from "../lib/i18n-money";
+import { useFormKey } from "../lib/form-key";
 import { t } from "../lib/i18n";
 import { allowLeave, useLeaveGuard } from "../lib/leave-guard";
 import { useLoad, useRefresh } from "../lib/load";
@@ -447,12 +448,13 @@ export function EntryView({ code, kind: first, nav }: { code: string; kind: Entr
       setUploading(false);
     }
   };
+  const key = useFormKey();
   const save = async () => {
     setBusy(true);
     setError(null);
     try {
       await api(`/manage/${code}/entries`, {
-        body: {
+        body: key.with({
           kind,
           category: kind === "expense" ? category : null,
           amountSantim: santim,
@@ -461,7 +463,7 @@ export function EntryView({ code, kind: first, nav }: { code: string; kind: Entr
           note: note || null,
           receiptKey: photo?.key ?? null,
           everyMonth: kind === "expense" && monthly,
-        },
+        }),
       });
       hapticNotify("success");
       allowLeave();

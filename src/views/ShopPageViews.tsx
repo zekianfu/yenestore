@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import type { Nav } from "../App";
 import { Icon, ProductArt } from "../components/Icon";
 import {
+  ApiError,
   api,
   type CatalogueSetup,
   type ManageProductRow,
@@ -90,46 +91,92 @@ function partSub(x: Part): string {
   return [x.title, dates].filter(Boolean).join(" · ") || p.partSay.banner;
 }
 
+/** Someone else saved the page first, or it can't be saved as it is: trying again won't help. */
+const refused = (e: unknown) =>
+  e instanceof ApiError && e.status >= 400 && e.status < 500 && e.status !== 408 && e.status !== 429;
+
 /**
- * The editor's page, changed on screen at once and saved one after another: a second change made
- * while the first is on its way goes out with the version the first one came back with.
+ * The editor's page, changed on screen at once and saved one after another: a change made while
+ * another is on its way goes out with the version that one came back with. Words being typed wait
+ * a moment (`wait`); leaving the page sends them at once. After a dropped connection the same page
+ * is sent again by itself, and nothing can be published until it is saved.
  */
 function usePageDoc(code: string) {
   const page = useLoad(() => api<PageEditor>(`/manage/${code}/page`), [code]);
   const [ahead, setAhead] = useState<PageDoc | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const waiting = useRef<PageDoc | null>(null);
-  const version = useRef<number | null>(null);
+  /** Goes up when the page on the server replaced what was here: an open form starts again. */
+  const [round, setRound] = useState(0);
+  const base = useRef<PageEditor | null>(null);
+  const unsaved = useRef<PageDoc | null>(null);
+  const timer = useRef(0);
   const running = useRef(false);
+  const here = useRef(true);
+  useEffect(() => {
+    base.current = page.data;
+  }, [page.data]);
+  const accept = (p: PageEditor) => {
+    base.current = p;
+    page.setData(p);
+  };
   const run = async () => {
+    clearTimeout(timer.current);
+    timer.current = 0;
+    if (running.current) return;
     running.current = true;
-    while (waiting.current) {
-      const doc = waiting.current;
-      waiting.current = null;
+    while (unsaved.current) {
+      const doc = unsaved.current;
       try {
-        const saved = await put(code, version.current!, doc);
-        version.current = saved.version;
-        page.setData(saved);
+        accept(await put(code, base.current!.version, doc));
+        setError(null);
+        if (unsaved.current === doc) unsaved.current = null;
       } catch (e) {
-        waiting.current = null;
-        version.current = null;
         hapticNotify("error");
         setError(words(e));
-        page.reload();
+        if (!refused(e)) {
+          if (here.current) timer.current = window.setTimeout(() => void latest.current(), 4000);
+          break;
+        }
+        unsaved.current = null;
+        try {
+          accept(await api<PageEditor>(`/manage/${code}/page`));
+        } catch {
+          page.reload();
+        }
+        setRound((n) => n + 1);
       }
     }
     running.current = false;
-    setAhead(null);
+    if (!unsaved.current) setAhead(null);
   };
-  const change = (doc: PageDoc) => {
-    setError(null);
-    setAhead(doc);
-    waiting.current = doc;
-    if (running.current) return;
-    version.current = page.data!.version;
-    void run();
+  const latest = useRef(run);
+  useEffect(() => {
+    latest.current = run;
+  });
+  useEffect(() => {
+    here.current = true;
+    return () => {
+      here.current = false;
+      if (unsaved.current) void latest.current();
+    };
+  }, []);
+  useLeaveGuard(ahead !== null && error !== null);
+  /** `make` gets the newest page, also when it is called late (a photo that took a while). */
+  const change = (make: (doc: PageDoc) => PageDoc, wait = 0) => {
+    unsaved.current = make(unsaved.current ?? docOf(base.current!));
+    setAhead(unsaved.current);
+    clearTimeout(timer.current);
+    if (wait && here.current) timer.current = window.setTimeout(() => void latest.current(), wait);
+    else void latest.current();
   };
-  return { page, shown: page.data && { ...page.data, ...ahead }, saving: ahead !== null, error, change };
+  return {
+    page,
+    shown: page.data && { ...page.data, ...ahead },
+    saving: ahead !== null,
+    error,
+    change,
+    round,
+  };
 }
 
 /** The list of the page's parts: switch them on and off, drag them, open them (picture 3). */
@@ -194,16 +241,16 @@ export function ShopPageView({
       <div className="gl">{p.topToBottom}</div>
       <PartList
         parts={shown.parts}
-        onMove={(from, to) => change({ ...docOf(shown), parts: movePart(shown.parts, from, to) })}
+        onMove={(from, to) => change((doc) => ({ ...doc, parts: movePart(doc.parts, from, to) }))}
         onOpen={(x) => nav.go({ name: "managePart", code, id: x.id })}
         onSwitch={(x, on) =>
           // Nothing in it yet: switching it on is asking to fill it.
           on && isEmpty(x)
             ? nav.go({ name: "managePart", code, id: x.id })
-            : change({
-                ...docOf(shown),
-                parts: shown.parts.map((y) => (y.id === x.id ? { ...y, on } : y)),
-              })
+            : change((doc) => ({
+                ...doc,
+                parts: doc.parts.map((y) => (y.id === x.id ? { ...y, on } : y)),
+              }))
         }
       />
       <p className="foot">
@@ -314,7 +361,7 @@ export function DeskPageView({
 }) {
   const p = tp();
   const d = td();
-  const { page, shown, saving, error, change } = usePageDoc(code);
+  const { page, shown, saving, error, change, round: again } = usePageDoc(code);
   const shop = useLoad(() => loadShop(code), [code]);
   // The open part; a new one is kept here until it has something in it.
   const [open, setOpen] = useState<{ id: string; fresh?: Part } | null>(null);
@@ -387,21 +434,22 @@ export function DeskPageView({
           <p>{d.savedSelf}</p>
         ) : null}
       </div>
-      <div className="pc-three">
+      {/* While it is published nothing can change under it. */}
+      <div className="pc-three" inert={busy}>
         <div className="app own">
           <div className="gl">{d.parts}</div>
           <PartList
             parts={shown.parts}
             open={openId}
-            onMove={(from, to) => change({ ...docOf(shown), parts: movePart(shown.parts, from, to) })}
+            onMove={(from, to) => change((doc) => ({ ...doc, parts: movePart(doc.parts, from, to) }))}
             onOpen={(x) => setOpen({ id: x.id })}
             onSwitch={(x, on) =>
               on && isEmpty(x)
                 ? setOpen({ id: x.id })
-                : change({
-                    ...docOf(shown),
-                    parts: shown.parts.map((y) => (y.id === x.id ? { ...y, on } : y)),
-                  })
+                : change((doc) => ({
+                    ...doc,
+                    parts: doc.parts.map((y) => (y.id === x.id ? { ...y, on } : y)),
+                  }))
             }
           />
           <p className="foot">{p.dragNote}</p>
@@ -425,7 +473,7 @@ export function DeskPageView({
                       );
                       setAdding(false);
                       // New arrivals and best sellers fill themselves: nothing to type first.
-                      if (!isEmpty(made)) change({ ...docOf(shown), parts: putPart(shown.parts, made) });
+                      if (!isEmpty(made)) change((doc) => ({ ...doc, parts: putPart(doc.parts, made) }));
                       setOpen({ id: made.id, fresh: made });
                     }}
                   />
@@ -451,23 +499,23 @@ export function DeskPageView({
             <>
               <div className="gl pc-gl">{partLabel(part)}</div>
               <PartForm
-                key={`${part.id}:${round}`}
+                key={`${part.id}:${round}:${again}`}
                 code={code}
                 page={{ ...now, ...docOf(shown) }}
                 start={part}
                 fresh={!saved}
                 nav={nav}
                 live={{
-                  change: (x) => {
-                    const was = shown.parts.find((y) => y.id === x.id);
-                    change({
-                      ...docOf(shown),
+                  unsaved: saving && error !== null,
+                  change: (x) =>
+                    change((doc) => {
+                      const was = doc.parts.find((y) => y.id === x.id);
                       // Its switch may have been moved meanwhile; filling an empty part shows it.
-                      parts: putPart(shown.parts, { ...x, on: was && !isEmpty(was) ? was.on : true }),
-                    });
-                  },
+                      const on = was && !isEmpty(was) ? was.on : true;
+                      return { ...doc, parts: putPart(doc.parts, { ...x, on }) };
+                    }, 600),
                   remove: () => {
-                    change(dropPart(docOf(shown), part.id));
+                    change((doc) => dropPart(doc, part.id));
                     setOpen(null);
                   },
                 }}
@@ -653,15 +701,24 @@ export function PartView({ code, id, add, nav }: { code: string; id?: string; ad
   return <PartForm key={part.id} code={code} page={page.data} start={part} fresh={Boolean(add)} nav={nav} />;
 }
 
-/** Saves the whole page with one thing changed, then goes back to the list. */
+/**
+ * Saves the whole page with one thing changed, then goes back to the list. When the page was saved
+ * meanwhile (a switch tapped just before, someone else), the same change is made on the newest one.
+ */
 function useSave(code: string, page: PageEditor, nav: Nav) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const save = async (doc: PageDoc) => {
+  const save = async (make: (doc: PageDoc) => PageDoc) => {
     setBusy(true);
     setError(null);
     try {
-      await put(code, page.version, doc);
+      try {
+        await put(code, page.version, make(docOf(page)));
+      } catch (e) {
+        if (!(e instanceof ApiError && e.code === "conflict")) throw e;
+        const newest = await api<PageEditor>(`/manage/${code}/page`);
+        await put(code, newest.version, make(docOf(newest)));
+      }
       hapticNotify("success");
       allowLeave();
       nav.back();
@@ -688,15 +745,28 @@ function PartForm({
   fresh: boolean;
   nav: Nav;
   /** On a computer every change is saved by itself, and shows in the phone beside it. */
-  live?: { change: (part: Part) => void; remove: () => void };
+  live?: { change: (part: Part) => void; remove: () => void; unsaved: boolean };
 }) {
   const p = tp();
-  const [part, setPart] = useState<Part>(start);
+  const [part, putPartHere] = useState<Part>(start);
+  const newest = useRef(start);
+  const sendLive = useRef(live?.change);
+  useEffect(() => {
+    sendLive.current = live?.change;
+  });
+  /** Also works after this form was left: a photo may arrive later. */
+  const setPart = (next: Part | ((old: Part) => Part)) => {
+    const made = typeof next === "function" ? next(newest.current) : next;
+    newest.current = made;
+    putPartHere(made);
+    // A new part waits for its first words or photo.
+    if (!fresh || !isEmpty(made)) sendLive.current?.(made);
+  };
   const [uploading, setUploading] = useState(false);
   const [asking, setAsking] = useState(false);
   const { busy, error, save } = useSave(code, page, nav);
   const dirty = JSON.stringify(part) !== JSON.stringify(start);
-  useLeaveGuard(!live && dirty && !busy);
+  useLeaveGuard(live ? live.unsaved : dirty && !busy);
   const photos = usePhotos(code, page, setUploading);
   const [now] = useState(() => Date.now());
   // While a look is on, its banner stands in for the shop's own.
@@ -707,29 +777,12 @@ function PartForm({
           return l && Date.parse(l.from) <= now && Date.parse(l.until) > now;
         })
       : undefined;
-  const sendLive = useRef(live?.change);
-  const sent = useRef(JSON.stringify(start));
-  useEffect(() => {
-    sendLive.current = live?.change;
-  });
-  useEffect(() => {
-    if (!sendLive.current) return;
-    const now = JSON.stringify(part);
-    // A part with nothing in it can't be saved: it waits for the first words or photo.
-    if (now === sent.current || isEmpty(part)) return;
-    const put = () => {
-      sent.current = now;
-      sendLive.current?.(part);
-    };
-    const timer = setTimeout(put, 600);
-    return () => clearTimeout(timer);
-  }, [part]);
   const done = () =>
-    void save({
-      ...docOf(page),
+    void save((doc) => ({
+      ...doc,
       // Filling an empty part is asking for it to be shown.
-      parts: putPart(page.parts, { ...part, on: part.on || isEmpty(start) }),
-    });
+      parts: putPart(doc.parts, { ...part, on: part.on || isEmpty(start) }),
+    }));
   const removable = !fresh && (part.kind === "collection" || part.kind === "banner");
 
   return (
@@ -759,7 +812,7 @@ function PartForm({
             code={code}
             page={page}
             value={part}
-            onChange={(v) => setPart({ ...part, ...v })}
+            onChange={(v) => setPart((old) => ({ ...old, ...v }) as Part)}
             photos={photos}
             uploading={uploading}
           />
@@ -845,7 +898,7 @@ function PartForm({
           yes={p.remove}
           no={p.keep}
           busy={busy}
-          onYes={() => (live ? live.remove() : void save(dropPart(docOf(page), start.id)))}
+          onYes={() => (live ? live.remove() : void save((doc) => dropPart(doc, start.id)))}
           onNo={() => setAsking(false)}
         />
       )}
@@ -1209,7 +1262,7 @@ function ItemsField({
           const i = known[id];
           return (
             <div className="it tall" key={id}>
-              <div className="mini">
+              <div className="minipic">
                 <ProductArt src={i?.photo ?? null} type="general" size={22} />
               </div>
               <span>
@@ -1295,7 +1348,7 @@ function ItemPicker({
                   disabled={!on && max !== undefined && chosen.length >= max}
                   onClick={() => onToggle(x)}
                 >
-                  <div className="mini">
+                  <div className="minipic">
                     <ProductArt src={x.photo} type="general" size={22} />
                   </div>
                   <span>
@@ -1372,9 +1425,11 @@ function LookForm({ code, look, page, nav }: { code: string; look: LookKey; page
             className="it"
             disabled={busy}
             onClick={() => {
-              const looks = { ...page.looks };
-              delete looks[look];
-              void save({ parts: page.parts, looks });
+              void save((doc) => {
+                const looks = { ...doc.looks };
+                delete looks[look];
+                return { ...doc, looks };
+              });
             }}
           >
             <span style={{ color: "var(--red)" }}>{p.removeLook}</span>
@@ -1385,7 +1440,7 @@ function LookForm({ code, look, page, nav }: { code: string; look: LookKey; page
         <button
           className="pill blue"
           disabled={busy || uploading || (!v.title.trim() && !v.photo)}
-          onClick={() => void save({ parts: page.parts, looks: { ...page.looks, [look]: v } })}
+          onClick={() => void save((doc) => ({ ...doc, looks: { ...doc.looks, [look]: v } }))}
         >
           {busy ? p.saving : saved ? p.save : p.useLook}
         </button>

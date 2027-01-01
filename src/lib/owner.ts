@@ -105,6 +105,7 @@ export interface StockItem {
   options: string[];
   photo: string | null;
   priceSantim: number;
+  wasPriceSantim: number | null;
   costSantim?: number | null;
   shown: boolean;
   hiddenByYeneStore: boolean;
