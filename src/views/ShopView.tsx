@@ -8,7 +8,7 @@ import { etb } from "../lib/money";
 import { shareCard } from "../lib/share";
 import { initials } from "../lib/initials";
 import { Failed, Loading, Notice, PageTitle } from "./common";
-import { FollowPill } from "./FollowViews";
+import { FollowGift, FollowPill } from "./FollowViews";
 import { Card, FrontParts, TopLine } from "./FrontParts";
 import { useFollow } from "../lib/follow";
 import { useSealsOn } from "../lib/seal";
@@ -195,6 +195,7 @@ export function ShopView({ code, page, loadShop, nav, searching = false, draft }
             )}
           </header>
           {follow.error && <Notice text={follow.error} error />}
+          <FollowGift f={follow} />
           {s.welcomeText && <p className="shop-welcome">{s.welcomeText}</p>}
         </>
       )}

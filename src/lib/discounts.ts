@@ -12,6 +12,7 @@ export interface DiscountCode {
   endsAt: string | null;
   maxUses: number | null;
   oncePerBuyer: boolean;
+  followersOnly: boolean;
   active: boolean;
   uses: number;
   givenSantim: number;

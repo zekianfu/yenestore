@@ -901,6 +901,7 @@ const en = {
     follows: "Following shops",
     verified: "Verified badge",
     ads: "Ads",
+    channels: "Posting in channels and groups",
     foryou: "For you",
   } as Record<string, string>,
   switchNote: {
@@ -938,6 +939,8 @@ const en = {
     verified:
       "Off: every seal is hidden, nobody can apply, and the monthly check waits. Verified shops keep their badge for when it's back on.",
     ads: "Off: no banners or paid places show, and shops can't send new ads. Running ads get back the days they miss.",
+    channels:
+      "Off: nothing is posted in the shops' channels and groups, and nobody can connect one. They stay connected.",
     foryou:
       "Off for everyone: nothing is learned, For you shows popular items, and ads take turns. What was learned is kept for 90 days.",
   } as Record<string, string>,
@@ -1480,6 +1483,7 @@ const en = {
   badgeRequests: "Badge requests",
   stuckTitle: "Failed messages and jobs",
   stuckKind: {
+    channel: "Post in a channel or group",
     order_buyer: "Order update to the buyer",
     order_shop: "Order alert to the shop",
     review_ask: '"Rate your order" ask',

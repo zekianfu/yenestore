@@ -540,6 +540,7 @@ const SWITCH_LOOK: Record<string, { icon: string; colour: string }> = {
   follows: { icon: "star", colour: "#ff2d55" },
   verified: { icon: "check", colour: "#2a78c0" },
   ads: { icon: "megaphone", colour: "#2a78c0" },
+  channels: { icon: "megaphone", colour: "#34c759" },
   foryou: { icon: "star", colour: "#34c759" },
 };
 

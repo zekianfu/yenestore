@@ -203,7 +203,17 @@ export type Entry =
       kind: "manage";
       code?: string;
       orderNumber?: number;
-      page?: "team" | "billing" | "verify" | "ads" | "requests" | "money" | "day" | "messages" | "page";
+      page?:
+        | "team"
+        | "billing"
+        | "verify"
+        | "ads"
+        | "requests"
+        | "money"
+        | "day"
+        | "messages"
+        | "page"
+        | "channels";
     }
   | { kind: "apply" }
   | { kind: "admin"; requestId?: number; paymentId?: number; adId?: number }
@@ -1018,6 +1028,8 @@ export interface BillingSettings {
   payTo: PayTo;
   /** How many followers a shop on free months reaches; null = all. */
   freeFollowerReach: number | null;
+  /** Posting in the shops' own channels and groups is free for every shop. */
+  channelsFree: boolean;
 }
 export interface Plan {
   id: number;
@@ -1031,6 +1043,8 @@ export interface Plan {
   hideOtherShops: boolean;
   /** Discount codes, holiday looks and the computer version. */
   ownerTools: boolean;
+  /** Posting in the shop's own channels and groups. */
+  channelPosts: boolean;
   active: boolean;
   sort: number;
 }
@@ -1376,6 +1390,8 @@ export interface FollowState {
   following: boolean;
   prefs: FollowPrefs | null;
   mutedUntil: string | null;
+  /** A discount code the shop gives its followers, while this one can still use it. */
+  gift?: { code: string; percent: number | null; amountSantim: number | null; minSantim: number } | null;
 }
 export interface FollowingShop {
   code: string;
@@ -1398,6 +1414,63 @@ export interface OwnerFollowers {
   reaches: number;
   postedToday: { text: string; reached: number; at: string } | null;
   on: boolean;
+}
+
+// ── The shop's own channels and groups (1 Jan 2027) ──────────
+
+export interface Channel {
+  id: number;
+  kind: "channel" | "group";
+  title: string;
+  members: number | null;
+  language: "en" | "am";
+  canPost: boolean;
+  canPin: boolean;
+  canInvite: boolean;
+  newItems: boolean;
+  discounts: boolean;
+  reopen: boolean;
+  soldOut: boolean;
+  askFirst: boolean;
+  welcome: boolean;
+  maxPerDay: number;
+  fromHour: number;
+  toHour: number;
+  /** A "Follow us" post was sent there. */
+  followPost: boolean;
+}
+export interface ChannelsPage {
+  on: boolean;
+  allowed: boolean;
+  gifts: boolean;
+  /** The gift a "Follow us" post gives now; a new one with another percent replaces it. */
+  gift: { code: string; percent: number } | null;
+  /** The shop is open (or paused), so it can post. */
+  open: boolean;
+  canChange: boolean;
+  max: number;
+  channels: Channel[];
+}
+export interface ChannelPost {
+  id: number;
+  kind: "items" | "discounts" | "reopen" | "own" | "follow";
+  status: "waiting" | "queued" | "held" | "sent" | "failed";
+  text: string | null;
+  name: string | null;
+  count: number;
+  soldOut: boolean;
+  pinned: boolean;
+  photo: string | null;
+  channel: string;
+  at: string;
+  opened: number;
+  follows: number;
+  orders: number;
+}
+export interface ChannelPosts {
+  month: { opened: number; follows: number; orders: number };
+  more: boolean;
+  posts: ChannelPost[];
 }
 
 // ── Verified badge (decided 26 Dec) ──────────────────────────

@@ -159,6 +159,7 @@ import {
   MoneyView,
   type EntryKind,
 } from "./views/MoneyViews";
+import { ChannelPostsView, ChannelView, ChannelsView, FollowPostView } from "./views/ChannelViews";
 import { CreditAddView, CreditPersonView, CreditView } from "./views/CreditViews";
 import { DayView, SellView, StockItemView, StockView, type StockShow } from "./views/SellViews";
 import { tm } from "./lib/i18n-money";
@@ -200,6 +201,11 @@ export type Route =
   | { name: "manageCustomer"; code: string; id: string }
   | { name: "manageCodes"; code: string }
   | { name: "manageCodeAdd"; code: string }
+  /** The shop's own Telegram channels and groups (1 Jan 2027). */
+  | { name: "manageChannels"; code: string }
+  | { name: "manageChannel"; code: string; id: number }
+  | { name: "manageChannelFollow"; code: string; id: number }
+  | { name: "manageChannelPosts"; code: string; id?: number }
   | { name: "computerApprove"; code: string }
   | { name: "computers" }
   | { name: "manageOrder"; code: string; number: number }
@@ -1213,6 +1219,14 @@ export function App() {
         return <CustomerView code={route.code} id={route.id} nav={nav} />;
       case "manageCodes":
         return <CodesView code={route.code} me={me} nav={nav} />;
+      case "manageChannels":
+        return <ChannelsView code={route.code} nav={nav} />;
+      case "manageChannel":
+        return <ChannelView code={route.code} id={route.id} nav={nav} />;
+      case "manageChannelFollow":
+        return <FollowPostView code={route.code} id={route.id} me={me} nav={nav} />;
+      case "manageChannelPosts":
+        return <ChannelPostsView code={route.code} id={route.id} />;
       case "computerApprove":
         return <ComputerApproveView code={route.code} nav={nav} />;
       case "computers":

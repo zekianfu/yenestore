@@ -22,6 +22,8 @@ import { combos, fromSantim, keyOf, remapRows, toSantim, type Row } from "../lib
 import { SaleTag } from "../components/Price";
 import { allowLeave, useLeaveGuard } from "../lib/leave-guard";
 import { Field } from "./FormParts";
+import { PostItemSheet } from "./ChannelViews";
+import { usePostPlaces } from "../lib/channels";
 
 // ── Product list ─────────────────────────────────────────────
 
@@ -254,6 +256,8 @@ function Editor({
   const [typing, setTyping] = useState<Record<string, string>>({});
   const [newOption, setNewOption] = useState("");
   const [notice, setNotice] = useState<{ text: string; error?: boolean; reload?: boolean } | null>(null);
+  const places = usePostPlaces(code, canEdit && !product);
+  const [added, setAdded] = useState<Parameters<typeof PostItemSheet>[0]["item"] | null>(null);
   const [busy, setBusy] = useState(false);
   const [askingDelete, setAskingDelete] = useState(false);
   /**
@@ -298,7 +302,7 @@ function Editor({
     priceUnit,
   ]);
   const [opened] = useState(snapshot);
-  useLeaveGuard(canEdit && !busy && snapshot !== opened);
+  useLeaveGuard(canEdit && !busy && added === null && snapshot !== opened);
   const first = visible.map((c) => rows[keyOf(c)]).find(Boolean);
   const rowFor = (c: string[]): Row => rows[keyOf(c)] ?? { price: first?.price ?? "", stock: "0", held: 0 };
   const setRow = (c: string[], patch: Partial<Row>) =>
@@ -447,7 +451,21 @@ function Editor({
       if (product) {
         await api(`/manage/${code}/products/${product.publicId}`, { method: "PUT", body });
       } else {
-        await api(`/manage/${code}/products`, { body });
+        const made = await api<ManageProduct>(`/manage/${code}/products`, { body });
+        // Shown to buyers now: it can go to the shop's channel straight away (ChannelViews.tsx).
+        if (!onDone && made.status === "active" && places.length && made.variants.some((v) => v.onHand > 0)) {
+          const prices = made.variants.map((v) => v.priceSantim);
+          hapticNotify("success");
+          allowLeave();
+          setAdded({
+            publicId: made.publicId,
+            name: made.name,
+            photo: made.photos[0]?.url ?? null,
+            low: Math.min(...prices),
+            high: Math.max(...prices),
+          });
+          return;
+        }
       }
       hapticNotify("success");
       allowLeave();
@@ -963,7 +981,7 @@ function Editor({
         <div className="bar col">
           <button
             className="pill blue"
-            disabled={busy || uploading > 0 || name.trim().length < 2}
+            disabled={busy || added !== null || uploading > 0 || name.trim().length < 2}
             onClick={() => void save()}
           >
             {busy ? w.loading : uploading > 0 ? w.uploading : onDone ? w.saveContinue : w.saveProduct}
@@ -971,6 +989,7 @@ function Editor({
           {!busy && name.trim().length < 2 && <p>{w.needProductName}</p>}
         </div>
       )}
+      {added && <PostItemSheet code={code} item={added} channels={places} onClose={nav.back} />}
     </div>
   );
 }

@@ -18,6 +18,7 @@ import {
   type ShopBillingPage,
 } from "../lib/api";
 import { dateLocale, t } from "../lib/i18n";
+import { tc } from "../lib/i18n-channels";
 import { tp } from "../lib/i18n-page";
 import { useLoad, when } from "../lib/load";
 import { amount, etb } from "../lib/money";
@@ -107,6 +108,7 @@ function planLimitsText(p: Plan): string {
     p.followerReach !== null ? w.nFollowersLimit(p.followerReach) : null,
     p.hideOtherShops ? w.hidesOtherShops : null,
     p.ownerTools ? tp().toolsFeature : null,
+    p.channelPosts ? tc().planFeature : null,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -682,6 +684,21 @@ export function AdminBillingView({ nav }: { nav: Nav }) {
         {w.chargesNote}
       </p>
 
+      <div className="g nt">
+        <div className="it tall">
+          <span>
+            {tc().freeForAll}
+            <small className="sub">{tc().freeForAllNote}</small>
+          </span>
+          <Toggle
+            on={s.channelsFree}
+            label={tc().freeForAll}
+            disabled={busy}
+            onChange={(channelsFree) => void put({ channelsFree })}
+          />
+        </div>
+      </div>
+
       <div className="gl">{w.whereShopsPay}</div>
       <div className="g nt">
         {input("telebirrNumber", w.telebirrNumber, { hint: "09…", max: 20 })}
@@ -732,7 +749,12 @@ export function AdminPlanView({ id, nav }: { id?: number; nav: Nav }) {
   const w = t();
   const page = useLoad(() => api<BillingPage>("/admin/billing"), []);
   const [form, setForm] = useState<Record<string, string> | null>(null);
-  const [flags, setFlags] = useState<{ hide: boolean; tools: boolean; active: boolean } | null>(null);
+  const [flags, setFlags] = useState<{
+    hide: boolean;
+    tools: boolean;
+    channels: boolean;
+    active: boolean;
+  } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   if (page.error && !page.data) return <Failed text={page.error} retry={page.reload} />;
@@ -751,6 +773,7 @@ export function AdminPlanView({ id, nav }: { id?: number; nav: Nav }) {
   const fl = flags ?? {
     hide: plan?.hideOtherShops ?? false,
     tools: plan?.ownerTools ?? true,
+    channels: plan?.channelPosts ?? true,
     active: plan?.active ?? true,
   };
   const set = (k: string, v: string) => setForm({ ...f, [k]: v });
@@ -784,6 +807,7 @@ export function AdminPlanView({ id, nav }: { id?: number; nav: Nav }) {
           followerReach,
           hideOtherShops: fl.hide,
           ownerTools: fl.tools,
+          channelPosts: fl.channels,
           active: fl.active,
           sort: plan?.sort ?? page.data!.plans.length + 1,
         },
@@ -847,6 +871,17 @@ export function AdminPlanView({ id, nav }: { id?: number; nav: Nav }) {
             <small className="sub">{tp().toolsOnPlanNote}</small>
           </span>
           <Toggle on={fl.tools} label={tp().toolsOnPlan} onChange={(tools) => setFlags({ ...fl, tools })} />
+        </div>
+        <div className="it tall">
+          <span>
+            {tc().title}
+            <small className="sub">{tc().planNote}</small>
+          </span>
+          <Toggle
+            on={fl.channels}
+            label={tc().title}
+            onChange={(channels) => setFlags({ ...fl, channels })}
+          />
         </div>
         <div className="it tall">
           <span>

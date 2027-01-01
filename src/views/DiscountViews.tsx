@@ -3,6 +3,7 @@ import type { Nav } from "../App";
 import { api, type Me } from "../lib/api";
 import { lastDay, endOfDay, offSays, type CodesPage, type DiscountCode } from "../lib/discounts";
 import { t } from "../lib/i18n";
+import { tc } from "../lib/i18n-channels";
 import { tp } from "../lib/i18n-page";
 import { allowLeave, useLeaveGuard } from "../lib/leave-guard";
 import { useLoad } from "../lib/load";
@@ -45,6 +46,7 @@ export function CodesView({ code, me, nav }: { code: string; me: Me; nav: Nav })
   const line = (c: DiscountCode) =>
     [
       offSays(c),
+      c.followersOnly ? tc().onlyFollowers : null,
       c.minSantim ? p.forOrders(amount(c.minSantim)) : null,
       c.endsAt ? (Date.parse(c.endsAt) <= now ? p.ended : p.endsOn(lastDay(c.endsAt))) : null,
       c.maxUses !== null && c.uses >= c.maxUses ? p.usedUp : null,
@@ -121,6 +123,7 @@ export function CodeAddView({ code, nav }: { code: string; nav: Nav }) {
   const [kind, setKind] = useState<"percent" | "amount">("percent");
   const [f, setF] = useState(EMPTY);
   const [once, setOnce] = useState(false);
+  const [followers, setFollowers] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   useLeaveGuard(!busy && JSON.stringify(f) !== JSON.stringify(EMPTY));
@@ -143,6 +146,7 @@ export function CodeAddView({ code, nav }: { code: string; nav: Nav }) {
           endsAt: f.ends ? endOfDay(f.ends) : null,
           maxUses: f.max ? Number(f.max) : null,
           oncePerBuyer: once,
+          followersOnly: followers,
         },
       });
       hapticNotify("success");
@@ -238,6 +242,10 @@ export function CodeAddView({ code, nav }: { code: string; nav: Nav }) {
         <div className="it">
           <span>{p.once}</span>
           <Switch on={once} label={p.once} onChange={setOnce} />
+        </div>
+        <div className="it">
+          <span>{tc().onlyFollowers}</span>
+          <Switch on={followers} label={tc().onlyFollowers} onChange={setFollowers} />
         </div>
       </div>
       <div className="bar">

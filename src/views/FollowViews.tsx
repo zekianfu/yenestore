@@ -10,12 +10,18 @@ import {
   type OwnerFollowers,
 } from "../lib/api";
 import { dateLocale, t } from "../lib/i18n";
+import { tc } from "../lib/i18n-channels";
+import { tp } from "../lib/i18n-page";
+import { amount } from "../lib/money";
+import { copyText } from "../lib/telebirr";
 import { initials } from "../lib/initials";
 import type { FollowHandle } from "../lib/follow";
 import { useLoad } from "../lib/load";
 import { uploadPostPhoto } from "../lib/photo";
 import { askToMessage, haptic, hapticNotify } from "../lib/telegram";
 import { Toggle } from "./BillingViews";
+import { ChannelRows } from "./ChannelViews";
+import { usePostPlaces } from "../lib/channels";
 import { Chev, Failed, Loading, Notice, PageTitle } from "./common";
 import { useLeaveGuard } from "../lib/leave-guard";
 
@@ -73,6 +79,36 @@ export function FollowPill({ f, shopName }: { f: FollowHandle; shopName: string 
       )}
       {open && <FollowSheet f={f} shopName={shopName} onClose={() => setOpen(false)} />}
     </>
+  );
+}
+
+/** The shop's gift for following: shown to a follower until they have used it. */
+export function FollowGift({ f }: { f: FollowHandle }) {
+  const w = tc();
+  const [copied, setCopied] = useState(false);
+  const g = f.state?.following ? f.state.gift : null;
+  if (!g) return null;
+  const off = g.percent ? tp().offPercent(g.percent) : tp().offAmount(amount(g.amountSantim ?? 0));
+  return (
+    <div className="g gift">
+      <div className="it tall">
+        <span>
+          {w.giftFor}
+          <small className="sub">
+            {[w.giftOff(off), g.minSantim ? tp().forOrders(amount(g.minSantim)) : null]
+              .filter(Boolean)
+              .join(" · ")}
+          </small>
+        </span>
+        <button
+          className="lnk dcode"
+          aria-label={`${w.copyCode}: ${g.code}`}
+          onClick={() => void copyText(g.code).then((ok) => ok && (haptic(), setCopied(true)))}
+        >
+          {copied ? w.copied : g.code}
+        </button>
+      </div>
+    </div>
   );
 }
 
@@ -291,6 +327,11 @@ export function PostView({ code, isOwner, nav }: { code: string; isOwner: boolea
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const file = useRef<HTMLInputElement>(null);
+  // The shop's own channels and groups can get the same post (ChannelViews.tsx).
+  const places = usePostPlaces(code, true);
+  const [picked, setPicked] = useState<number[]>([]);
+  const [wantFollowers, setWantFollowers] = useState(true);
+  const [sent, setSent] = useState<string | null>(null);
   useLeaveGuard(!busy && (text.trim() !== "" || photo !== null));
 
   const d = page.data;
@@ -311,18 +352,31 @@ export function PostView({ code, isOwner, nav }: { code: string; isOwner: boolea
     }
   };
 
+  // Nobody to reach right now: they already had today's message from the shop, or turned posts off.
+  const canPost = d.on && !d.postedToday && d.reaches > 0;
+  const open = canPost || places.length > 0;
+  const toFollowers = canPost && wantFollowers;
+  const to = picked.filter((id) => places.some((c) => c.id === id));
+
   const send = async () => {
     if (text.trim().length < 2) return setError(w.postTooShort);
     setBusy(true);
     setError(null);
+    setSent(null);
     try {
-      await api(`/manage/${code}/posts`, {
+      const r = await api<{ channels?: number }>(`/manage/${code}/posts`, {
         method: "POST",
-        body: { text: text.trim(), photo: photo?.key ?? null },
+        body: {
+          text: text.trim(),
+          photo: photo?.key ?? null,
+          ...(to.length ? { followers: toFollowers, channels: to } : {}),
+        },
       });
       hapticNotify("success");
       setText("");
       setPhoto(null);
+      setPicked([]);
+      setSent(to.length === 0 ? null : r.channels ? tc().sentOnWay : tc().alreadyPosted);
       page.reload();
     } catch (err) {
       hapticNotify("error");
@@ -334,13 +388,13 @@ export function PostView({ code, isOwner, nav }: { code: string; isOwner: boolea
 
   const limited = d.reach !== null && d.followers > d.reach;
   // Nobody to reach right now: they already had today's message from the shop, or turned posts off.
-  const canPost = d.on && !d.postedToday && d.reaches > 0;
 
   return (
-    <div className="app" style={{ paddingBottom: canPost ? 120 : 24 }}>
+    <div className="app" style={{ paddingBottom: open ? 120 : 24 }}>
       <PageTitle text={w.postToFollowers} />
       {error && <Notice text={error} error />}
       {!d.on && <Notice text={w.followsOff} />}
+      {sent && <Notice text={sent} />}
 
       <div className="stats two">
         <div>
@@ -370,74 +424,110 @@ export function PostView({ code, isOwner, nav }: { code: string; isOwner: boolea
         </>
       ) : d.followers === 0 ? (
         <p className="empty">{w.noFollowersYet}</p>
-      ) : d.on && d.reaches === 0 ? (
-        <p className="empty">{w.nobodyToReachToday}</p>
       ) : (
-        d.on && (
-          <>
-            <div className="g post-box">
-              <textarea
-                rows={5}
-                maxLength={POST_MAX}
-                value={text}
-                placeholder={w.postPlaceholder}
-                onChange={(e) => setText(e.target.value)}
-              />
-              <div className="cnt-l">
-                {text.length} / {POST_MAX}
-              </div>
-            </div>
-            {photo ? (
-              <div className="post-photo">
-                <img src={photo.preview} alt="" />
-                <button className="linkb" onClick={() => setPhoto(null)}>
-                  {w.removePhoto}
-                </button>
-              </div>
-            ) : (
-              <button className="addph" disabled={uploading} onClick={() => file.current?.click()}>
-                <Icon name="camera" size={18} />
-                {uploading ? w.loading : w.addPhoto}
-              </button>
-            )}
-            <input
-              ref={file}
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              hidden
-              onChange={(e) => {
-                void pick(e.target.files);
-                e.target.value = "";
-              }}
+        d.on && d.reaches === 0 && <p className="empty">{w.nobodyToReachToday}</p>
+      )}
+      {open && (
+        <>
+          <div className="g post-box">
+            <textarea
+              rows={5}
+              maxLength={POST_MAX}
+              value={text}
+              placeholder={w.postPlaceholder}
+              onChange={(e) => setText(e.target.value)}
             />
-            {limited && (
-              <div className="g">
+            <div className="cnt-l">
+              {text.length} / {POST_MAX}
+            </div>
+          </div>
+          {photo ? (
+            <div className="post-photo">
+              <img src={photo.preview} alt="" />
+              <button className="linkb" onClick={() => setPhoto(null)}>
+                {w.removePhoto}
+              </button>
+            </div>
+          ) : (
+            <button className="addph" disabled={uploading} onClick={() => file.current?.click()}>
+              <Icon name="camera" size={18} />
+              {uploading ? w.loading : w.addPhoto}
+            </button>
+          )}
+          <input
+            ref={file}
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            hidden
+            onChange={(e) => {
+              void pick(e.target.files);
+              e.target.value = "";
+            }}
+          />
+          {places.length > 0 && (
+            <>
+              <div className="gl">{tc().sendTo}</div>
+              <div className="g nt">
                 <div className="it tall">
-                  <div className="tile" style={{ background: "#ff9500" }}>
-                    <Icon name="people" size={18} />
+                  <div className="tile cav" style={{ background: "#ff2d55" }}>
+                    <Icon name="people" size={20} />
                   </div>
                   <span>
-                    {w.reachEveryFollower}
-                    <small className="sub">{w.reachNote(d.reach!, d.followers)}</small>
+                    {tc().followers}
+                    <small className="sub">
+                      {canPost || d.followers === 0 ? tc().nPeople(d.reaches) : tc().notToday}
+                    </small>
                   </span>
-                  {isOwner && (
-                    <button className="row-act" onClick={() => nav.go({ name: "manageBilling", code })}>
-                      {w.plansWord}
-                    </button>
-                  )}
+                  <Toggle
+                    on={toFollowers}
+                    label={tc().followers}
+                    disabled={!canPost}
+                    onChange={setWantFollowers}
+                  />
                 </div>
+                <ChannelRows channels={places} picked={to} onPick={setPicked} />
               </div>
-            )}
+            </>
+          )}
+          {limited && canPost && (
+            <div className="g">
+              <div className="it tall">
+                <div className="tile" style={{ background: "#ff9500" }}>
+                  <Icon name="people" size={18} />
+                </div>
+                <span>
+                  {w.reachEveryFollower}
+                  <small className="sub">{w.reachNote(d.reach!, d.followers)}</small>
+                </span>
+                {isOwner && (
+                  <button className="row-act" onClick={() => nav.go({ name: "manageBilling", code })}>
+                    {w.plansWord}
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+          {toFollowers && (
             <p className="gl" style={{ marginTop: -6 }}>
               {d.reach === null ? w.postRulesAll : w.postRules(d.reaches)}
             </p>
-            <div className="bar">
-              <button className="pill blue" disabled={busy || uploading} onClick={() => void send()}>
-                {busy ? w.loading : w.sendToFollowers(d.reaches)}
-              </button>
-            </div>
-          </>
-        )
+          )}
+          <div className="bar">
+            <button
+              className="pill blue"
+              disabled={busy || uploading || (!toFollowers && to.length === 0)}
+              onClick={() => void send()}
+            >
+              {busy
+                ? w.loading
+                : to.length
+                  ? tc().send(toFollowers, to.length, places.find((c) => c.id === to[0])?.kind === "group")
+                  : toFollowers
+                    ? w.sendToFollowers(d.reaches)
+                    : tc().chooseWhere}
+            </button>
+          </div>
+        </>
       )}
     </div>
   );

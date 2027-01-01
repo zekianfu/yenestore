@@ -851,6 +851,7 @@ export const am: Partial<Words> = {
     follows: "ሱቆችን መከተል",
     verified: "የተረጋገጠ ምልክት",
     ads: "ማስታወቂያዎች",
+    channels: "በቻናሎችና በግሩፖች መለጠፍ",
     foryou: "ለእርስዎ",
   } as Record<string, string>,
   switchNote: {
@@ -881,6 +882,7 @@ export const am: Partial<Words> = {
     follows: "ሲጠፋ፦ ማንም ሱቅ መከተል አይችልም፣ ሱቆች መለጠፍ አይችሉም፣ ቦቱም የመከተል መልዕክት አይልክም። ተከታዮች ይቆያሉ።",
     verified: "ሲጠፋ፦ ሁሉም ምልክቶች ይደበቃሉ፣ ማንም ማመልከት አይችልም፣ ወርሃዊ ፍተሻውም ይጠብቃል።",
     ads: "ሲጠፋ፦ ባነሮችና የተከፈለባቸው ቦታዎች አይታዩም፣ ሱቆችም አዲስ ማስታወቂያ መላክ አይችሉም። እየታዩ የነበሩት ያለፏቸውን ቀናት መልሰው ያገኛሉ።",
+    channels: "ሲጠፋ፦ በሱቆች ቻናሎችና ግሩፖች ምንም አይለጠፍም፣ አዲስ ማገናኘትም አይቻልም። የተገናኙት እንደተገናኙ ይቆያሉ።",
     foryou: "ለሁሉም ሲጠፋ፦ ምንም አይማርም፣ “ለእርስዎ” ተወዳጅ ዕቃዎችን ያሳያል፣ ማስታወቂያዎችም በተራ ይታያሉ። የተማረው ለ90 ቀናት ይቆያል።",
   } as Record<string, string>,
   offSince: (by: string | null, at: string) => (by ? `ከ${at} ጀምሮ ጠፍቷል፣ በ${by}` : `ከ${at} ጀምሮ ጠፍቷል`),
@@ -1352,6 +1354,7 @@ export const am: Partial<Words> = {
   badgeRequests: "የምልክት ጥያቄዎች",
   stuckTitle: "ያልተላኩ መልእክቶችና ሥራዎች",
   stuckKind: {
+    channel: "በቻናል ወይም በግሩፕ ልጥፍ",
     order_buyer: "ለገዢው የትዕዛዝ ማሳወቂያ",
     order_shop: "ለሱቁ የትዕዛዝ ማሳወቂያ",
     review_ask: '"ትዕዛዝዎን ይገምግሙ" ጥያቄ',

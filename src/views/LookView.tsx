@@ -7,6 +7,7 @@ import { HEX_RE, accentFor, readable, textAccent, tint } from "../lib/colour";
 import { useTheme } from "../lib/theme";
 import { t } from "../lib/i18n";
 import { td } from "../lib/i18n-desk";
+import { tc } from "../lib/i18n-channels";
 import { tp } from "../lib/i18n-page";
 import { useLoad } from "../lib/load";
 import { uploadLogo } from "../lib/photo";
@@ -56,6 +57,15 @@ export function ManageShopView({ code, me, nav }: { code: string; me: Me; nav: N
               <Icon name="people" size={18} />
             </div>
             <span>{tp().customers}</span>
+            <Chev />
+          </button>
+        )}
+        {editor && shop?.status !== "setup" && (
+          <button className="it" onClick={() => nav.go({ name: "manageChannels", code })}>
+            <div className="tile" style={{ background: "#34c759" }}>
+              <Icon name="megaphone" size={18} />
+            </div>
+            <span>{tc().title}</span>
             <Chev />
           </button>
         )}
