@@ -6,6 +6,7 @@ import { api, ApiError, type Look, type Me } from "../lib/api";
 import { HEX_RE, accentFor, readable, textAccent, tint } from "../lib/colour";
 import { useTheme } from "../lib/theme";
 import { t } from "../lib/i18n";
+import { tp } from "../lib/i18n-page";
 import { useLoad } from "../lib/load";
 import { uploadLogo } from "../lib/photo";
 import { haptic, hapticNotify } from "../lib/telegram";
@@ -38,7 +39,36 @@ export function ManageShopView({ code, me, nav }: { code: string; me: Me; nav: N
           </button>
         </div>
       )}
-      <div className="g" style={{ marginTop: 12 }}>
+      <div className={editor ? "g" : undefined} style={{ marginTop: 12 }}>
+        {editor && (
+          <button className="it" onClick={() => nav.go({ name: "managePage", code })}>
+            <div className="tile" style={{ background: "#2a78c0" }}>
+              <Icon name="list" size={18} />
+            </div>
+            <span>{tp().shopPage}</span>
+            <Chev />
+          </button>
+        )}
+        {editor && (
+          <button className="it" onClick={() => nav.go({ name: "manageCustomers", code })}>
+            <div className="tile" style={{ background: "#5856d6" }}>
+              <Icon name="people" size={18} />
+            </div>
+            <span>{tp().customers}</span>
+            <Chev />
+          </button>
+        )}
+        {editor && (
+          <button className="it" onClick={() => nav.go({ name: "manageCodes", code })}>
+            <div className="tile" style={{ background: "#ff9500" }}>
+              <Icon name="tag" size={18} />
+            </div>
+            <span>{tp().discountCodes}</span>
+            <Chev />
+          </button>
+        )}
+      </div>
+      <div className="g">
         <button className="it" onClick={() => nav.go({ name: "manageLook", code })}>
           <div className="tile" style={{ background: "#ff2d55" }}>
             <Icon name="brush" size={18} />

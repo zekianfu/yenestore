@@ -15,6 +15,7 @@ const PATHS: Record<string, string> = {
   check: "M5 12.5 10 17 19 7",
   pause: "M9 5v14M15 5v14",
   block: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM5.6 5.6l12.8 12.8",
+  tag: "M4 4h8l8 8-8 8-8-8zM8 8h.01",
   chev: "M9 6l6 6-6 6",
   device: "M8 3h8a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm3 15h2",
   shirt: "M8 4 4 7l2 4 2-1v10h8V10l2 1 2-4-4-3a4 4 0 0 1-8 0Z",

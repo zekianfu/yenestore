@@ -3,6 +3,7 @@ import type { Nav } from "../App";
 import { Icon } from "../components/Icon";
 import { api, type BuyerOrder, type OrderStatus, type ShopPage } from "../lib/api";
 import { t } from "../lib/i18n";
+import { tp } from "../lib/i18n-page";
 import { etb } from "../lib/money";
 import { askToMessage, hapticNotify } from "../lib/telegram";
 import { Chev, Failed, ItemThumb, Loading, Notice, OrderItemRow, PageTitle } from "./common";
@@ -190,6 +191,15 @@ export function OrderView({
         {o.items.map((i, n) => (
           <OrderItemRow key={n} item={i} type={(page ?? shopData.data)?.shop.type} />
         ))}
+        {o.discountSantim > 0 && (
+          <div className="it">
+            <span>
+              {tp().discount}
+              {o.discountCode ? ` · ${o.discountCode}` : ""}
+            </span>
+            <em>− {etb(o.discountSantim)}</em>
+          </div>
+        )}
         {o.deliveryFeeSantim > 0 && (
           <div className="it">
             <span>

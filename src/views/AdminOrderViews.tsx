@@ -13,6 +13,7 @@ import {
 } from "../lib/api";
 import { localPhone, orderChip, shortWhen } from "../lib/admin";
 import { t } from "../lib/i18n";
+import { tp } from "../lib/i18n-page";
 import { useDebounced, useLoad, when } from "../lib/load";
 import { etb } from "../lib/money";
 import { haptic, hapticNotify } from "../lib/telegram";
@@ -227,6 +228,15 @@ export function AdminOrderView({ id, nav }: { id: number; nav: Nav }) {
             {o.items.map((i, n) => (
               <OrderItemRow key={n} item={i} type={o.shop.type} />
             ))}
+            {o.discountSantim > 0 && (
+              <div className="it">
+                <span>
+                  {tp().discount}
+                  {o.discountCode ? ` · ${o.discountCode}` : ""}
+                </span>
+                <em>− {etb(o.discountSantim)}</em>
+              </div>
+            )}
             {o.deliveryFeeSantim > 0 && (
               <div className="it">
                 <span>{w.deliveryFee}</span>

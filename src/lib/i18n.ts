@@ -672,6 +672,10 @@ const en = {
     "application.approve": "Approved",
     "shop.code": "Changed the link",
     "shop.look": "Changed the look",
+    "shop.page": "Published the shop page",
+    "discount.add": "Made a discount code",
+    "discount.remove": "Deleted a discount code",
+    "discount.switch": "Switched a discount code",
     "shop.delivery": "Changed delivery",
     "shop.contact": "Changed phone and hours",
     "shop.policies": "Changed returns and warranty",
@@ -906,10 +910,13 @@ const en = {
     signup_tin: "On: asks for the 10-digit TIN (required with a trade licence). Off: hidden during sign-up.",
     signup_pin: "On: offers the optional GPS shop pin during sign-up. Off: hidden.",
     signup_shop_photo: "On: offers an optional shop photo upload during sign-up. Off: hidden.",
-    signup_review: "On: shows a separate review screen before sending. Off: creates the shop right from the form.",
+    signup_review:
+      "On: shows a separate review screen before sending. Off: creates the shop right from the form.",
     signup_terms: "On: requires ticking the Terms & Privacy checkbox. Off: hidden.",
-    signup_approval: "On: staff check and approve every new shop. Off: shops are created immediately (unless an opening fee is due).",
-    signup_reapply_wait: "On: declined businesses wait 30 days before applying again. Off: they can apply again right away.",
+    signup_approval:
+      "On: staff check and approve every new shop. Off: shops are created immediately (unless an opening fee is due).",
+    signup_reapply_wait:
+      "On: declined businesses wait 30 days before applying again. Off: they can apply again right away.",
     ordering: "Off: shops stay visible, but no buyer can order. Orders already placed carry on.",
     opening: "Off: approved owners can set up but can't open. Open shops stay open.",
     team_invites: "Off: no new join links, and unused links stop working. Teams stay as they are.",

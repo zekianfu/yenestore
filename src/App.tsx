@@ -86,6 +86,10 @@ import {
   type BuyerTab,
   type ManageTab,
 } from "./views/common";
+import type { LookKey, PartKind } from "./lib/shop-page";
+import { CustomersView, CustomerView } from "./views/CustomerViews";
+import { CodeAddView, CodesView } from "./views/DiscountViews";
+import { PageLookView, PageSeeView, PartView, ShopListView, ShopPageView } from "./views/ShopPageViews";
 import { AlertEditView, AlertView, AlertsView } from "./views/AlertViews";
 import { FollowingView, PostView } from "./views/FollowViews";
 import {
@@ -166,6 +170,15 @@ export type Route =
   | { name: "manageDay"; code: string }
   | { name: "manageStock"; code: string; show: StockShow }
   | { name: "manageStockItem"; code: string; id?: number }
+  /** The shop's own front page, customers and discount codes (2 Jan 2027). */
+  | { name: "managePage"; code: string }
+  | { name: "managePart"; code: string; id?: string; add?: PartKind }
+  | { name: "managePageLook"; code: string; look: LookKey }
+  | { name: "managePageSee"; code: string }
+  | { name: "manageCustomers"; code: string }
+  | { name: "manageCustomer"; code: string; id: string }
+  | { name: "manageCodes"; code: string }
+  | { name: "manageCodeAdd"; code: string }
   | { name: "manageOrder"; code: string; number: number }
   | { name: "manageProducts"; code: string }
   | { name: "manageProduct"; code: string; id?: string; setup?: true }
@@ -211,6 +224,7 @@ export type Route =
   | { name: "adminStuck" }
   | { name: "help" }
   | { name: "report"; code: string; product?: string; title: string }
+  | { name: "shopList"; code: string; part: string; draft?: boolean }
   | { name: "shopAbout"; code: string }
   | { name: "deleted" }
   | { name: "staffJoin"; token: string }
@@ -877,6 +891,16 @@ export function App() {
             {shopPage && tabs("shop", route.code)}
           </>
         );
+      case "shopList":
+        return (
+          <ShopListView
+            code={route.code}
+            part={route.part}
+            draft={route.draft}
+            type={shopPage?.shop.type ?? "general"}
+            nav={nav}
+          />
+        );
       case "shopAbout":
         return (
           <ShopAboutView
@@ -1036,6 +1060,36 @@ export function App() {
         return <StockView code={route.code} show={route.show} nav={nav} />;
       case "manageStockItem":
         return <StockItemView code={route.code} id={route.id} nav={nav} />;
+      case "managePage":
+        return (
+          <ShopPageView
+            code={route.code}
+            me={me}
+            nav={nav}
+            // Buyers' page is loaded again next time, with what was just published.
+            onPublished={() =>
+              setShops((s) => {
+                const next = { ...s };
+                delete next[route.code];
+                return next;
+              })
+            }
+          />
+        );
+      case "managePart":
+        return <PartView code={route.code} id={route.id} add={route.add} nav={nav} />;
+      case "managePageLook":
+        return <PageLookView code={route.code} look={route.look} nav={nav} />;
+      case "managePageSee":
+        return <PageSeeView code={route.code} loadShop={loadShop} nav={nav} />;
+      case "manageCustomers":
+        return <CustomersView code={route.code} nav={nav} />;
+      case "manageCustomer":
+        return <CustomerView code={route.code} id={route.id} nav={nav} />;
+      case "manageCodes":
+        return <CodesView code={route.code} me={me} nav={nav} />;
+      case "manageCodeAdd":
+        return <CodeAddView code={route.code} nav={nav} />;
       case "manageProduct":
         return (
           <ProductEditView

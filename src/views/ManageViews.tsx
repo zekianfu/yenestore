@@ -12,6 +12,7 @@ import {
   type Summary,
 } from "../lib/api";
 import { t } from "../lib/i18n";
+import { tp } from "../lib/i18n-page";
 import { etb } from "../lib/money";
 import { haptic, hapticNotify } from "../lib/telegram";
 import {
@@ -409,6 +410,15 @@ export function ManageOrderView({
         {o.items.map((i, n) => (
           <OrderItemRow key={n} item={i} type={o.shopType} forShop />
         ))}
+        {o.discountSantim > 0 && (
+          <div className="it kv">
+            <span>
+              {tp().discount}
+              {o.discountCode ? ` · ${o.discountCode}` : ""}
+            </span>
+            <em>− {etb(o.discountSantim)}</em>
+          </div>
+        )}
         {o.deliveryFeeSantim > 0 && (
           <div className="it kv">
             <span>{w.deliveryFee}</span>

@@ -67,7 +67,12 @@ export async function uploadPostPhoto(code: string, file: File): Promise<{ key: 
   return send(code, "post", await shrink(file));
 }
 
-async function send(code: string, kind: "product" | "logo" | "post", blob: Blob) {
+/** Shrinks and uploads a photo for the shop's own front page. */
+export async function uploadPagePhoto(code: string, file: File): Promise<{ key: string; preview: string }> {
+  return send(code, "page", await shrink(file));
+}
+
+async function send(code: string, kind: "product" | "logo" | "post" | "page", blob: Blob) {
   return sendPublic(
     await api<Upload>(`/manage/${code}/uploads`, { body: { kind, contentType: blob.type } }),
     blob,

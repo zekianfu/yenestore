@@ -1,5 +1,6 @@
 import type { PriceUnit, ShopKind } from "./kinds";
 import { language, t } from "./i18n";
+import type { ShownPart } from "./shop-page";
 
 /**
  * Calls to yenestore-api. The session token from POST /v1/session is kept in memory only and
@@ -365,6 +366,10 @@ export interface ShopPage {
   zones: Array<{ id: number; name: string; feeSantim: number }>;
   /** The area of this buyer's last delivery here, when the shop still offers it. */
   myZoneId?: number | null;
+  /** The owner's own front page; null when the shop never published one. */
+  front?: ShownPart[] | null;
+  /** The shop has discount codes working now, so checkout shows a place to type one. */
+  hasCodes?: boolean;
 }
 export interface ProductCard {
   publicId: string;
@@ -440,6 +445,8 @@ export interface BuyerOrder {
   address: string | null;
   note: string | null;
   subtotalSantim: number;
+  discountSantim: number;
+  discountCode: string | null;
   deliveryFeeSantim: number;
   totalSantim: number;
   canCancel: boolean;
@@ -474,6 +481,8 @@ export interface StaffOrder extends Omit<StaffOrderRow, keyof OrderRowItems> {
   lng: number | null;
   note: string | null;
   subtotalSantim: number;
+  discountSantim: number;
+  discountCode: string | null;
   deliveryFeeSantim: number;
   stockHeldUntil: string | null;
   cancelReason: string | null;
@@ -998,6 +1007,8 @@ export interface Plan {
   /** How many followers the shop's messages and posts reach; null = all. */
   followerReach: number | null;
   hideOtherShops: boolean;
+  /** Discount codes, holiday looks and the computer version. */
+  ownerTools: boolean;
   active: boolean;
   sort: number;
 }

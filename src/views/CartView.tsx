@@ -13,11 +13,16 @@ import {
   type CartItem,
 } from "../lib/cart";
 import { t } from "../lib/i18n";
+import { tp } from "../lib/i18n-page";
+import { discountOf, offSays, type DiscountCode } from "../lib/discounts";
 import { etb } from "../lib/money";
 import { askToMessage, haptic, hapticNotify } from "../lib/telegram";
 import { Chev, Failed, Loading, Notice, PageTitle } from "./common";
 import { localPhone } from "../lib/admin";
 import { useLoad, useOffFeatures } from "../lib/load";
+
+/** A code the server said this buyer may use here. */
+type Deal = Pick<DiscountCode, "code" | "percent" | "amountSantim" | "minSantim">;
 
 interface Props {
   code: string;
@@ -52,6 +57,11 @@ export function CartView({ code, page, loadShop, nav, items, me, setMe, onQty, o
   const [address, setAddress] = useState(me.savedAddress ?? "");
   const [remember, setRemember] = useState(true);
   const [note, setNote] = useState("");
+  // The discount code: what is typed, and the last answer with the items' total it was for.
+  const [typedCode, setTypedCode] = useState("");
+  const [codeBusy, setCodeBusy] = useState(false);
+  const [deal, setDeal] = useState<Deal | null>(null);
+  const [codeError, setCodeError] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ text: string; error?: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
   const [phoneWait, setPhoneWait] = useState(false);
@@ -116,6 +126,9 @@ export function CartView({ code, page, loadShop, nav, items, me, setMe, onQty, o
 
   const zone = data.zones.find((z) => z.id === zoneId);
   const subtotal = cartTotal(items);
+  // Worked out here as the amounts change, by the server's own rule; the server checks it again.
+  const dealTooSmall = deal !== null && subtotal < deal.minSantim;
+  const discount = deal && !dealTooSmall ? discountOf(deal, subtotal) : 0;
   // Same rule as the server: free when the items reach the shop's free-delivery amount.
   const freeDelivery = shop.freeDeliveryAboveSantim !== null && subtotal >= shop.freeDeliveryAboveSantim;
   const fee = fulfilment === "delivery" && !freeDelivery ? (zone?.feeSantim ?? 0) : 0;
@@ -126,7 +139,7 @@ export function CartView({ code, page, loadShop, nav, items, me, setMe, onQty, o
       ? w.freeDeliveryFrom(etb(shop.freeDeliveryAboveSantim))
       : null,
   ].filter((n): n is string => Boolean(n));
-  const total = subtotal + fee;
+  const total = subtotal - discount + fee;
   const ready =
     shop.status === "open" &&
     Boolean(me.phone) &&
@@ -141,6 +154,24 @@ export function CartView({ code, page, loadShop, nav, items, me, setMe, onQty, o
       else if (r) setNotice({ text: r.error, error: true });
     } finally {
       setPhoneWait(false);
+    }
+  };
+
+  const tryCode = async () => {
+    setCodeBusy(true);
+    setCodeError(null);
+    try {
+      const d = await api<Deal>(`/shops/${code}/discount`, {
+        body: { code: typedCode, subtotalSantim: subtotal },
+      });
+      hapticNotify("success");
+      setDeal(d);
+      setTypedCode("");
+    } catch (err) {
+      hapticNotify("error");
+      setCodeError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setCodeBusy(false);
     }
   };
 
@@ -170,6 +201,7 @@ export function CartView({ code, page, loadShop, nav, items, me, setMe, onQty, o
             ? { zoneId, address: address.trim(), deliveryFeeSantim: fee, saveAddress: remember }
             : {}),
           ...(note.trim() ? { note: note.trim() } : {}),
+          ...(deal && !dealTooSmall ? { discountCode: deal.code, discountSantim: discount } : {}),
           clientKey,
         },
       });
@@ -195,6 +227,8 @@ export function CartView({ code, page, loadShop, nav, items, me, setMe, onQty, o
           }),
         );
       }
+      // The code ended or was used up meanwhile: take it off and say so; the order can still go.
+      if (err instanceof ApiError && err.fields?.discountCode) setDeal(null);
       // Sold out or too few left while the cart was open: take those out (or lower the amount)
       // and name them, so the buyer isn't left guessing which item stopped the order.
       let told = "";
@@ -391,10 +425,62 @@ export function CartView({ code, page, loadShop, nav, items, me, setMe, onQty, o
         </div>
       </div>
 
+      {(data.hasCodes || deal) && (
+        <div className="g">
+          {deal ? (
+            <div className="it tall">
+              <div className="tile" style={{ background: "#ff9500" }}>
+                <Icon name="tag" size={18} />
+              </div>
+              <span>
+                <b className="dcode">{deal.code}</b>
+                <small className="sub">
+                  {dealTooSmall ? tp().forOrders(etb(deal.minSantim)) : offSays(deal)}
+                </small>
+              </span>
+              <button className="lnk" onClick={() => setDeal(null)}>
+                {tp().remove}
+              </button>
+            </div>
+          ) : (
+            <label className="it">
+              <div className="tile" style={{ background: "#ff9500" }}>
+                <Icon name="tag" size={18} />
+              </div>
+              <input
+                className="inl dcode"
+                aria-label={tp().haveCode}
+                placeholder={tp().haveCode}
+                autoCapitalize="characters"
+                autoComplete="off"
+                maxLength={20}
+                value={typedCode}
+                onChange={(e) => {
+                  setTypedCode(e.target.value.toUpperCase());
+                  setCodeError(null);
+                }}
+              />
+              {typedCode.trim() && (
+                <button className="lnk" disabled={codeBusy} onClick={() => void tryCode()}>
+                  {codeBusy ? w.loading : tp().apply}
+                </button>
+              )}
+            </label>
+          )}
+        </div>
+      )}
+      {codeError && <Notice text={codeError} error />}
+
       <div className="tot p1">
         <span>{w.subtotal}</span>
         <span>{etb(subtotal)}</span>
       </div>
+      {discount > 0 && (
+        <div className="tot p1">
+          <span>{tp().discount}</span>
+          <span>− {etb(discount)}</span>
+        </div>
+      )}
       {fulfilment === "delivery" && (
         <div className="tot p1">
           <span>{w.deliveryFee}</span>

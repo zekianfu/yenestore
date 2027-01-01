@@ -2,7 +2,6 @@ import { useState } from "react";
 import type { Nav } from "../App";
 import { localPhone } from "../lib/admin";
 import { api, type Me } from "../lib/api";
-import { initials } from "../lib/initials";
 import { t } from "../lib/i18n";
 import { tm } from "../lib/i18n-money";
 import { allowLeave, useLeaveGuard } from "../lib/leave-guard";
@@ -26,18 +25,11 @@ import { addisToday } from "../lib/report-dates";
 import { hapticNotify } from "../lib/telegram";
 import { fromSantim, toSantim } from "../lib/variants";
 import { Fab, Failed, Loading, Notice, PageTitle } from "./common";
+import { Face } from "./Face";
 import { Field } from "./FormParts";
 import { AmountBox, Ask, BigNumber, Choices, Row, Seg } from "./MoneyParts";
 
 const words = (e: unknown) => (e instanceof Error ? e.message : t().errSomething);
-const COLOURS = ["#5856d6", "#0f766e", "#b45309", "#2a78c0", "#be185d", "#4d7c0f"];
-
-const Face = ({ p }: { p: { id: number; name: string } }) => (
-  <div className="tile av face" style={{ background: COLOURS[p.id % COLOURS.length] }}>
-    {initials(p.name)}
-  </div>
-);
-
 export function DuePicker({ value, onPick }: { value: Due; onPick: (d: Due) => void }) {
   const m = tm();
   return (

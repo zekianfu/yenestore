@@ -18,6 +18,7 @@ import {
   type ShopBillingPage,
 } from "../lib/api";
 import { dateLocale, t } from "../lib/i18n";
+import { tp } from "../lib/i18n-page";
 import { useLoad, when } from "../lib/load";
 import { amount, etb } from "../lib/money";
 import { uploadReceipt } from "../lib/photo";
@@ -105,6 +106,7 @@ function planLimitsText(p: Plan): string {
     p.maxTeam ? w.nTeam(p.maxTeam) : w.anyTeam,
     p.followerReach !== null ? w.nFollowersLimit(p.followerReach) : null,
     p.hideOtherShops ? w.hidesOtherShops : null,
+    p.ownerTools ? tp().toolsFeature : null,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -730,7 +732,7 @@ export function AdminPlanView({ id, nav }: { id?: number; nav: Nav }) {
   const w = t();
   const page = useLoad(() => api<BillingPage>("/admin/billing"), []);
   const [form, setForm] = useState<Record<string, string> | null>(null);
-  const [flags, setFlags] = useState<{ hide: boolean; active: boolean } | null>(null);
+  const [flags, setFlags] = useState<{ hide: boolean; tools: boolean; active: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   if (page.error && !page.data) return <Failed text={page.error} retry={page.reload} />;
@@ -746,7 +748,11 @@ export function AdminPlanView({ id, nav }: { id?: number; nav: Nav }) {
     followerReach: plan?.followerReach != null ? String(plan.followerReach) : "",
   };
   const f: Record<string, string> = form ?? base;
-  const fl = flags ?? { hide: plan?.hideOtherShops ?? false, active: plan?.active ?? true };
+  const fl = flags ?? {
+    hide: plan?.hideOtherShops ?? false,
+    tools: plan?.ownerTools ?? true,
+    active: plan?.active ?? true,
+  };
   const set = (k: string, v: string) => setForm({ ...f, [k]: v });
 
   const save = async () => {
@@ -777,6 +783,7 @@ export function AdminPlanView({ id, nav }: { id?: number; nav: Nav }) {
           maxTeam,
           followerReach,
           hideOtherShops: fl.hide,
+          ownerTools: fl.tools,
           active: fl.active,
           sort: plan?.sort ?? page.data!.plans.length + 1,
         },
@@ -833,6 +840,13 @@ export function AdminPlanView({ id, nav }: { id?: number; nav: Nav }) {
             <small className="sub">{w.hideOtherShopsNote}</small>
           </span>
           <Toggle on={fl.hide} label={w.hideOtherShopsLabel} onChange={(hide) => setFlags({ ...fl, hide })} />
+        </div>
+        <div className="it tall">
+          <span>
+            {tp().toolsOnPlan}
+            <small className="sub">{tp().toolsOnPlanNote}</small>
+          </span>
+          <Toggle on={fl.tools} label={tp().toolsOnPlan} onChange={(tools) => setFlags({ ...fl, tools })} />
         </div>
         <div className="it tall">
           <span>

@@ -4662,3 +4662,334 @@ select.fq-in.set {
 .app.own div.gl {
   text-transform: uppercase;
 }
+
+/* ── The shop's own front page, customers and codes (2 Jan 2027, picture 3) ── */
+.front-line {
+  background: var(--a);
+  color: #fff;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+  padding: 9px 16px;
+}
+.front-ban {
+  display: block;
+  position: relative;
+  width: calc(100% - 32px);
+  margin: 18px 16px 0;
+  height: 190px;
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--ph);
+  text-align: left;
+}
+.front-ban.flat {
+  background: var(--a);
+}
+.front-ban img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.front-ban span {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 20px;
+  color: #fff;
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0.62), rgba(0, 0, 0, 0) 82%);
+}
+.front-ban.flat span {
+  background: none;
+}
+.front-ban b {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+  line-height: 1.12;
+  max-width: 75%;
+  overflow-wrap: break-word;
+}
+.front-ban small {
+  font-size: 15px;
+  line-height: 1.3;
+  margin-top: 4px;
+  max-width: 85%;
+}
+.app.own .front-ban {
+  margin: 12px 16px 18px;
+}
+.front-part h2,
+.front-all {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+  padding: 22px 20px 10px;
+}
+.front-all {
+  padding-bottom: 0;
+}
+.front-h {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding-right: 20px;
+}
+.front-h .lnk {
+  font-size: 15px;
+}
+.front-part .grid {
+  padding-bottom: 4px;
+}
+.front-faq {
+  margin-bottom: 0;
+}
+.front-faq summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 13px 16px;
+  font-size: 16px;
+  list-style: none;
+  cursor: pointer;
+}
+.front-faq summary::-webkit-details-marker {
+  display: none;
+}
+.front-faq summary span {
+  flex: 1;
+}
+.front-faq summary svg {
+  flex: none;
+  color: var(--grey);
+  transition: transform 0.18s;
+}
+.front-faq details[open] summary svg {
+  transform: rotate(90deg);
+}
+.front-faq details + details {
+  border-top: 0.5px solid var(--line);
+}
+.front-faq p {
+  padding: 0 16px 14px;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--grey2);
+  white-space: pre-line;
+}
+.front-about {
+  display: block;
+  width: calc(100% - 32px);
+  margin: 0 16px 12px;
+  border-radius: 16px;
+  max-height: 260px;
+  object-fit: cover;
+}
+.app.own .front-about {
+  margin-top: 12px;
+}
+.front-words {
+  padding: 0 20px;
+  font-size: 16px;
+  line-height: 1.5;
+  white-space: pre-line;
+}
+.front-top {
+  scroll-margin-top: 60px;
+}
+.preview-note {
+  text-align: center;
+  font-size: 13px;
+  color: var(--grey2);
+  padding: 6px 16px 10px;
+}
+/* The editor's rows */
+.parts .it {
+  position: relative;
+  background: var(--row, inherit);
+}
+.parts.moving {
+  overflow: visible;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.parts .it.up {
+  border-radius: 14px;
+  outline: 1px solid var(--line);
+}
+.parts .it.up::before,
+.parts .it.up + .it::before {
+  display: none;
+}
+.app.own .g.parts:not(:has(.tile, .thumb)) .it + .it::before {
+  left: 52px;
+}
+.parts .grip {
+  flex: none;
+  width: 48px;
+  margin: 0 -12px 0 -12px;
+  align-self: stretch;
+  display: grid;
+  align-content: center;
+  justify-content: center;
+  gap: 4px;
+  touch-action: none;
+  cursor: grab;
+}
+.parts .grip i {
+  width: 18px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--grey);
+  opacity: 0.55;
+}
+.parts .partb {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  text-align: left;
+  align-self: stretch;
+  align-items: center;
+}
+.parts .it span {
+  overflow: hidden;
+}
+.parts .sub {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bar p .lnk.in {
+  display: inline;
+  padding: 0;
+  font-size: inherit;
+}
+.faq-x {
+  padding: 0 16px 12px;
+  justify-self: start;
+}
+/* Typing a number or a day at the right of a row */
+.it .numin,
+.it .daybox {
+  border: 0;
+  background: none;
+  outline: none;
+  text-align: right;
+  font: inherit;
+  font-size: 17px;
+  color: var(--ink);
+  min-width: 0;
+  flex: 0 1 46%;
+}
+.it .daybox {
+  flex: 0 0 auto;
+  color: var(--grey);
+}
+.it:has(.daybox.empty) {
+  position: relative;
+}
+.it .daybox.empty {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+}
+.it .tick {
+  flex: none;
+  display: grid;
+}
+.dcode {
+  font-weight: 600;
+  letter-spacing: 0.3px;
+}
+.it span.soft {
+  font-size: 15px;
+  color: var(--grey2);
+}
+.pickdot {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1.5px solid var(--line);
+  display: grid;
+  place-items: center;
+  color: #fff;
+}
+.pickdot.on {
+  background: var(--a);
+  border-color: var(--a);
+}
+.tallsheet {
+  max-height: 86vh;
+  display: flex;
+  flex-direction: column;
+}
+.tallsheet .scrolls {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  min-height: 0;
+}
+.tallsheet .search {
+  flex: none;
+  margin-top: 0;
+}
+.sheet-done {
+  flex: none;
+  padding: 8px 16px 0;
+  text-align: center;
+}
+.sheet-done p {
+  font-size: 13px;
+  color: var(--grey2);
+  padding-bottom: 8px;
+}
+.rowx {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  font-size: 20px;
+  line-height: 1;
+  color: var(--grey2);
+}
+.bar .duo {
+  margin: 0;
+}
+.topbar + .app.own > .gl:first-child {
+  margin-top: 8px;
+}
+.mini {
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border-radius: 9px;
+  overflow: hidden;
+  background: var(--ph);
+  display: grid;
+  place-items: center;
+}
+.mini img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.own .g:not(:has(.tile, .thumb)):has(.mini) .it + .it::before {
+  left: 70px;
+}
+.parts.moving .it:first-child {
+  border-radius: 14px 14px 0 0;
+}
+.parts.moving .it:last-child {
+  border-radius: 0 0 14px 14px;
+}
+.parts.moving .it.up {
+  border-radius: 14px;
+}
+.app.own.codes > .g:first-of-type {
+  margin-top: 8px;
+}

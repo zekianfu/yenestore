@@ -1,14 +1,15 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Nav } from "../App";
-import { Icon, ProductArt } from "../components/Icon";
-import { CardPrice, SaleTag } from "../components/Price";
+import { Icon } from "../components/Icon";
 import { api, type ProductCard, type ShopPage } from "../lib/api";
 import { t } from "../lib/i18n";
+import { tp } from "../lib/i18n-page";
 import { etb } from "../lib/money";
 import { shareCard } from "../lib/share";
 import { initials } from "../lib/initials";
 import { Failed, Loading, Notice, PageTitle } from "./common";
 import { FollowPill } from "./FollowViews";
+import { Card, FrontParts, TopLine } from "./FrontParts";
 import { useFollow } from "../lib/follow";
 import { useSealsOn } from "../lib/seal";
 import { Seal, SealSheet } from "./VerifyViews";
@@ -22,22 +23,8 @@ interface Props {
   nav: Nav;
   /** The Search tab: the same shop, with every product in a grid and the search box first. */
   searching?: boolean;
-}
-
-/** One product card: picture, name, grey line ("256 GB · New"), price in the shop's colour. */
-function Card({ p, type, onOpen }: { p: ProductCard; type: string; onOpen: () => void }) {
-  const w = t();
-  return (
-    <button className="card" onClick={onOpen}>
-      <div className="ph">
-        <ProductArt src={p.photo} type={type} />
-        {p.inStock ? <SaleTag pct={p.salePct} /> : <span className="cap2 no soldout">{w.soldOut}</span>}
-      </div>
-      <div className="ct">{p.name}</div>
-      {p.meta && <div className="cm">{p.meta}</div>}
-      <CardPrice p={p} />
-    </button>
-  );
+  /** The owner looks at the page before publishing: lists come from the draft. */
+  draft?: boolean;
 }
 
 /** 1.2K, 3.4M: numbers on the shop's profile, as TikTok shows them. */
@@ -52,11 +39,13 @@ function compact(n: number) {
  * Search tab shows them. "Good to know", the shop's details and Report are on "About this shop"
  * in the menu, so the page is only the shop and its products.
  */
-export function ShopView({ code, page, loadShop, nav, searching = false }: Props) {
+export function ShopView({ code, page, loadShop, nav, searching = false, draft }: Props) {
   const w = t();
   const shop = useLoad(() => (page ? Promise.resolve(page) : loadShop(code)), [code]);
   const follow = useFollow(code);
   const seals = useSealsOn();
+  // A banner that leads to a category brings the product list into view.
+  const listTop = useRef<HTMLDivElement>(null);
   const [sealOpen, setSealOpen] = useState(false);
   // Search words and category stay when they open a product and come back.
   const where = searching ? "search" : "home";
@@ -129,9 +118,12 @@ export function ShopView({ code, page, loadShop, nav, searching = false }: Props
   const delivers = s.deliveryEnabled && data.zones.length > 0;
   const reach = delivers ? (s.city ? w.deliversIn(s.city) : null) : s.pickupEnabled ? w.pickupOnly : null;
   const open = (id: string) => nav.go({ name: "product", code, id });
+  const front = searching ? [] : (data.front ?? []);
+  const openPart = (part: string) => nav.go({ name: "shopList", code, part, ...(draft ? { draft } : {}) });
 
   return (
     <div className="app plain">
+      <TopLine parts={front} />
       {searching && <PageTitle text={w.search} />}
       {!searching && (
         <>
@@ -211,6 +203,22 @@ export function ShopView({ code, page, loadShop, nav, searching = false }: Props
           {s.pausedUntil ? w.closedUntil(when(s.pausedUntil)) : w.closed}
         </div>
       )}
+
+      <FrontParts
+        parts={front}
+        type={s.type}
+        onProduct={open}
+        onPart={openPart}
+        onOpens={(to) => {
+          if (to.to === "product") return open(to.id);
+          if (to.to === "part") return openPart(to.id);
+          setQ("");
+          setCategory(to.id);
+          listTop.current?.scrollIntoView({ behavior: "smooth" });
+        }}
+      />
+      <div ref={listTop} className="front-top" />
+      {front.some((p) => p.kind !== "line") && <h2 className="front-all">{tp().allProducts}</h2>}
 
       <label className="search">
         <Icon name="search" size={18} />
