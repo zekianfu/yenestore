@@ -782,7 +782,7 @@ export function ChannelPostsView({ code, id }: { code: string; id?: number }) {
                   {[
                     day(p.at),
                     id ? null : p.channel,
-                    p.status === "sent" ? w.nOpened(p.opened) : w.status[p.status],
+                    p.status === "sent" ? w.nOpened(p.opened) : p.unsure ? w.unsure : w.status[p.status],
                     p.pinned ? w.pinned : null,
                     p.soldOut ? w.soldOutWord : null,
                   ]

@@ -1455,6 +1455,8 @@ export interface ChannelPost {
   id: number;
   kind: "items" | "discounts" | "reopen" | "own" | "follow";
   status: "waiting" | "queued" | "held" | "sent" | "failed";
+  /** Failed without an answer from Telegram: it may be in the channel all the same. */
+  unsure?: boolean;
   text: string | null;
   name: string | null;
   count: number;
