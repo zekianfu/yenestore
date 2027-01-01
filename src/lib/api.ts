@@ -63,6 +63,17 @@ export async function apiBlob(path: string): Promise<Blob> {
   return res.blob();
 }
 
+/** A file made by the server (Excel), saved to the computer's downloads. */
+export async function apiFile(path: string, fallbackName: string): Promise<void> {
+  const blob = await apiBlob(path);
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = fallbackName;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
 export async function api<T>(
   path: string,
   init: { method?: string; body?: unknown; timeoutMs?: number } = {},
@@ -120,7 +131,7 @@ function send(path: string, method: string, init: { body?: unknown; timeoutMs?: 
 
 async function read<T>(res: Response): Promise<T> {
   const renewed = res.headers.get("X-Session-Token");
-  if (renewed) token = renewed;
+  if (renewed) setToken(renewed);
   let data: { error?: { code: string; message: string; fields?: Record<string, unknown> } };
   try {
     data = (await res.json()) as typeof data;
@@ -165,6 +176,16 @@ export function reportClientError(kind: "crash" | "error" | "rejection", err: un
 
 export function setToken(t: string) {
   token = t;
+  onToken?.(t);
+}
+let onToken: ((t: string) => void) | null = null;
+/** The computer version keeps its session while the tab is open (lib/computer.ts). */
+export function keepToken(cb: (t: string) => void) {
+  onToken = cb;
+}
+/** Forgets the session (signed out on this computer). */
+export function dropToken() {
+  token = null;
 }
 export function hasSession(): boolean {
   return token !== null;
@@ -182,11 +203,12 @@ export type Entry =
       kind: "manage";
       code?: string;
       orderNumber?: number;
-      page?: "team" | "billing" | "verify" | "ads" | "requests" | "money" | "day" | "messages";
+      page?: "team" | "billing" | "verify" | "ads" | "requests" | "money" | "day" | "messages" | "page";
     }
   | { kind: "apply" }
   | { kind: "admin"; requestId?: number; paymentId?: number; adId?: number }
   | { kind: "staffJoin"; token: string }
+  | { kind: "computer"; code: string }
   | { kind: "join"; token: string }
   | { kind: "alerts"; alertId?: number }
   | { kind: "unknown" };

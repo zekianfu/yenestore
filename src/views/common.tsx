@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { Icon, ProductArt } from "../components/Icon";
 import type { OrderItem } from "../lib/api";
 import { t } from "../lib/i18n";
+import { td } from "../lib/i18n-desk";
 import { tm } from "../lib/i18n-money";
 import { etb } from "../lib/money";
 import { haptic } from "../lib/telegram";
@@ -179,7 +180,16 @@ const BarSlots = createContext<{ title: HTMLElement | null; right: HTMLElement |
  * page's title in the middle, and room for one button on the right. Pages fill it with PageTitle.
  * A thin line shows under it once the page has scrolled.
  */
-export function TopBar({ onMenu, children }: { onMenu?: () => void; children: ReactNode }) {
+export function TopBar({
+  onMenu,
+  onBack,
+  children,
+}: {
+  onMenu?: () => void;
+  /** On a computer, where Telegram has no Back button of its own. */
+  onBack?: () => void;
+  children: ReactNode;
+}) {
   const w = t();
   const [title, setTitle] = useState<HTMLElement | null>(null);
   const [right, setRight] = useState<HTMLElement | null>(null);
@@ -199,6 +209,11 @@ export function TopBar({ onMenu, children }: { onMenu?: () => void; children: Re
       <header className={`topbar${scrolled ? " scrolled" : ""}`}>
         <div className="tb-in">
           <div className="tb-l">
+            {onBack && (
+              <button className="menu-btn tb-back" aria-label={td().back} onClick={onBack}>
+                <Icon name="chev" size={20} stroke={2} />
+              </button>
+            )}
             {onMenu && (
               <button
                 className="menu-btn"

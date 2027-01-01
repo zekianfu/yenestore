@@ -6,10 +6,11 @@ import { api, ApiError, type Look, type Me } from "../lib/api";
 import { HEX_RE, accentFor, readable, textAccent, tint } from "../lib/colour";
 import { useTheme } from "../lib/theme";
 import { t } from "../lib/i18n";
+import { td } from "../lib/i18n-desk";
 import { tp } from "../lib/i18n-page";
 import { useLoad } from "../lib/load";
 import { uploadLogo } from "../lib/photo";
-import { haptic, hapticNotify } from "../lib/telegram";
+import { haptic, hapticNotify, isInTelegram } from "../lib/telegram";
 import { Chev, Failed, Loading, Notice, PageTitle } from "./common";
 import { initials } from "../lib/initials";
 import { useLeaveGuard } from "../lib/leave-guard";
@@ -64,6 +65,15 @@ export function ManageShopView({ code, me, nav }: { code: string; me: Me; nav: N
               <Icon name="tag" size={18} />
             </div>
             <span>{tp().discountCodes}</span>
+            <Chev />
+          </button>
+        )}
+        {isInTelegram() && (
+          <button className="it" onClick={() => nav.go({ name: "computers" })}>
+            <div className="tile" style={{ background: "#8e8e93" }}>
+              <Icon name="device" size={18} />
+            </div>
+            <span>{td().onComputer}</span>
             <Chev />
           </button>
         )}

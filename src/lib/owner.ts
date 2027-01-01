@@ -59,6 +59,10 @@ export interface EntryRow {
   hasReceipt: boolean;
   everyMonth: boolean;
   items: number | null;
+  /** When it was written down; `day` is the day it counts for. */
+  at: string;
+  /** Who wrote it down; null for an order. */
+  by: string | null;
 }
 export interface CreditPerson {
   id: number;
@@ -102,7 +106,10 @@ export interface StockItem {
   photo: string | null;
   priceSantim: number;
   costSantim?: number | null;
+  shown: boolean;
+  hiddenByYeneStore: boolean;
   onHand: number;
+  held: number;
   left: number;
   sold30: number;
   low: boolean;

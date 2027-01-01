@@ -25,6 +25,20 @@ import { useTheme } from "./lib/theme";
 import { LANGUAGES, setLanguage, t } from "./lib/i18n";
 import { stackFor } from "./lib/start-stack";
 import {
+  forgetComputer,
+  onComputer,
+  pageOf,
+  PHONE_ONLY,
+  rememberShop,
+  routeAt,
+  shopAtStart,
+  startComputer,
+} from "./lib/computer";
+import { td } from "./lib/i18n-desk";
+import { ComputerApproveView, ComputersView, ComputerSignIn, DeskFrame } from "./views/ComputerViews";
+import { DeskMoneyView } from "./views/DeskMoneyView";
+import { DeskProductsView } from "./views/SheetViews";
+import {
   closeApp,
   isInTelegram,
   rawInitData,
@@ -89,7 +103,14 @@ import {
 import type { LookKey, PartKind } from "./lib/shop-page";
 import { CustomersView, CustomerView } from "./views/CustomerViews";
 import { CodeAddView, CodesView } from "./views/DiscountViews";
-import { PageLookView, PageSeeView, PartView, ShopListView, ShopPageView } from "./views/ShopPageViews";
+import {
+  DeskPageView,
+  PageLookView,
+  PageSeeView,
+  PartView,
+  ShopListView,
+  ShopPageView,
+} from "./views/ShopPageViews";
 import { AlertEditView, AlertView, AlertsView } from "./views/AlertViews";
 import { FollowingView, PostView } from "./views/FollowViews";
 import {
@@ -179,6 +200,8 @@ export type Route =
   | { name: "manageCustomer"; code: string; id: string }
   | { name: "manageCodes"; code: string }
   | { name: "manageCodeAdd"; code: string }
+  | { name: "computerApprove"; code: string }
+  | { name: "computers" }
   | { name: "manageOrder"; code: string; number: number }
   | { name: "manageProducts"; code: string }
   | { name: "manageProduct"; code: string; id?: string; setup?: true }
@@ -299,9 +322,12 @@ type PageMotion = "push" | "pop" | "none";
 
 export function App() {
   const [initData] = useState(launchData);
-  const [state, setState] = useState<"loading" | "ready" | "outside" | "error">(
-    initData ? "loading" : "outside",
+  // yenestore.net/manage in a browser: the computer version (lib/computer.ts).
+  const [pc] = useState(() => !initData && onComputer());
+  const [state, setState] = useState<"loading" | "ready" | "outside" | "error" | "signin">(() =>
+    initData ? "loading" : !pc ? "outside" : startComputer() ? "loading" : "signin",
   );
+  const [signedOut, setSignedOut] = useState(false);
   const [error, setError] = useState("");
   const [me, setMe] = useState<Me | null>(null);
   const kinds = useKinds();
@@ -319,7 +345,13 @@ export function App() {
   // minutes keeps it going; when it has run out, one clear page says so.
   const [ended, setEnded] = useState(false);
   useEffect(() => {
-    onSessionEnded(() => setEnded(true));
+    onSessionEnded(() => {
+      if (!pc) return setEnded(true);
+      forgetComputer();
+      allowLeave();
+      setSignedOut(true);
+      setState("signin");
+    });
     const ping = () => {
       if (document.visibilityState === "visible" && hasSession()) void api("/me").catch(() => {});
     };
@@ -329,7 +361,7 @@ export function App() {
       clearInterval(timer);
       document.removeEventListener("visibilitychange", ping);
     };
-  }, []);
+  }, [pc]);
   // Where each page below the top one was scrolled to, so back returns to the same place.
   const scrolls = useRef<number[]>([]);
   // How deep the stack is, counted at every tap (not after drawing), so two quick taps
@@ -362,6 +394,42 @@ export function App() {
       alive = false;
     };
   }, [initData, attempt]);
+
+  /** Signed in on the computer: the page its address asks for, in the shop they used last. */
+  const openComputer = useCallback((next: Me) => {
+    void loadKinds();
+    setMe(next);
+    const saved = next.language;
+    if (saved && LANGUAGES.some((l) => l.id === saved)) setLanguage(saved);
+    const shop = shopAtStart(next);
+    depth.current = 1;
+    scrolls.current = [];
+    setStack([shop ? routeAt(window.location.pathname, shop) : { name: "managePick" }]);
+    setState("ready");
+  }, []);
+  // The page was loaded again with the session still in this tab.
+  useEffect(() => {
+    if (!pc || !hasSession()) return;
+    let alive = true;
+    api<Me>("/me").then(
+      (next) => alive && openComputer(next),
+      (err: unknown) => {
+        // 401 already went to the sign-in page.
+        if (!alive || (err instanceof ApiError && err.status === 401)) return;
+        setError(err instanceof ApiError ? err.message : t().errSomething);
+        setState("error");
+      },
+    );
+    return () => {
+      alive = false;
+    };
+  }, [pc, attempt, openComputer]);
+  // The address follows the page, so loading it again, or Back, lands in the same place.
+  const at = pc && state === "ready" ? pageOf(stack) : null;
+  useEffect(() => {
+    const path = at ? `/manage/${at}` : null;
+    if (path && window.location.pathname !== path) window.history.pushState(null, "", path);
+  }, [at]);
 
   const route = stack[stack.length - 1];
   // How the current page arrived: slid in from the right (go), back from the left (back),
@@ -525,19 +593,31 @@ export function App() {
     return () => window.removeEventListener("keydown", onKey);
   }, [nav]);
 
+  useEffect(() => {
+    if (!pc) return;
+    const onBack = () => {
+      const now = stackNow.current.at(-1);
+      const shop = me?.shops.find((s) => now && "code" in now && s.code === now.code);
+      if (shop) nav.backTo(routeAt(window.location.pathname, shop));
+    };
+    window.addEventListener("popstate", onBack);
+    return () => window.removeEventListener("popstate", onBack);
+  }, [pc, me, nav]);
+
   // The shop's colour (plan: one accent per shop).
-  const code = route && "code" in route ? route.code : undefined;
+  const code = route && "code" in route && route.name !== "computerApprove" ? route.code : undefined;
   const shopPage = code ? shops[code] : undefined;
   // Owner screens use the colour of the shop they manage, so they look like that shop too.
   const managedColour = code ? me?.shops.find((s) => s.code === code)?.accentColor : undefined;
   const theme = useTheme();
   useEffect(() => {
-    const chosen = shopPage?.shop.accentColor ?? managedColour;
+    // On a computer the side menu keeps the shop's own colour; the page editor's phone paints itself.
+    const chosen = pc ? managedColour : (shopPage?.shop.accentColor ?? managedColour);
     const color = accentFor(chosen, theme);
     document.documentElement.style.setProperty("--a", color);
     document.documentElement.style.setProperty("--a-ink", textAccent(chosen, theme));
     document.documentElement.style.setProperty("--at", tint(color, theme));
-  }, [shopPage?.shop.accentColor, managedColour, theme]);
+  }, [pc, shopPage?.shop.accentColor, managedColour, theme]);
 
   const cartsLoaded = useRef(new Set<string>());
   const loadShop = useCallback(async (c: string) => {
@@ -575,6 +655,17 @@ export function App() {
         action={isInTelegram() ? { label: t().closeApp, onClick: closeApp } : undefined}
       />
     );
+  if (state === "signin")
+    return (
+      <ComputerSignIn
+        out={signedOut}
+        onIn={(token, next) => {
+          setToken(token);
+          setSignedOut(false);
+          openComputer(next);
+        }}
+      />
+    );
   if (state === "loading") return <Center brand title={t().loading} />;
   if (state === "outside") return <Center brand title="Yene Store" text={t().openFromTelegram} />;
   if (state === "error" || !me || !route)
@@ -606,27 +697,29 @@ export function App() {
     />
   );
 
-  const manageTabs = (active: ManageTab, c: string) => (
-    <ManageTabBar
-      active={active}
-      ask={askShop(c)}
-      money={me?.shops.find((s) => s.code === c)?.role !== "staff"}
-      onPick={(tab) =>
-        nav.replace({
-          name: (
-            {
-              home: "manageHome",
-              orders: "manage",
-              products: "manageProducts",
-              money: "manageMoney",
-              shop: "manageShop",
-            } as const
-          )[tab],
-          code: c,
-        })
-      }
-    />
-  );
+  // At a desk the side menu takes their place.
+  const manageTabs = (active: ManageTab, c: string) =>
+    pc ? null : (
+      <ManageTabBar
+        active={active}
+        ask={askShop(c)}
+        money={me?.shops.find((s) => s.code === c)?.role !== "staff"}
+        onPick={(tab) =>
+          nav.replace({
+            name: (
+              {
+                home: "manageHome",
+                orders: "manage",
+                products: "manageProducts",
+                money: "manageMoney",
+                shop: "manageShop",
+              } as const
+            )[tab],
+            code: c,
+          })
+        }
+      />
+    );
 
   const adminTabs = (active: AdminTab) => (
     <AdminTabBar
@@ -648,6 +741,22 @@ export function App() {
 
   // Arrow, not a function declaration, so TypeScript keeps route and me narrowed inside.
   const page = () => {
+    if (pc) {
+      if (PHONE_ONLY.has(route.name)) return <Center title={td().phoneOnly} text={td().phoneOnlyText} />;
+      if (route.name === "manageMoney") return <DeskMoneyView code={route.code} nav={nav} />;
+      if (route.name === "manageProducts")
+        return <DeskProductsView code={route.code} nav={nav} ask={askShop(route.code)} />;
+      if (route.name === "managePage")
+        return (
+          <DeskPageView
+            code={route.code}
+            me={me}
+            nav={nav}
+            loadShop={loadShop}
+            onPublished={() => void loadShop(route.code).catch(() => {})}
+          />
+        );
+    }
     switch (route.name) {
       case "home":
         return <HomeView nav={nav} isAdmin={me.isAdmin} />;
@@ -1088,6 +1197,10 @@ export function App() {
         return <CustomerView code={route.code} id={route.id} nav={nav} />;
       case "manageCodes":
         return <CodesView code={route.code} me={me} nav={nav} />;
+      case "computerApprove":
+        return <ComputerApproveView code={route.code} nav={nav} />;
+      case "computers":
+        return <ComputersView />;
       case "manageCodeAdd":
         return <CodeAddView code={route.code} nav={nav} />;
       case "manageProduct":
@@ -1290,6 +1403,48 @@ export function App() {
     route.name !== "appearance" &&
     route.name !== "language" &&
     route.name !== "deleted";
+
+  if (pc) {
+    const own = ["manageMoney", "manageProducts", "managePage"].includes(route.name);
+    const shopCode = code ?? shopAtStart(me)?.code ?? "";
+    const out = () => {
+      void api("/computers/this", { method: "DELETE" }).catch(() => {});
+      forgetComputer();
+      setSignedOut(true);
+      setState("signin");
+    };
+    return (
+      <>
+        <OfflineBar />
+        <DeskFrame
+          me={me}
+          code={shopCode}
+          stack={stack}
+          nav={nav}
+          ask={askShop(shopCode)}
+          onShop={(c) => {
+            rememberShop(c);
+            const shop = me.shops.find((s) => s.code === c)!;
+            nav.backTo(routeAt("/manage", shop));
+          }}
+          onOut={() => (leaveBlocked() ? setLeaving(() => () => (allowLeave(), out())) : out())}
+        >
+          <div key={`${stack.length}:${JSON.stringify(route)}`} className="page">
+            {own ? (
+              <ErrorBoundary page={route.name}>{page()}</ErrorBoundary>
+            ) : (
+              <TopBar onBack={stack.length > 1 ? nav.back : undefined}>
+                <ErrorBoundary page={route.name}>{page()}</ErrorBoundary>
+              </TopBar>
+            )}
+          </div>
+        </DeskFrame>
+        {leaving && (
+          <LeaveSheet onStay={() => setLeaving(null)} onLeave={() => (setLeaving(null), leaving())} />
+        )}
+      </>
+    );
+  }
 
   return (
     <>

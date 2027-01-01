@@ -28,6 +28,8 @@ export function routeFor(entry: Entry, me: Me): Route {
       if (shop && entry.page === "day") return { name: "manageDay", code: shop.code };
       if (shop && entry.page === "money" && shop.role !== "staff")
         return { name: "manageMoney", code: shop.code };
+      if (shop && entry.page === "page" && shop.role !== "staff")
+        return { name: "managePage", code: shop.code };
       if (shop && entry.page === "messages" && shop.role === "owner")
         return { name: "manageMessages", code: shop.code };
       // "See all" under new requests: that list, not Home.
@@ -45,6 +47,8 @@ export function routeFor(entry: Entry, me: Me): Route {
           : { name: "market" };
     case "join":
       return { name: "join", token: entry.token };
+    case "computer":
+      return { name: "computerApprove", code: entry.code };
     case "staffJoin":
       return { name: "staffJoin", token: entry.token };
     case "apply":
@@ -81,6 +85,7 @@ export function stackFor(entry: Entry, me: Me): Route[] {
     case "manageDay":
     case "manageMoney":
     case "manageMessages":
+    case "managePage":
       return shop ? [manageHome(shop), top] : [top];
     case "adminRequest":
     case "adminPayment":

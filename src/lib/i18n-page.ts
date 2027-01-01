@@ -52,6 +52,8 @@ export const pageEn = {
   lookOnUntil: (day: string) => `On until ${day}`,
   lookFrom: (day: string) => `From ${day}`,
   lookOver: "Over",
+  lookCovers: (look: string, day: string) =>
+    `The ${look} look is on, so buyers see its banner now. Yours comes back after ${day}.`,
   biggerPlan: "Comes with a bigger plan",
   lookPlanNote: "Holiday looks come with a bigger plan.",
   codesPlanNote: "Discount codes come with a bigger plan. Codes you made stay here, but don't work now.",
@@ -226,6 +228,7 @@ export const pageAm: typeof pageEn = {
   lookOnUntil: (day) => `እስከ ${day} በርቷል`,
   lookFrom: (day) => `ከ${day} ጀምሮ`,
   lookOver: "አልፏል",
+  lookCovers: (look, day) => `የ${look} ገጽታ በርቷል፤ ስለዚህ ገዢዎች አሁን የእሱን ባነር ያያሉ። የእርስዎ ከ${day} በኋላ ይመለሳል።`,
   biggerPlan: "ከፍ ባለ ዕቅድ ይገኛል",
   lookPlanNote: "የበዓል ገጽታዎች ከፍ ባለ ዕቅድ ይገኛሉ።",
   codesPlanNote: "የቅናሽ ኮዶች ከፍ ባለ ዕቅድ ይገኛሉ። የሠሯቸው ኮዶች እዚህ ይቆያሉ፤ አሁን ግን አይሠሩም።",

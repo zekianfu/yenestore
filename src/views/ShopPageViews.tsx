@@ -11,6 +11,7 @@ import {
 } from "../lib/api";
 import { accentFor, textAccent, tint } from "../lib/colour";
 import { t } from "../lib/i18n";
+import { td } from "../lib/i18n-desk";
 import { tp } from "../lib/i18n-page";
 import { allowLeave, useLeaveGuard } from "../lib/leave-guard";
 import { useDebounced, useLoad, when } from "../lib/load";
@@ -40,6 +41,7 @@ import {
 import { haptic, hapticNotify } from "../lib/telegram";
 import { useTheme } from "../lib/theme";
 import { Failed, Loading, Notice, PageTitle } from "./common";
+import { DeskButton, DeskHead } from "./ComputerViews";
 import { Switch } from "./DeliveryView";
 import { Field } from "./FormParts";
 import { Banner, Card } from "./FrontParts";
@@ -296,6 +298,217 @@ export function ShopPageView({
   );
 }
 
+/** The same page at a desk: the parts, the open part, and the phone as buyers will see it. */
+export function DeskPageView({
+  code,
+  me,
+  nav,
+  loadShop,
+  onPublished,
+}: {
+  code: string;
+  me: Me;
+  nav: Nav;
+  loadShop: (code: string) => Promise<ShopPage>;
+  onPublished: () => void;
+}) {
+  const p = tp();
+  const d = td();
+  const { page, shown, saving, error, change } = usePageDoc(code);
+  const shop = useLoad(() => loadShop(code), [code]);
+  // The open part; a new one is kept here until it has something in it.
+  const [open, setOpen] = useState<{ id: string; fresh?: Part } | null>(null);
+  const [adding, setAdding] = useState(false);
+  const [undo, setUndo] = useState(false);
+  const [busy, setBusy] = useState(false);
+  // Undo brings older words back: the open part starts again from them.
+  const [round, setRound] = useState(0);
+  const [note, setNote] = useState<{ text: string; error?: boolean } | null>(null);
+  const owner = me.shops.find((s) => s.code === code)?.role === "owner";
+  if (page.error && !page.data) return <Failed text={page.error} retry={page.reload} />;
+  if (!shown || !page.data) return <Loading />;
+  const now = page.data;
+  const first = shown.parts.find((x) => x.kind !== "new" && x.kind !== "best");
+  const openId = open?.id ?? first?.id;
+  const saved = shown.parts.find((x) => x.id === openId);
+  const part = saved ?? open?.fresh;
+  const room = canAdd(shown.parts);
+
+  const act = async (what: "publish" | "reset" | "phone") => {
+    setBusy(true);
+    setNote(null);
+    try {
+      if (what === "phone") {
+        await api(`/manage/${code}/page/phone`, { method: "POST", body: {} });
+        setNote({ text: d.sentPhone });
+        return;
+      }
+      page.setData(
+        await api<PageEditor>(`/manage/${code}/page/${what}`, {
+          method: "POST",
+          body: { version: now.version },
+        }),
+      );
+      if (what === "publish") {
+        onPublished();
+        setNote({ text: p.published });
+      } else setRound((n) => n + 1);
+    } catch (e) {
+      setNote({ text: words(e), error: true });
+      page.reload();
+    } finally {
+      setBusy(false);
+      setUndo(false);
+    }
+  };
+
+  return (
+    <div className="pc-page">
+      <DeskHead title={p.shopPage}>
+        <DeskButton
+          label={d.undo}
+          disabled={busy || saving || !now.published || !now.changed}
+          onClick={() => setUndo(true)}
+        />
+        <DeskButton label={d.seePhone} disabled={busy || saving} onClick={() => void act("phone")} />
+        <DeskButton
+          main
+          label={saving ? p.saving : p.publish}
+          disabled={busy || saving || (now.published && !now.changed)}
+          onClick={() => void act("publish")}
+        />
+      </DeskHead>
+      <div className="pc-say" role="status">
+        {error || note ? (
+          <p className={error || note?.error ? "err" : ""}>{error ?? note!.text}</p>
+        ) : !now.published ? (
+          <p>{p.neverPublished}</p>
+        ) : now.changed || saving ? (
+          <p>{d.savedSelf}</p>
+        ) : null}
+      </div>
+      <div className="pc-three">
+        <div className="app own">
+          <div className="gl">{d.parts}</div>
+          <PartList
+            parts={shown.parts}
+            open={openId}
+            onMove={(from, to) => change({ ...docOf(shown), parts: movePart(shown.parts, from, to) })}
+            onOpen={(x) => setOpen({ id: x.id })}
+            onSwitch={(x, on) =>
+              on && isEmpty(x)
+                ? setOpen({ id: x.id })
+                : change({
+                    ...docOf(shown),
+                    parts: shown.parts.map((y) => (y.id === x.id ? { ...y, on } : y)),
+                  })
+            }
+          />
+          <p className="foot">{p.dragNote}</p>
+          {room.length > 0 && (
+            <div className="g">
+              <button className="it" aria-expanded={adding} onClick={() => setAdding(!adding)}>
+                <span className="a-ink">+ {p.addPart}</span>
+              </button>
+              {adding &&
+                room.map((k) => (
+                  <Row
+                    key={k}
+                    icon={PART_ICON[k][0]}
+                    colour={PART_ICON[k][1]}
+                    label={p.partName[k]}
+                    sub={p.partSay[k]}
+                    onClick={() => {
+                      const made = newPart(
+                        k,
+                        shown.parts.map((x) => x.id),
+                      );
+                      setAdding(false);
+                      // New arrivals and best sellers fill themselves: nothing to type first.
+                      if (!isEmpty(made)) change({ ...docOf(shown), parts: putPart(shown.parts, made) });
+                      setOpen({ id: made.id, fresh: made });
+                    }}
+                  />
+                ))}
+            </div>
+          )}
+          <div className="gl">{p.looks}</div>
+          <div className="g">
+            {LOOK_KEYS.map((k) => (
+              <Row
+                key={k}
+                icon="brush"
+                colour={LOOK_COLOUR[k]}
+                label={p.look[k]}
+                onClick={shown.tools ? () => nav.go({ name: "managePageLook", code, look: k }) : undefined}
+              />
+            ))}
+          </div>
+          <p className="foot">{shown.tools || !owner ? p.lookNote : p.lookPlanNote}</p>
+        </div>
+        <div>
+          {part && part.kind !== "new" && part.kind !== "best" ? (
+            <>
+              <div className="gl pc-gl">{partLabel(part)}</div>
+              <PartForm
+                key={`${part.id}:${round}`}
+                code={code}
+                page={{ ...now, ...docOf(shown) }}
+                start={part}
+                fresh={!saved}
+                nav={nav}
+                live={{
+                  change: (x) => {
+                    const was = shown.parts.find((y) => y.id === x.id);
+                    change({
+                      ...docOf(shown),
+                      // Its switch may have been moved meanwhile; filling an empty part shows it.
+                      parts: putPart(shown.parts, { ...x, on: was && !isEmpty(was) ? was.on : true }),
+                    });
+                  },
+                  remove: () => {
+                    change(dropPart(docOf(shown), part.id));
+                    setOpen(null);
+                  },
+                }}
+              />
+            </>
+          ) : (
+            <p className="pc-pick">{part ? p.fillsItself : d.pickPart}</p>
+          )}
+        </div>
+        <div className="pc-phone" aria-label={p.previewNote}>
+          <div>
+            {shop.data && (
+              <LookColours colour={now.front.accent}>
+                <div className="pc-still" inert>
+                  <ShopView
+                    code={code}
+                    page={{ ...shop.data, front: now.front.parts }}
+                    loadShop={loadShop}
+                    nav={nav}
+                    draft
+                  />
+                </div>
+              </LookColours>
+            )}
+          </div>
+        </div>
+      </div>
+      {undo && (
+        <Ask
+          text={p.undoAsk}
+          yes={p.undoAll}
+          no={p.keep}
+          busy={busy}
+          onYes={() => void act("reset")}
+          onNo={() => setUndo(false)}
+        />
+      )}
+    </div>
+  );
+}
+
 /** A row being dragged: where it began, where it would land, and how tall every row is. */
 interface Drag {
   from: number;
@@ -311,8 +524,11 @@ function PartList({
   onMove,
   onOpen,
   onSwitch,
+  open,
 }: {
   parts: Part[];
+  /** The part open beside the list, on a computer. */
+  open?: string | null;
   onMove: (from: number, to: number) => void;
   onOpen: (p: Part) => void;
   onSwitch: (p: Part, on: boolean) => void;
@@ -363,7 +579,7 @@ function PartList({
             ref={(el) => {
               rows.current[i] = el;
             }}
-            className={`it tall${drag?.from === i ? " up" : ""}`}
+            className={`it tall${drag?.from === i ? " up" : ""}${open === x.id ? " sel" : ""}`}
             style={styleOf(i)}
           >
             <button
@@ -464,12 +680,15 @@ function PartForm({
   start,
   fresh,
   nav,
+  live,
 }: {
   code: string;
   page: PageEditor;
   start: Part;
   fresh: boolean;
   nav: Nav;
+  /** On a computer every change is saved by itself, and shows in the phone beside it. */
+  live?: { change: (part: Part) => void; remove: () => void };
 }) {
   const p = tp();
   const [part, setPart] = useState<Part>(start);
@@ -477,8 +696,34 @@ function PartForm({
   const [asking, setAsking] = useState(false);
   const { busy, error, save } = useSave(code, page, nav);
   const dirty = JSON.stringify(part) !== JSON.stringify(start);
-  useLeaveGuard(dirty && !busy);
+  useLeaveGuard(!live && dirty && !busy);
   const photos = usePhotos(code, page, setUploading);
+  const [now] = useState(() => Date.now());
+  // While a look is on, its banner stands in for the shop's own.
+  const cover =
+    part.kind === "banner"
+      ? LOOK_KEYS.find((k) => {
+          const l = page.looks[k];
+          return l && Date.parse(l.from) <= now && Date.parse(l.until) > now;
+        })
+      : undefined;
+  const sendLive = useRef(live?.change);
+  const sent = useRef(JSON.stringify(start));
+  useEffect(() => {
+    sendLive.current = live?.change;
+  });
+  useEffect(() => {
+    if (!sendLive.current) return;
+    const now = JSON.stringify(part);
+    // A part with nothing in it can't be saved: it waits for the first words or photo.
+    if (now === sent.current || isEmpty(part)) return;
+    const put = () => {
+      sent.current = now;
+      sendLive.current?.(part);
+    };
+    const timer = setTimeout(put, 600);
+    return () => clearTimeout(timer);
+  }, [part]);
   const done = () =>
     void save({
       ...docOf(page),
@@ -492,6 +737,7 @@ function PartForm({
       <PageTitle text={partLabel(start)} />
       {(error ?? photos.error) && <Notice text={(error ?? photos.error)!} error />}
 
+      {cover && <Notice text={p.lookCovers(p.look[cover], dayOf(page.looks[cover]!.until))} />}
       {part.kind === "line" && (
         <div className="fqs fq-tight">
           <Field label={p.lineText} htmlFor="p-line">
@@ -586,18 +832,20 @@ function PartForm({
           </button>
         </div>
       )}
-      <div className="bar">
-        <button className="pill blue" disabled={busy || uploading || isEmpty(part)} onClick={done}>
-          {busy ? p.saving : p.save}
-        </button>
-      </div>
+      {!live && (
+        <div className="bar">
+          <button className="pill blue" disabled={busy || uploading || isEmpty(part)} onClick={done}>
+            {busy ? p.saving : p.save}
+          </button>
+        </div>
+      )}
       {asking && (
         <Ask
           text={p.removePartAsk(partLabel(start))}
           yes={p.remove}
           no={p.keep}
           busy={busy}
-          onYes={() => void save(dropPart(docOf(page), start.id))}
+          onYes={() => (live ? live.remove() : void save(dropPart(docOf(page), start.id)))}
           onNo={() => setAsking(false)}
         />
       )}

@@ -1,3 +1,4 @@
+import { td } from "../lib/i18n-desk";
 import { useState } from "react";
 import type { Nav, Route } from "../App";
 import { Icon } from "../components/Icon";
@@ -448,6 +449,14 @@ export function SettingsView({ me, setMe, nav }: { me: Me; setMe: (m: Me) => voi
           value={{ auto: w.themeAuto, light: w.themeLight, dark: w.themeDark }[theme]}
           onClick={() => nav.go({ name: "appearance" })}
         />
+        {me.shops.length > 0 && (
+          <Row
+            icon="device"
+            colour="#8e8e93"
+            label={td().computers}
+            onClick={() => nav.go({ name: "computers" })}
+          />
+        )}
       </div>
       <div className="gl">{w.telegramWord}</div>
       <div className="g">
