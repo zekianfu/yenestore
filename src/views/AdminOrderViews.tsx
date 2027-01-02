@@ -1,3 +1,5 @@
+import { ta } from "../lib/i18n-auctions";
+import { Row } from "./MoneyParts";
 import { useState } from "react";
 import type { Nav } from "../App";
 import { Icon } from "../components/Icon";
@@ -534,6 +536,15 @@ export function AdminBuyerView({ id, nav }: { id: number; nav: Nav }) {
             ))}
           </div>
         </div>
+      </div>
+
+      <div className="g">
+        <Row
+          icon="block"
+          colour="#8e8e93"
+          label={ta().bans}
+          onClick={() => nav.go({ name: "adminBans", user: id, title: fullName(b) || `#${id}` })}
+        />
       </div>
 
       {b.canChange && (

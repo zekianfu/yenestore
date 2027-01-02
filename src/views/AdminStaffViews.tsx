@@ -542,6 +542,15 @@ const SWITCH_LOOK: Record<string, { icon: string; colour: string }> = {
   ads: { icon: "megaphone", colour: "#2a78c0" },
   channels: { icon: "megaphone", colour: "#34c759" },
   foryou: { icon: "star", colour: "#34c759" },
+  questions: { icon: "chat", colour: "#32ade6" },
+  saved: { icon: "star", colour: "#ff2d55" },
+  posts_to_items: { icon: "doc", colour: "#2a78c0" },
+  group_buy: { icon: "people", colour: "#30b0c7" },
+  deals: { icon: "tag", colour: "#ff3b30" },
+  share_earn: { icon: "share", colour: "#34c759" },
+  wholesale: { icon: "box", colour: "#ff9500" },
+  sell_one: { icon: "camera", colour: "#8e8e93" },
+  auctions: { icon: "gavel", colour: "#af52de" },
 };
 
 /** Feature switches (step 3d-4b): super admin only. Turning one off asks first, with a note. */

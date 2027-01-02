@@ -3,7 +3,11 @@ import { canShareMessage, openTelegram, shareMessageBox } from "./telegram";
 
 /** What a share card shows: Yene Store, a shop, or one item (the server only makes cards for open shops). */
 export type ShareTarget =
-  { kind: "market" } | { kind: "shop"; code: string } | { kind: "product"; code: string; productId: string };
+  | { kind: "market" }
+  | { kind: "shop"; code: string }
+  | { kind: "product"; code: string; productId: string }
+  | { kind: "group"; id: string }
+  | { kind: "auction"; id: string };
 
 /** Telegram's own "share to a chat" page for a link, with a line of words above it. */
 export function shareUrl(link: string, text: string): string {

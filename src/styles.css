@@ -6475,3 +6475,264 @@ select.pc-b {
 .cats-wait {
   height: 240px;
 }
+
+/* ── Auctions and buy together (pictures 2, 7 and 8, 2 Jan 2027) ── */
+.au-left {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  background: rgba(17, 17, 17, 0.82);
+  color: #fff;
+  border-radius: 10px;
+  padding: 5px 9px;
+  font-size: 13.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.au-left.soon {
+  background: #d70015;
+}
+.au-hi {
+  margin: 4px 16px 16px;
+  border-radius: 22px;
+  background: var(--fill);
+  padding: 14px 16px;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.own .au-hi {
+  background: var(--card2);
+}
+.au-hi small {
+  display: block;
+  font-size: 14px;
+  color: var(--grey2);
+}
+.au-hi b {
+  font-size: 26px;
+  letter-spacing: -0.6px;
+  color: var(--a-ink, var(--a));
+}
+.au-hi .r {
+  text-align: right;
+}
+.au-hi .r b {
+  font-size: 21px;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.au-note {
+  margin: 0 20px 14px;
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--grey2);
+}
+.au-note.ok {
+  color: var(--green);
+}
+.au-note.no {
+  color: var(--no-ink);
+}
+.au-note .linkb {
+  margin-left: 8px;
+}
+.au-am {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  padding: 0 16px 16px;
+}
+.au-am button {
+  border-radius: 16px;
+  background: var(--fill);
+  height: 54px;
+  font-size: 18px;
+  font-weight: 600;
+  border: 2px solid transparent;
+}
+.au-am .s {
+  background: var(--at);
+  border-color: var(--a);
+  color: var(--a-ink, var(--a));
+}
+.sheet.au-sheet {
+  border-radius: 26px 26px 0 0;
+  padding-top: 22px;
+  max-height: 92vh;
+  overflow-y: auto;
+}
+.sheet.au-sheet .g {
+  background: var(--fill);
+}
+.sheet.au-sheet .au-in {
+  background: var(--sheet);
+}
+.au-big {
+  text-align: center;
+  padding: 0 30px 18px;
+}
+.au-big b {
+  display: block;
+  font-size: 27px;
+  letter-spacing: -0.6px;
+}
+.au-big span {
+  color: var(--grey2);
+  font-size: 16px;
+  line-height: 1.4;
+}
+.au-safe {
+  margin: 0 16px 16px;
+  border-radius: 20px;
+  background: var(--warn-bg);
+  color: var(--warn-ink);
+  padding: 13px 16px;
+  font-size: 15px;
+  line-height: 1.45;
+}
+.au-safe b {
+  display: block;
+}
+.au-two {
+  display: flex;
+  gap: 10px;
+  padding: 0 16px 22px;
+}
+.au-two .pill {
+  height: 46px;
+}
+.it input.au-in {
+  flex: none;
+  width: 108px;
+  height: 38px;
+  border-radius: 12px;
+  background: var(--fill);
+  padding: 0 12px;
+  text-align: right;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ink);
+  -webkit-appearance: none;
+  appearance: none;
+}
+.it input.au-in.wide {
+  width: 212px;
+  max-width: 62%;
+  font-size: 15px;
+}
+.it input.au-in::placeholder {
+  font-weight: 400;
+  color: var(--grey);
+}
+.au-win {
+  text-align: center;
+  padding: 14px 24px 18px;
+}
+.au-win .tile {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  margin: 0 auto 12px;
+}
+.au-win b {
+  display: block;
+  font-size: 25px;
+  letter-spacing: -0.6px;
+  line-height: 1.2;
+}
+.au-win span {
+  display: block;
+  color: var(--grey2);
+  font-size: 16px;
+  line-height: 1.4;
+  margin-top: 5px;
+}
+.au-tag {
+  border-radius: 9px;
+  padding: 4px 9px;
+  font-size: 13.5px;
+  font-weight: 600;
+  flex: none;
+}
+.au-tag.ok {
+  background: var(--ok-bg);
+  color: var(--green);
+}
+.au-tag.no {
+  background: var(--no-bg);
+  color: var(--no-ink);
+}
+.au-tag.gr {
+  background: var(--fill);
+  color: var(--grey2);
+}
+.au-tag.go {
+  background: var(--a);
+  color: #fff;
+  padding: 7px 13px;
+  border-radius: 16px;
+}
+.au-opt {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  padding: 0 16px 18px;
+}
+.au-opt > div {
+  border-radius: 18px;
+  background: var(--fill);
+  padding: 12px 14px;
+  border: 2px solid transparent;
+}
+.au-opt > .s {
+  background: var(--at);
+  border-color: var(--a);
+}
+.au-opt small {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  color: var(--grey2);
+}
+.au-opt .s small {
+  color: var(--a-ink, var(--a));
+}
+.au-opt b {
+  display: block;
+  font-size: 20px;
+  letter-spacing: -0.4px;
+  margin-top: 2px;
+}
+.au-opt em {
+  font-style: normal;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--green);
+}
+.au-ppl {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  padding: 14px 20px;
+}
+.au-ppl i {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-style: normal;
+  font-weight: 600;
+  font-size: 15px;
+  overflow: hidden;
+}
+.au-ppl i.o {
+  border: 2px dashed var(--mute);
+}
+p.foot.bad {
+  color: var(--no-ink);
+}

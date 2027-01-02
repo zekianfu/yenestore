@@ -1,3 +1,5 @@
+import { PAID_TOOLS } from "../lib/auctions";
+import { ta } from "../lib/i18n-auctions";
 import { useRef, useState } from "react";
 import type { Nav } from "../App";
 import { Icon } from "../components/Icon";
@@ -699,6 +701,26 @@ export function AdminBillingView({ nav }: { nav: Nav }) {
         </div>
       </div>
 
+      <div className="gl">{ta().toolsFree}</div>
+      <div className="g nt">
+        {PAID_TOOLS.map((tool) => (
+          <div className="it" key={tool}>
+            <span>{ta().tool[tool]}</span>
+            <Toggle
+              on={s.freeTools.includes(tool)}
+              label={ta().tool[tool]!}
+              disabled={busy}
+              onChange={(on) =>
+                void put({ freeTools: PAID_TOOLS.filter((x) => (x === tool ? on : s.freeTools.includes(x))) })
+              }
+            />
+          </div>
+        ))}
+      </div>
+      <p className="gl" style={{ marginTop: -10, marginBottom: 14 }}>
+        {ta().toolsFreeNote}
+      </p>
+
       <div className="gl">{w.whereShopsPay}</div>
       <div className="g nt">
         {input("telebirrNumber", w.telebirrNumber, { hint: "09…", max: 20 })}
@@ -754,6 +776,7 @@ export function AdminPlanView({ id, nav }: { id?: number; nav: Nav }) {
     tools: boolean;
     channels: boolean;
     active: boolean;
+    sell: string[];
   } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -775,6 +798,7 @@ export function AdminPlanView({ id, nav }: { id?: number; nav: Nav }) {
     tools: plan?.ownerTools ?? true,
     channels: plan?.channelPosts ?? true,
     active: plan?.active ?? true,
+    sell: plan?.tools ?? [...PAID_TOOLS],
   };
   const set = (k: string, v: string) => setForm({ ...f, [k]: v });
 
@@ -808,6 +832,7 @@ export function AdminPlanView({ id, nav }: { id?: number; nav: Nav }) {
           hideOtherShops: fl.hide,
           ownerTools: fl.tools,
           channelPosts: fl.channels,
+          tools: fl.sell,
           active: fl.active,
           sort: plan?.sort ?? page.data!.plans.length + 1,
         },
@@ -890,6 +915,21 @@ export function AdminPlanView({ id, nav }: { id?: number; nav: Nav }) {
           </span>
           <Toggle on={fl.active} label={w.offerPlan} onChange={(active) => setFlags({ ...fl, active })} />
         </div>
+      </div>
+      <div className="gl">{ta().toolsTitle}</div>
+      <div className="g nt">
+        {PAID_TOOLS.map((tool) => (
+          <div className="it" key={tool}>
+            <span>{ta().tool[tool]}</span>
+            <Toggle
+              on={fl.sell.includes(tool)}
+              label={ta().tool[tool]!}
+              onChange={(on) =>
+                setFlags({ ...fl, sell: PAID_TOOLS.filter((x) => (x === tool ? on : fl.sell.includes(x))) })
+              }
+            />
+          </div>
+        ))}
       </div>
       <div className="bar col">
         <button

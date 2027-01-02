@@ -15,6 +15,9 @@ import { SimilarRow } from "./MarketViews";
 import { priceWithUnit } from "../lib/requests";
 import { AskBar } from "./RequestViews";
 import { fieldLabel } from "../lib/kinds";
+import { ta } from "../lib/i18n-auctions";
+import { useExtras } from "../lib/extras";
+import { TogetherPart } from "./GroupViews";
 
 interface Props {
   code: string;
@@ -65,6 +68,7 @@ export function ProductView({
     () => api<Product>(`/shops/${code}/products/${id}${found ? `?found=${encodeURIComponent(found)}` : ""}`),
     [code, id],
   );
+  const extras = useExtras(code, id).data;
   const [picked, setPicked] = useState<string[]>([]);
   const [toast, setToast] = useState("");
   const [photo, setPhoto] = useState(0);
@@ -117,6 +121,7 @@ export function ProductView({
     return f ? fieldLabel(f) : (FACT_LABELS[k] ?? k);
   };
   const ask = kind?.mode === "ask";
+  const offer = extras?.together?.offer;
   const closed = shop.status !== "open";
   const shown = chosen ?? base;
   const photos = p.photos.length ? p.photos : [null];
@@ -252,6 +257,8 @@ export function ProductView({
         );
       })}
 
+      {extras && !closed && <TogetherPart extras={extras} code={code} id={id} variant={shown} nav={nav} />}
+
       {facts.length > 0 && (
         <div className="g nt">
           {facts.map(([k, v]) => (
@@ -279,21 +286,23 @@ export function ProductView({
         <AskBar shop={shop} kind={kind} onAsk={() => nav.go({ name: "request", code, id })} />
       ) : (
         <div className="bar">
+          {(!offer || cartCount > 0) && (
+            <button
+              className="circ"
+              aria-label={w.cart}
+              onClick={() => nav.go({ name: "cart", code })}
+              style={{ position: "relative" }}
+            >
+              <Icon name="bag" size={22} />
+              {cartCount > 0 && (
+                <i className="badge" style={{ left: "60%" }}>
+                  {cartCount}
+                </i>
+              )}
+            </button>
+          )}
           <button
-            className="circ"
-            aria-label={w.cart}
-            onClick={() => nav.go({ name: "cart", code })}
-            style={{ position: "relative" }}
-          >
-            <Icon name="bag" size={22} />
-            {cartCount > 0 && (
-              <i className="badge" style={{ left: "60%" }}>
-                {cartCount}
-              </i>
-            )}
-          </button>
-          <button
-            className="pill blue"
+            className={`pill ${offer ? "grey" : "blue"}`}
             disabled={!chosen?.inStock || closed}
             onClick={() => {
               if (!chosen) return;
@@ -309,8 +318,20 @@ export function ProductView({
               setToast(w.added);
             }}
           >
-            {chosen?.inStock ? w.addToCart : w.soldOut}
+            {!chosen?.inStock ? w.soldOut : offer ? ta().aloneBtn(amount(chosen.priceSantim)) : w.addToCart}
           </button>
+          {offer && (
+            <button
+              className="pill blue"
+              disabled={!chosen?.inStock || closed}
+              onClick={() => {
+                haptic("medium");
+                nav.go({ name: "groupJoin", code, id, variantId: chosen!.id });
+              }}
+            >
+              {ta().startGroup(amount(shown.priceSantim - offer.offSantim))}
+            </button>
+          )}
         </div>
       )}
       {toast && <Toast text={toast} onDone={() => setToast("")} />}

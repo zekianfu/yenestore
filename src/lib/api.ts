@@ -213,8 +213,14 @@ export type Entry =
         | "day"
         | "messages"
         | "page"
-        | "channels";
+        | "channels"
+        | "auctions"
+        | "groups";
+      auctionId?: number;
     }
+  | { kind: "auctions" }
+  | { kind: "auction"; id: string; post?: number }
+  | { kind: "group"; id: string }
   | { kind: "apply" }
   | { kind: "admin"; requestId?: number; paymentId?: number; adId?: number }
   | { kind: "staffJoin"; token: string }
@@ -1031,6 +1037,8 @@ export interface BillingSettings {
   freeFollowerReach: number | null;
   /** Posting in the shops' own channels and groups is free for every shop. */
   channelsFree: boolean;
+  /** Paid tools free for every shop, whatever its plan. */
+  freeTools: string[];
 }
 export interface Plan {
   id: number;
@@ -1046,6 +1054,8 @@ export interface Plan {
   ownerTools: boolean;
   /** Posting in the shop's own channels and groups. */
   channelPosts: boolean;
+  /** Paid selling tools: auctions, buy together, deals, … */
+  tools: string[];
   active: boolean;
   sort: number;
 }

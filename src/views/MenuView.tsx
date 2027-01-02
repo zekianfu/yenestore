@@ -10,6 +10,8 @@ import { shareCard } from "../lib/share";
 import { askToMessage, haptic, hapticNotify } from "../lib/telegram";
 import { setThemeChoice, useThemeChoice, type ThemeChoice } from "../lib/theme";
 import { Chev, Notice, PageTitle } from "./common";
+import { ta } from "../lib/i18n-auctions";
+import { MyBans } from "./BanViews";
 import { ForYouSettings } from "./ForYouViews";
 
 /**
@@ -171,6 +173,13 @@ export function MenuView({
               label={w.followingWord}
               onClick={() => go({ name: "following" })}
             />
+            {/* Auctions (picture 7e): what they lead and what they won. */}
+            <Row
+              icon="gavel"
+              colour="#af52de"
+              label={ta().myBids}
+              onClick={() => nav.go({ name: "myBids" })}
+            />
           </div>
         </>
       )}
@@ -217,6 +226,18 @@ export function MenuView({
               colour="#ff3b30"
               label={w.buyerReports}
               onClick={() => nav.go({ name: "adminBuyerReports" })}
+            />
+            <Row
+              icon="gavel"
+              colour="#af52de"
+              label={ta().auctions}
+              onClick={() => nav.go({ name: "adminAuctions" })}
+            />
+            <Row
+              icon="block"
+              colour="#8e8e93"
+              label={ta().bans}
+              onClick={() => nav.go({ name: "adminBans" })}
             />
           </div>
           <div className="gl">{w.secMoney}</div>
@@ -522,6 +543,7 @@ export function SettingsView({ me, setMe, nav }: { me: Me; setMe: (m: Me) => voi
           </p>
         </>
       )}
+      <MyBans nav={nav} />
       <p className="lead">{w.settingsFoot}</p>
       {deleteError && <Notice text={deleteError} error />}
       <div className="g">

@@ -1,5 +1,6 @@
 import { useRef, useState, type CSSProperties } from "react";
-import { kindName, useKinds } from "../lib/kinds";
+import { kindFor, kindName, useKinds } from "../lib/kinds";
+import { ta } from "../lib/i18n-auctions";
 import type { Nav } from "../App";
 import { Icon } from "../components/Icon";
 import { api, ApiError, type Look, type Me } from "../lib/api";
@@ -27,6 +28,7 @@ export function ManageShopView({ code, me, nav }: { code: string; me: Me; nav: N
   const w = t();
   const shop = me.shops.find((s) => s.code === code);
   const editor = shop?.role === "owner" || shop?.role === "manager";
+  const asks = kindFor(shop?.type, useKinds())?.mode === "ask";
   return (
     <div className="app">
       <PageTitle text={w.shopTab} />
@@ -66,6 +68,25 @@ export function ManageShopView({ code, me, nav }: { code: string; me: Me; nav: N
               <Icon name="megaphone" size={18} />
             </div>
             <span>{tc().title}</span>
+            <Chev />
+          </button>
+        )}
+        {editor && shop?.status !== "setup" && (
+          <button className="it" onClick={() => nav.go({ name: "manageAuctions", code })}>
+            <div className="tile" style={{ background: "#af52de" }}>
+              <Icon name="gavel" size={18} />
+            </div>
+            <span>{ta().auctions}</span>
+            <Chev />
+          </button>
+        )}
+        {/* Cars, rentals and houses take no orders, so nobody can buy them together. */}
+        {editor && shop?.status !== "setup" && !asks && (
+          <button className="it" onClick={() => nav.go({ name: "manageGroups", code })}>
+            <div className="tile" style={{ background: "#30b0c7" }}>
+              <Icon name="people" size={18} />
+            </div>
+            <span>{ta().together}</span>
             <Chev />
           </button>
         )}

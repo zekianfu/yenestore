@@ -161,6 +161,16 @@ import {
   type EntryKind,
 } from "./views/MoneyViews";
 import { ChannelPostsView, ChannelView, ChannelsView, FollowPostView } from "./views/ChannelViews";
+import { AuctionFinishView, AuctionsView, AuctionView, MyBidsView } from "./views/AuctionViews";
+import {
+  NewAuctionView,
+  ShopAuctionsView,
+  ShopAuctionView,
+  type AuctionStart,
+} from "./views/ShopAuctionViews";
+import { GroupJoinView, GroupOfferView, GroupView, ShopGroupsView } from "./views/GroupViews";
+import { AdminAuctionsView, AdminBanChangeView, AdminBansView, AdminBanView } from "./views/BanViews";
+import type { Ban, BanArea } from "./lib/auctions";
 import { CreditAddView, CreditPersonView, CreditView } from "./views/CreditViews";
 import { DayView, SellView, StockItemView, StockView, type StockShow } from "./views/SellViews";
 import { tm } from "./lib/i18n-money";
@@ -209,6 +219,31 @@ export type Route =
   | { name: "manageChannel"; code: string; id: number }
   | { name: "manageChannelFollow"; code: string; id: number }
   | { name: "manageChannelPosts"; code: string; id?: number }
+  /** Auctions, buy together and bans (2 Jan 2027). */
+  | { name: "auctions" }
+  | { name: "auction"; id: string }
+  | { name: "auctionFinish"; id: string }
+  | { name: "myBids" }
+  | { name: "group"; id: string }
+  | { name: "groupJoin"; code: string; id: string; group?: string; variantId?: number }
+  | { name: "manageAuctions"; code: string }
+  | { name: "manageAuctionNew"; code: string; again?: AuctionStart; productId?: string }
+  | { name: "manageAuction"; code: string; id: number; note?: string }
+  | { name: "manageGroups"; code: string }
+  | { name: "manageGroup"; code: string; id?: string }
+  | { name: "adminAuctions" }
+  | { name: "adminBans"; user?: number; shop?: number; title?: string }
+  | {
+      name: "adminBan";
+      user?: number;
+      shop?: number;
+      flag?: number;
+      area?: BanArea;
+      person?: string;
+      shopName?: string;
+      days: number;
+    }
+  | { name: "adminBanChange"; ban: Ban }
   | { name: "computerApprove"; code: string }
   | { name: "computers" }
   | { name: "manageOrder"; code: string; number: number }
@@ -788,6 +823,9 @@ export function App() {
     />
   );
 
+  const roleAt = (c: string) =>
+    (me.shops.find((s) => s.code === c)?.role ?? "staff") as "owner" | "manager" | "staff";
+
   // Arrow, not a function declaration, so TypeScript keeps route and me narrowed inside.
   const page = () => {
     if (pc) {
@@ -1268,6 +1306,45 @@ export function App() {
         return <CustomerView code={route.code} id={route.id} nav={nav} />;
       case "manageCodes":
         return <CodesView code={route.code} me={me} nav={nav} />;
+      case "auctions":
+        return <AuctionsView nav={nav} />;
+      case "auction":
+        return <AuctionView key={route.id} id={route.id} me={me} setMe={setMe} nav={nav} />;
+      case "auctionFinish":
+        return <AuctionFinishView id={route.id} me={me} setMe={setMe} nav={nav} />;
+      case "myBids":
+        return <MyBidsView nav={nav} />;
+      case "group":
+        return <GroupView key={route.id} id={route.id} nav={nav} />;
+      case "groupJoin":
+        return <GroupJoinView {...route} me={me} setMe={setMe} nav={nav} />;
+      case "manageAuctions":
+        return <ShopAuctionsView code={route.code} role={roleAt(route.code)} nav={nav} />;
+      case "manageAuctionNew":
+        return <NewAuctionView code={route.code} again={route.again} productId={route.productId} nav={nav} />;
+      case "manageAuction":
+        return (
+          <ShopAuctionView
+            key={route.id}
+            code={route.code}
+            id={route.id}
+            note={route.note}
+            role={roleAt(route.code)}
+            nav={nav}
+          />
+        );
+      case "manageGroups":
+        return <ShopGroupsView code={route.code} role={roleAt(route.code)} nav={nav} />;
+      case "manageGroup":
+        return <GroupOfferView code={route.code} id={route.id} nav={nav} />;
+      case "adminAuctions":
+        return <AdminAuctionsView nav={nav} />;
+      case "adminBans":
+        return <AdminBansView user={route.user} shop={route.shop} title={route.title} nav={nav} />;
+      case "adminBan":
+        return <AdminBanView {...route} nav={nav} />;
+      case "adminBanChange":
+        return <AdminBanChangeView ban={route.ban} nav={nav} />;
       case "manageChannels":
         return <ChannelsView code={route.code} nav={nav} />;
       case "manageChannel":

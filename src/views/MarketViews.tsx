@@ -1,3 +1,5 @@
+import { AuctionsRow } from "./AuctionViews";
+import { MyGroups } from "./GroupViews";
 import { useEffect, useState, type ReactNode } from "react";
 import { kindName, useKinds, type ShopKind } from "../lib/kinds";
 import { useSealsOn } from "../lib/seal";
@@ -269,6 +271,7 @@ export function MarketHomeView({ me, nav }: { me: Me; nav: Nav }) {
       ) : (
         <>
           {d.forYou && <ForYouRow list={d.forYou} nav={nav} />}
+          <AuctionsRow nav={nav} />
           <div className="sh">
             <b>{w.marketTopShops}</b>
             <button onClick={() => nav.tab({ name: "marketShops" })}>{w.allShops}</button>
@@ -377,6 +380,7 @@ export function MarketOrdersView({ nav }: { nav: Nav }) {
   return (
     <div className="app">
       <PageTitle text={w.myOrders} />
+      <MyGroups nav={nav} />
       {list.data.orders.length === 0 ? (
         <p className="empty">{w.noOrders}</p>
       ) : (

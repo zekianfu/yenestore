@@ -33,6 +33,9 @@ export function routeFor(entry: Entry, me: Me): Route {
         return { name: "managePage", code: shop.code };
       if (shop && entry.page === "channels" && shop.role !== "staff")
         return { name: "manageChannels", code: shop.code };
+      if (shop && entry.auctionId) return { name: "manageAuction", code: shop.code, id: entry.auctionId };
+      if (shop && entry.page === "auctions") return { name: "manageAuctions", code: shop.code };
+      if (shop && entry.page === "groups") return { name: "manageGroups", code: shop.code };
       if (shop && entry.page === "messages" && shop.role === "owner")
         return { name: "manageMessages", code: shop.code };
       // "See all" under new requests: that list, not Home.
@@ -58,6 +61,12 @@ export function routeFor(entry: Entry, me: Me): Route {
       return { name: "apply" };
     case "alerts":
       return entry.alertId ? { name: "alert", id: entry.alertId } : { name: "alerts" };
+    case "auctions":
+      return { name: "auctions" };
+    case "auction":
+      return { name: "auction", id: entry.id };
+    case "group":
+      return { name: "group", id: entry.id };
     case "search":
       return { name: "marketSearch", look: writeLook({ q: entry.q }) };
     case "admin":
@@ -92,11 +101,19 @@ export function stackFor(entry: Entry, me: Me): Route[] {
     case "manageMessages":
     case "manageChannels":
     case "managePage":
+    case "manageAuctions":
+    case "manageGroups":
       return shop ? [manageHome(shop), top] : [top];
     case "adminRequest":
     case "adminPayment":
     case "adminAd":
       return [{ name: "adminHome" }, top];
+    case "manageAuction":
+      return shop ? [manageHome(shop), { name: "manageAuctions", code: shop.code }, top] : [top];
+    case "auction":
+      return [{ name: "market" }, { name: "auctions" }, top];
+    case "auctions":
+    case "group":
     case "alerts":
     case "marketSearch":
       return [{ name: "market" }, top];
