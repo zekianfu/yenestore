@@ -3,6 +3,7 @@ import type { Nav } from "../App";
 import { Icon } from "../components/Icon";
 import { api, type AdminShop, type AdminShopRow, type Dashboard, type Me, type ShopFilter } from "../lib/api";
 import { t } from "../lib/i18n";
+import { ta } from "../lib/i18n-auctions";
 import { useLoad, useRefresh, when } from "../lib/load";
 import { amount, etb } from "../lib/money";
 import { haptic, hapticNotify } from "../lib/telegram";
@@ -387,6 +388,10 @@ export function AdminShopView({ id, nav }: { id: number; nav: Nav }) {
               onClick={() => nav.go({ name: "adminShopReviews", id: s.id, shopName: s.name })}
             >
               <span>{w.reviewsWord}</span>
+              <Chev />
+            </button>
+            <button className="it" onClick={() => nav.go({ name: "adminBans", shop: s.id, title: s.name })}>
+              <span>{ta().bans}</span>
               <Chev />
             </button>
           </div>

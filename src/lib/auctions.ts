@@ -98,6 +98,8 @@ export interface AuctionRules {
 }
 export interface ShopAuctions {
   auctions: AuctionCard[];
+  /** Versions that already have an auction that isn't finished. */
+  busy: number[];
   allowed: boolean;
   on: boolean;
   rules: AuctionRules;

@@ -262,7 +262,12 @@ export function NewAuctionView({
   if (!stock.data || !rules.data)
     return rules.error ? <Failed text={rules.error} retry={rules.reload} /> : <Loading />;
   const items = stock.data.items.filter(
-    (i) => i.shown && !i.hiddenByYeneStore && i.left > 0 && (!productId || i.publicId === productId),
+    (i) =>
+      i.shown &&
+      !i.hiddenByYeneStore &&
+      i.left > 0 &&
+      !rules.data!.busy.includes(i.variantId) &&
+      (!productId || i.publicId === productId),
   );
   const item = items.find((i) => i.variantId === (chosen ?? (items.length === 1 ? items[0]!.variantId : 0)));
   if (!item)
@@ -555,11 +560,11 @@ export function ShopAuctionView({
       <div className="stats">
         <div>
           <b>{d.bids}</b>
-          <small>{a.bidsWord}</small>
+          <small>{a.bidsCount(d.bids)}</small>
         </div>
         <div>
           <b>{d.people}</b>
-          <small>{a.people}</small>
+          <small>{a.peopleCount(d.people)}</small>
         </div>
         <div>
           <b>{d.opened}</b>

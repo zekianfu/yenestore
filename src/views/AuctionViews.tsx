@@ -85,7 +85,7 @@ export function AuctionsRow({ nav }: { nav: Nav }) {
         <b>{a.auctions}</b>
         <button onClick={() => nav.go({ name: "auctions" })}>{a.seeAll}</button>
       </div>
-      <div className="cards-x">
+      <div className="cards-x au-home">
         {list.data.rows
           .filter((x) => Date.parse(x.endsAt) > at)
           .map((x) => (
