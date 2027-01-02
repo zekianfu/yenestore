@@ -87,7 +87,9 @@ import { BlocksView } from "./views/BlocksView";
 import { PauseView } from "./views/PauseView";
 import { ProductView } from "./views/ProductView";
 import { ContactView, PoliciesView, SetupLinkView, SetupView, ShareKitView } from "./views/SetupViews";
-import { ShopAboutView, ShopView } from "./views/ShopView";
+import { ShopAboutView, ShopSearchView, ShopView } from "./views/ShopView";
+import { CategoriesView, FiltersView, MarketFindView, type FindRoute } from "./views/FindViews";
+import { lastLook, type AlertFind } from "./lib/find";
 import { AdminSearchView, ManageSearchView } from "./views/SearchViews";
 import {
   AdminTabBar,
@@ -145,7 +147,6 @@ import {
   ManageReviewsView,
   MarketHomeView,
   MarketOrdersView,
-  MarketSearchView,
   MarketShopsView,
   MarketTabBar,
   RateView,
@@ -168,8 +169,10 @@ import { allowLeave, leaveBlocked, setLeaveAsker } from "./lib/leave-guard";
 export type Route =
   | { name: "home" }
   | { name: "shop"; code: string }
-  | { name: "search"; code: string }
-  | { name: "product"; code: string; id: string; from?: "market" }
+  /** `look` is the search as text (lib/find.ts); `all` looks in every shop from inside this one. */
+  | { name: "search"; code: string; look?: string; all?: true }
+  | { name: "findFilters"; of: FindRoute; look: string; code?: string }
+  | { name: "product"; code: string; id: string; from?: "market"; found?: string }
   | { name: "cart"; code: string }
   | { name: "orders"; code: string }
   /** "Ask the seller" shops (kinds.png): the request form, and the buyer's requests there. */
@@ -274,7 +277,8 @@ export type Route =
   | { name: "appearance" }
   | { name: "message"; title: string; text?: string }
   | { name: "market" }
-  | { name: "marketSearch" }
+  | { name: "marketSearch"; look?: string }
+  | { name: "marketCategories" }
   | { name: "marketShops" }
   | { name: "marketOrders" }
   | { name: "reviews"; code: string }
@@ -297,7 +301,7 @@ export type Route =
   | { name: "adminAdPlace"; place: AdPlace }
   | { name: "adminHouseBanner" }
   | { name: "alert"; id: number }
-  | { name: "alertEdit"; id?: number; label?: string };
+  | { name: "alertEdit"; id?: number; label?: string; price?: number | null; find?: AlertFind };
 
 export interface Nav {
   go: (r: Route) => void;
@@ -305,6 +309,10 @@ export interface Nav {
   back: () => void;
   /** Back to this page if it is open below (closing the pages above it), else start again from it. */
   backTo: (r: Route) => void;
+  /** Back one page, which then shows this instead: new filters for the results under it. */
+  backWith: (r: Route) => void;
+  /** A tab: in this page's place, or back to it when it is right below. */
+  tab: (r: Route) => void;
 }
 
 /** Exchanges Telegram's signed data for an API session, and finds the saved language. */
@@ -507,6 +515,20 @@ export function App() {
           window.scrollTo(0, 0);
         }
       },
+      backWith: (r) => {
+        if (depth.current <= 1) return raw.replace(r);
+        cancelRestoreScroll();
+        depth.current -= 1;
+        setStack((s) => [...s.slice(0, -2), r]);
+        setMotion("pop");
+        window.scrollTo(0, 0);
+      },
+      tab: (r) => {
+        const under = stackNow.current.at(-2);
+        const codeOf = (x: Route) => ("code" in x ? x.code : undefined);
+        if (under?.name === r.name && codeOf(under) === codeOf(r)) raw.back();
+        else raw.replace(r);
+      },
     };
     // Any move away from a form with unsaved changes asks first.
     const ask = (move: () => void) => {
@@ -521,6 +543,8 @@ export function App() {
       replace: (r) => ask(() => raw.replace(r)),
       back: () => ask(() => raw.back()),
       backTo: (r) => ask(() => raw.backTo(r)),
+      backWith: (r) => ask(() => raw.backWith(r)),
+      tab: (r) => ask(() => raw.tab(r)),
     };
   }, []);
 
@@ -714,7 +738,10 @@ export function App() {
       active={active}
       cartCount={cart.reduce((n, i) => n + i.qty, 0)}
       ask={shops[c]?.shop.kind?.mode === "ask"}
-      onPick={(tab) => nav.replace({ name: tab, code: c })}
+      onPick={(tab) => {
+        const look = tab === "search" ? lastLook(c) : undefined;
+        nav.tab({ name: tab, code: c, ...(look ? { look } : {}) } as Route);
+      }}
       onExplore={shops[c]?.shop.otherShops === true ? () => nav.go({ name: "market" }) : undefined}
     />
   );
@@ -792,10 +819,14 @@ export function App() {
       case "marketSearch":
         return (
           <>
-            <MarketSearchView nav={nav} />
+            <MarketFindView look={route.look} me={me} nav={nav} />
             <MarketTabBar active="marketSearch" nav={nav} />
           </>
         );
+      case "marketCategories":
+        return <CategoriesView nav={nav} />;
+      case "findFilters":
+        return <FiltersView of={route.of} look={route.look} code={route.code} nav={nav} />;
       case "forYou":
         return <ForYouView nav={nav} />;
       case "marketShops":
@@ -847,7 +878,16 @@ export function App() {
       case "adminHouseBanner":
         return <AdminHouseBannerView nav={nav} />;
       case "alertEdit":
-        return <AlertEditView id={route.id} label={route.label} me={me} nav={nav} />;
+        return (
+          <AlertEditView
+            id={route.id}
+            label={route.label}
+            price={route.price}
+            find={route.find}
+            me={me}
+            nav={nav}
+          />
+        );
       case "reviews":
         return <ReviewsView code={route.code} shopName={shopPage?.shop.name ?? ""} />;
       case "rate":
@@ -1048,7 +1088,15 @@ export function App() {
       case "search":
         return (
           <>
-            <ShopView code={route.code} page={shopPage} loadShop={loadShop} nav={nav} searching />
+            <ShopSearchView
+              code={route.code}
+              page={shopPage}
+              loadShop={loadShop}
+              look={route.look}
+              all={route.all}
+              me={me}
+              nav={nav}
+            />
             {shopPage && tabs("search", route.code)}
           </>
         );
@@ -1058,6 +1106,7 @@ export function App() {
             code={route.code}
             id={route.id}
             fromMarket={route.from === "market"}
+            found={route.found}
             page={shopPage}
             loadShop={loadShop}
             nav={nav}
@@ -1419,13 +1468,47 @@ export function App() {
     ? "admin"
     : route.name.startsWith("manage") && route.name !== "managePick"
       ? "owner"
-      : ["shop", "search", "cart", "orders", "product", "order", "reviews", "rate", "report"].includes(
-            route.name,
-          )
+      : [
+            "shop",
+            "search",
+            "cart",
+            "orders",
+            "product",
+            "order",
+            "reviews",
+            "rate",
+            "report",
+            "shopList",
+            "shopAbout",
+          ].includes(route.name)
         ? "buyer"
-        : route.name.startsWith("market") || route.name.startsWith("alert") || route.name === "following"
+        : route.name.startsWith("market") ||
+            route.name.startsWith("alert") ||
+            route.name === "following" ||
+            route.name === "findFilters"
           ? "market"
           : "home";
+  // A search button on every buyer page that has no field of its own. From an item someone found
+  // in Yene Store it looks in every shop; in a shop, in that shop.
+  const searchFrom: Route | null = [
+    "marketShops",
+    "marketOrders",
+    "marketCategories",
+    "alerts",
+    "alert",
+    "following",
+    "forYou",
+  ].includes(route.name)
+    ? { name: "marketSearch" }
+    : route.name === "product" && route.from === "market"
+      ? { name: "marketSearch" }
+      : "code" in route &&
+          route.code &&
+          ["product", "shopList", "shopAbout", "reviews", "cart", "orders", "order", "requests"].includes(
+            route.name,
+          )
+        ? { name: "search", code: route.code }
+        : null;
   // The menu and its own pages (Settings, Language) have no menu button of their own.
   const showMenu =
     route.name !== "menu" &&
@@ -1486,6 +1569,7 @@ export function App() {
               ? () => nav.go({ name: "menu", area: menuArea, code: "code" in route ? route.code : undefined })
               : undefined
           }
+          onSearch={searchFrom ? () => nav.go(searchFrom) : undefined}
         >
           {route.name === "menu" && <PageTitle text={t().menuTitle} />}
           <ErrorBoundary page={route.name}>{page()}</ErrorBoundary>

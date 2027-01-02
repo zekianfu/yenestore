@@ -2,9 +2,12 @@ import { useEffect, useState, type ReactNode } from "react";
 import { kindName, useKinds, type ShopKind } from "../lib/kinds";
 import { useSealsOn } from "../lib/seal";
 import { Seal } from "./VerifyViews";
-import type { Nav } from "../App";
+import type { Nav, Route } from "../App";
+import { lastLook, writeLook } from "../lib/find";
+import { tf } from "../lib/i18n-find";
+import { FindBox, HomeFind } from "./FindViews";
 import { Icon, ProductArt } from "../components/Icon";
-import { CardPrice, RowPrice, SaleTag } from "../components/Price";
+import { CardPrice, SaleTag } from "../components/Price";
 import {
   api,
   ApiError,
@@ -87,14 +90,34 @@ function Stars({ n }: { n: number }) {
 }
 
 /** One listing: picture, name, grey line, price, then the shop it comes from. */
-export function ItemCard({ p, nav, plain }: { p: MarketItem; nav: Nav; plain?: boolean }) {
+export function ItemCard({
+  p,
+  nav,
+  plain,
+  found,
+  inShop,
+}: {
+  p: MarketItem;
+  nav: Nav;
+  plain?: boolean;
+  /** The words that found it. */
+  found?: string;
+  /** Among its own shop's items: the shop isn't named again. */
+  inShop?: boolean;
+}) {
   const w = t();
   return (
     <button
       className="card"
       onClick={() => {
         tapAd(p.ad);
-        nav.go({ name: "product", code: p.shop.code, id: p.publicId, from: "market" });
+        nav.go({
+          name: "product",
+          code: p.shop.code,
+          id: p.publicId,
+          ...(inShop ? {} : { from: "market" as const }),
+          ...(found ? { found } : {}),
+        });
       }}
     >
       <div className="ph">
@@ -107,7 +130,7 @@ export function ItemCard({ p, nav, plain }: { p: MarketItem; nav: Nav; plain?: b
       </div>
       {p.meta && <div className="cm">{p.meta}</div>}
       <CardPrice p={p} className={`pr${plain ? " plain" : ""}`} />
-      <ShopLine shop={p.shop} />
+      {!inShop && <ShopLine shop={p.shop} />}
     </button>
   );
 }
@@ -121,7 +144,7 @@ function shopFacts(s: MarketShop, kinds: ShopKind[] | null) {
 }
 
 /** One shop in a list (screen 3): circle, name, its facts and stars, an arrow. */
-function ShopRow({ s, nav }: { s: MarketShop; nav: Nav }) {
+export function ShopRow({ s, nav }: { s: MarketShop; nav: Nav }) {
   const kinds = useKinds();
   const seals = useSealsOn();
   return (
@@ -180,7 +203,11 @@ export function MarketTabBar({ active, nav }: { active: MarketTab; nav: Nav }) {
         <button
           key={tab.id}
           className={tab.id === active ? "on" : ""}
-          onClick={() => tab.id !== active && nav.replace({ name: tab.id })}
+          onClick={() => {
+            if (tab.id === active) return;
+            const look = tab.id === "marketSearch" ? lastLook() : undefined;
+            nav.tab({ name: tab.id, ...(look ? { look } : {}) } as Route);
+          }}
         >
           <Icon name={tab.icon} size={25} />
           {tab.label}
@@ -205,7 +232,6 @@ type Home =
 export function MarketHomeView({ me, nav }: { me: Me; nav: Nav }) {
   const w = t();
   const seals = useSealsOn();
-  const [type, setType] = useState<string | null>(null);
   const home = useLoad<Home>(
     () =>
       api<{
@@ -214,14 +240,14 @@ export function MarketHomeView({ me, nav }: { me: Me; nav: Nav }) {
         banners?: AdBanner[];
         bannerTiming?: BannerTiming;
         forYou?: ForYouList | null;
-      }>(`/market${type ? `?type=${type}` : ""}`).then(
+      }>("/market").then(
         (d) => ({ off: false as const, ...d }),
         (e: unknown) => {
           if (e instanceof ApiError && e.code === "feature_off") return { off: true as const };
           throw e;
         },
       ),
-    [type],
+    [],
   );
   if (home.data?.off) return <HomeView nav={nav} isAdmin={me.isAdmin} />;
   if (home.error && !home.data)
@@ -235,20 +261,17 @@ export function MarketHomeView({ me, nav }: { me: Me; nav: Nav }) {
   return (
     <div className="app plain">
       <PageTitle text={w.yeneStore} />
-      <button className="search" onClick={() => nav.replace({ name: "marketSearch" })}>
-        <Icon name="search" size={18} />
-        <span className="ph-text">{w.searchAllShops}</span>
-      </button>
+      <FindBox text={tf().looking} onOpen={() => nav.go({ name: "marketSearch" })} />
       {d?.banners && <AdBanners banners={d.banners} timing={d.bannerTiming} nav={nav} />}
-      <TypeChips type={type} onPick={setType} />
+      {d && <HomeFind nav={nav} />}
       {!d ? (
         <Loading />
       ) : (
         <>
-          {d.forYou && <ForYouRow key={type ?? "all"} list={d.forYou} nav={nav} />}
+          {d.forYou && <ForYouRow list={d.forYou} nav={nav} />}
           <div className="sh">
             <b>{w.marketTopShops}</b>
-            <button onClick={() => nav.replace({ name: "marketShops" })}>{w.allShops}</button>
+            <button onClick={() => nav.tab({ name: "marketShops" })}>{w.allShops}</button>
           </div>
           {d.topShops.length === 0 ? (
             <p className="empty">{w.noShopsYet}</p>
@@ -276,7 +299,9 @@ export function MarketHomeView({ me, nav }: { me: Me; nav: Nav }) {
           )}
           <div className="sh">
             <b>{w.newListings}</b>
-            <button onClick={() => nav.replace({ name: "marketSearch" })}>{w.seeAll}</button>
+            <button onClick={() => nav.go({ name: "marketSearch", look: writeLook({ sort: "new" }) })}>
+              {w.seeAll}
+            </button>
           </div>
           {d.newItems.length === 0 ? (
             <p className="empty">{w.noListingsYet}</p>
@@ -290,127 +315,6 @@ export function MarketHomeView({ me, nav }: { me: Me; nav: Nav }) {
         </>
       )}
       <MarketTabBar active="market" nav={nav} />
-    </div>
-  );
-}
-
-/** Screen 2: one search across every open shop, products or shops. */
-export function MarketSearchView({ nav }: { nav: Nav }) {
-  const w = t();
-  const [q, setQ] = useRemembered("market:search:q", "");
-  const [debounced, setDebounced] = useState(() => q.trim());
-  const [tab, setTab] = useRemembered<"items" | "shops">("market:search:tab", "items");
-  useEffect(() => {
-    const id = setTimeout(() => setDebounced(q.trim()), 300);
-    return () => clearTimeout(id);
-  }, [q]);
-  const found = useLoad(
-    () =>
-      debounced
-        ? api<{ items: MarketItem[]; shops: MarketShop[] }>(
-            `/market/search?q=${encodeURIComponent(debounced)}`,
-          )
-        : Promise.resolve({ items: [], shops: [] }),
-    [debounced],
-  );
-  const d = found.data;
-  return (
-    <div className="app plain">
-      <PageTitle text={w.search} />
-      <label className="search">
-        <Icon name="search" size={18} />
-        <input
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder={w.searchAllShops}
-          enterKeyHint="search"
-          autoFocus
-          maxLength={60}
-        />
-      </label>
-      <div className="seg" style={{ margin: "0 16px 14px" }}>
-        <button className={tab === "items" ? "s" : ""} onClick={() => setTab("items")}>
-          {w.productsWord}
-        </button>
-        <button className={tab === "shops" ? "s" : ""} onClick={() => setTab("shops")}>
-          {w.shopsWord}
-        </button>
-      </div>
-      {found.error ? (
-        <Failed text={found.error} retry={found.reload} />
-      ) : !d ? (
-        <Loading />
-      ) : !debounced ? null : tab === "items" ? (
-        d.items.length === 0 ? (
-          <>
-            <p className="empty">{w.noResults}</p>
-            <TellMeRow words={debounced} nav={nav} />
-          </>
-        ) : (
-          <>
-            <div className="g">
-              {d.items.map((p) => (
-                <button
-                  key={`${p.shop.code}/${p.publicId}`}
-                  className="ci"
-                  onClick={() => {
-                    tapAd(p.ad);
-                    nav.go({ name: "product", code: p.shop.code, id: p.publicId, from: "market" });
-                  }}
-                >
-                  <div className="ph">
-                    <ProductArt src={p.photo} type={p.shop.type} size={34} />
-                  </div>
-                  <div className="m">
-                    <div className="n">
-                      {p.name}
-                      {p.ad ? <AdTag /> : null}
-                    </div>
-                    {p.meta && <div className="v">{p.meta}</div>}
-                    <ShopLine shop={p.shop} />
-                  </div>
-                  <RowPrice p={p} />
-                </button>
-              ))}
-            </div>
-            <p className="p1note">{w.noStarsNote}</p>
-            <TellMeRow words={debounced} nav={nav} />
-          </>
-        )
-      ) : d.shops.length === 0 ? (
-        <p className="empty">{w.noResults}</p>
-      ) : (
-        <div className="g">
-          {d.shops.map((s) => (
-            <ShopRow key={s.code} s={s} nav={nav} />
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-/** I1 (alerts.png): under a search, one row that saves it as an alert. */
-function TellMeRow({ words, nav }: { words: string; nav: Nav }) {
-  const w = t();
-  return (
-    <div className="g">
-      <button
-        className="it tall"
-        onClick={() => {
-          haptic();
-          nav.go({ name: "alertEdit", label: words });
-        }}
-      >
-        <div className="tile" style={{ background: "#ff9500" }}>
-          <Icon name="bell" size={17} />
-        </div>
-        <span>
-          {w.alertTellMe}
-          <small className="sub">{w.alertTellMeNote(words)}</small>
-        </span>
-        <Chev />
-      </button>
     </div>
   );
 }

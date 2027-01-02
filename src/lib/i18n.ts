@@ -1269,7 +1269,6 @@ const en = {
   // Marketplace and reviews (design-renders-2026-12-25/marketplace.png).
   yeneStore: "Yene Store",
   homeTab: "Home",
-  searchAllShops: "Search all shops",
   findAShop: "Find a shop",
   marketTopShops: "Top shops",
   newListings: "New listings",
@@ -1277,7 +1276,6 @@ const en = {
   shopsWord: "Shops",
   noShopsYet: "No shops here yet.",
   noListingsYet: "No listings yet.",
-  noStarsNote: "Shops without reviews yet show no stars.",
   newShop: "New",
   similarElsewhere: "Similar in other shops",
   reviewsWord: "Reviews",
@@ -1336,8 +1334,6 @@ const en = {
   } as Record<string, string>,
   // Item alerts (alerts.png)
   alertsTitle: "Alerts",
-  alertTellMe: "Tell me when new ones come in",
-  alertTellMeNote: (words: string) => `A message when "${words}" is listed, back in stock or cheaper`,
   newAlert: "New alert",
   editAlert: "Edit alert",
   lookingFor: "Looking for",

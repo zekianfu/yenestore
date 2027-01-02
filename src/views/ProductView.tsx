@@ -26,6 +26,8 @@ interface Props {
   onAdd: (item: CartItem) => void;
   /** Opened from the marketplace: similar items show even if this shop's plan hides other shops. */
   fromMarket?: boolean;
+  /** The words that found it: only counted, for "What people search for". */
+  found?: string;
   /** Opens "Report this item" (with the item's name). Left out for the shop's own team. */
   onReport?: (name: string) => void;
 }
@@ -54,11 +56,15 @@ export function ProductView({
   cartCount,
   onAdd,
   fromMarket = false,
+  found,
   onReport,
 }: Props) {
   const w = t();
   const shopData = useLoad(() => (page ? Promise.resolve(page) : loadShop(code)), [code]);
-  const product = useLoad(() => api<Product>(`/shops/${code}/products/${id}`), [code, id]);
+  const product = useLoad(
+    () => api<Product>(`/shops/${code}/products/${id}${found ? `?found=${encodeURIComponent(found)}` : ""}`),
+    [code, id],
+  );
   const [picked, setPicked] = useState<string[]>([]);
   const [toast, setToast] = useState("");
   const [photo, setPhoto] = useState(0);

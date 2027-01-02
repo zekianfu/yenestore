@@ -183,11 +183,14 @@ const BarSlots = createContext<{ title: HTMLElement | null; right: HTMLElement |
 export function TopBar({
   onMenu,
   onBack,
+  onSearch,
   children,
 }: {
   onMenu?: () => void;
   /** On a computer, where Telegram has no Back button of its own. */
   onBack?: () => void;
+  /** Buyers' pages without a search field of their own. */
+  onSearch?: () => void;
   children: ReactNode;
 }) {
   const w = t();
@@ -230,6 +233,7 @@ export function TopBar({
           <h2 className="tb-t" ref={setTitle} />
           <div className="tb-r">
             <span className="tb-slot" ref={setRight} />
+            {onSearch && <SearchButton onClick={onSearch} />}
             <YeneMark size={30} label="Yene Store" />
           </div>
         </div>
@@ -288,7 +292,7 @@ export function ManageTabBar({
   );
 }
 
-/** Search for an order or a product, on the right of those pages' top bar. */
+/** Search, on the right of a page's top bar. */
 export function SearchButton({ onClick }: { onClick: () => void }) {
   return (
     <button

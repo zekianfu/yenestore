@@ -44,6 +44,20 @@ export function useLoad<T>(load: () => Promise<T>, deps: unknown[]) {
   return { data, error, reload: () => setN((x) => x + 1), setData: setOwn };
 }
 
+const shownBefore = new Map<string, unknown>();
+/**
+ * The same, for lists many people see alike: what they were last time shows at once, and is replaced
+ * when the new answer comes. In memory only.
+ */
+export function useKeptLoad<T>(key: string, load: () => Promise<T>) {
+  const r = useLoad(async () => {
+    const d = await load();
+    shownBefore.set(key, d);
+    return d;
+  }, [key]);
+  return { ...r, data: r.data ?? (shownBefore.get(key) as T | undefined) ?? null };
+}
+
 /**
  * Reloads every few seconds while the app is on screen. Nothing is fetched while Telegram has the
  * app in the background, and it loads once at once when the person comes back.

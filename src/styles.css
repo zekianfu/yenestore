@@ -6051,3 +6051,427 @@ select.pc-b {
 .it small.sub.red-text {
   color: var(--red);
 }
+
+/*
+ * Search (1 Jan 2027, design-renders-2027-01-01-search): the field, rows while typing, results,
+ * filters, and the categories on the Yene Store home.
+ */
+.sf {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 46px;
+  margin: 12px 16px 16px;
+  padding: 0 13px;
+  width: calc(100% - 32px);
+  border-radius: 14px;
+  background: var(--fill);
+  color: var(--grey);
+  font-size: 16.5px;
+  letter-spacing: -0.2px;
+  text-align: left;
+}
+.sf > svg {
+  flex: none;
+}
+.sf > span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sf input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  letter-spacing: inherit;
+}
+.sf input::placeholder {
+  color: var(--grey);
+}
+.sf:focus-within {
+  outline: 1.5px solid var(--a);
+}
+.sf-x {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 46px;
+  margin-right: -13px;
+  flex: none;
+}
+.sf-x i {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--mute);
+  color: var(--bg);
+}
+.sf-line {
+  display: flex;
+  align-items: center;
+}
+.sf-line .sf {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+}
+.sf-no {
+  flex: none;
+  height: 46px;
+  margin: -4px 4px 0 -12px;
+  padding: 0 12px;
+  font-size: 16px;
+  color: var(--a-ink, var(--a));
+}
+.find > .seg {
+  margin: 0 16px 16px;
+}
+.fd {
+  padding-bottom: 20px;
+}
+.fd .sh {
+  padding-top: 4px;
+}
+.find .chips.wrap {
+  padding-bottom: 4px;
+}
+.sg {
+  display: flex;
+  align-items: center;
+  position: relative;
+  min-height: 48px;
+  font-size: 16.5px;
+  letter-spacing: -0.2px;
+}
+.sg + .sg::before {
+  content: "";
+  position: absolute;
+  left: 54px;
+  right: 0;
+  top: 0;
+  border-top: 0.5px solid var(--line);
+}
+.sg-main {
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 6px 20px;
+  text-align: left;
+}
+.sg-main:active,
+.sg-fill:active {
+  background: var(--press, var(--track));
+}
+.sg-main > svg,
+.sg-fill {
+  color: var(--grey);
+  flex: none;
+}
+.sg-main > span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.sg-main > .chev {
+  flex: none;
+}
+.sg-main b {
+  font-weight: 600;
+}
+.sg-main small {
+  display: block;
+  margin-top: 1px;
+  font-size: 13px;
+  color: var(--grey);
+}
+.sg-main em {
+  font-style: normal;
+  font-size: 15px;
+  color: var(--grey);
+}
+.sg-fill {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 48px;
+}
+.sg.p .sg-main {
+  min-height: 62px;
+  padding-left: 16px;
+}
+.sg.p + .sg.p::before {
+  left: 74px;
+}
+.sg .ph {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  flex: none;
+  overflow: hidden;
+  color: var(--a);
+  display: grid;
+  place-items: center;
+}
+.sg .ph img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.fd-list .fd {
+  padding-top: 18px;
+  padding-bottom: 0;
+}
+.fd-shops {
+  padding-bottom: 12px;
+}
+.cards-x {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 0 16px 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.cards-x::-webkit-scrollbar {
+  display: none;
+}
+.cards-x .card {
+  width: 132px;
+  flex: none;
+}
+.cards-x .ct {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.find .hint {
+  margin: 0 20px 16px;
+  font-size: 15.5px;
+  line-height: 1.45;
+  color: var(--grey2);
+}
+.find .hint b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.find .hint button {
+  color: var(--a-ink, var(--a));
+  font-weight: 600;
+}
+.und {
+  display: flex;
+  gap: 8px;
+  padding: 0 16px 12px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.und::-webkit-scrollbar {
+  display: none;
+}
+.und button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex: none;
+  height: 34px;
+  padding: 0 11px 0 14px;
+  border-radius: 17px;
+  background: var(--at);
+  color: var(--a-ink, var(--a));
+  font-size: 14.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.ctl {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 20px 8px;
+  font-size: 15px;
+  color: var(--grey);
+}
+.ctl > span {
+  flex: 1;
+  white-space: nowrap;
+}
+.ctl button {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 34px;
+  color: var(--a-ink, var(--a));
+  font-size: 15px;
+  font-weight: 600;
+}
+.ctl button i {
+  display: grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 10px;
+  background: var(--a);
+  color: #fff;
+  font-style: normal;
+  font-size: 12.5px;
+}
+.find > .g {
+  margin-bottom: 16px;
+}
+.sheet .it .ck {
+  color: var(--a-ink, var(--a));
+  display: grid;
+}
+/* The Filters page */
+.app.filters {
+  padding-bottom: calc(110px + var(--safe-b));
+}
+.app.filters > section:first-of-type {
+  padding-top: 10px;
+}
+.two-in {
+  display: flex;
+  gap: 10px;
+  padding: 0 16px;
+}
+.two-in label {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 46px;
+  padding: 0 14px;
+  border-radius: 14px;
+  background: var(--card2);
+  font-size: 16px;
+}
+.two-in span {
+  color: var(--grey);
+  font-size: 14.5px;
+}
+.two-in input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: right;
+}
+.two-in input::placeholder {
+  color: var(--grey);
+}
+.rng {
+  position: relative;
+  height: 28px;
+  margin: 8px 30px 18px;
+}
+.rng::before,
+.rng i {
+  content: "";
+  position: absolute;
+  top: 12px;
+  height: 4px;
+  border-radius: 2px;
+}
+.rng::before {
+  left: 0;
+  right: 0;
+  background: var(--track);
+}
+.rng i {
+  background: var(--a);
+}
+.rng input {
+  position: absolute;
+  left: -14px;
+  width: calc(100% + 28px);
+  height: 28px;
+  margin: 0;
+  background: none;
+  pointer-events: none;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.rng input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #fff;
+  border: 0.5px solid #c7c7cc;
+  pointer-events: auto;
+  cursor: pointer;
+}
+.rng input::-moz-range-thumb {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #fff;
+  border: 0.5px solid #c7c7cc;
+  pointer-events: auto;
+}
+.app.filters .chips .chip:not(.s):not(.g *):not(.sheet *) {
+  background: var(--card2);
+}
+.filters .box {
+  flex: none;
+}
+.filters .it.more {
+  color: var(--a-ink, var(--a));
+}
+.filters .bar .clear {
+  flex: none;
+  width: auto;
+  padding: 0 28px;
+}
+.filters .bar .wait {
+  opacity: 0.75;
+}
+/* The Yene Store home */
+.cats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: start;
+  gap: 14px 10px;
+  padding: 4px 16px 22px;
+}
+.cats button {
+  text-align: center;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: -0.1px;
+  overflow-wrap: anywhere;
+}
+.cats span {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  margin-bottom: 6px;
+  border-radius: 20px;
+  overflow: hidden;
+  background: var(--fill);
+  color: var(--a);
+}
+.cats img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.cats-wait {
+  height: 240px;
+}

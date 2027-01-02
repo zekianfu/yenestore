@@ -9,6 +9,7 @@
 import { kindName, useKinds } from "../lib/kinds";
 import { useState } from "react";
 import type { Nav } from "../App";
+import type { AlertFind } from "../lib/find";
 import { Icon, ProductArt } from "../components/Icon";
 import { RowPrice } from "../components/Price";
 import { api, type AlertDetail, type ItemAlert, type Me } from "../lib/api";
@@ -308,16 +309,28 @@ export function AlertView({ id, nav }: { id: number; nav: Nav }) {
 export function AlertEditView({
   id,
   label: startLabel,
+  price: startPrice,
+  find,
   me,
   nav,
 }: {
   id?: number;
   label?: string;
+  /** Whole ETB. */
+  price?: number | null;
+  /** The search it is saved from, with its filters. */
+  find?: AlertFind;
   me: Me;
   nav: Nav;
 }) {
   const kinds = useKinds();
   const w = t();
+  const blank = {
+    label: startLabel ?? "",
+    price: startPrice ? String(startPrice) : "",
+    type: null,
+    area: null,
+  };
   const existing = useLoad(() => (id ? api<AlertDetail>(`/alerts/${id}`) : Promise.resolve(null)), [id]);
   const areas = useLoad(() => api<{ areas: string[] }>("/alerts/areas"), []);
   const [form, setForm] = useState<{
@@ -325,7 +338,7 @@ export function AlertEditView({
     price: string;
     type: string | null;
     area: string | null;
-  } | null>(id ? null : { label: startLabel ?? "", price: "", type: null, area: null });
+  } | null>(id ? null : blank);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   // What the form opened with, so Back asks first only when something was changed.
@@ -339,7 +352,7 @@ export function AlertEditView({
           area: was.area,
         }
       : null
-    : { label: startLabel ?? "", price: "", type: null, area: null };
+    : blank;
   useLeaveGuard(!busy && form !== null && opened !== null && JSON.stringify(form) !== JSON.stringify(opened));
   if (existing.error) return <Failed text={existing.error} retry={existing.reload} />;
   if (id && !form && existing.data) {
@@ -372,7 +385,16 @@ export function AlertEditView({
       };
       const r = id
         ? await api<{ id: number }>(`/alerts/${id}`, { method: "PUT", body })
-        : await api<{ id: number }>("/alerts", { body });
+        : await api<{ id: number }>("/alerts", {
+            body: {
+              ...body,
+              // Words changed here are looked for as they are, without the search's filters.
+              find:
+                find && body.label === (startLabel ?? "").trim()
+                  ? find
+                  : { q: body.label, f: "", minPrice: null, sale: false },
+            },
+          });
       hapticNotify("success");
       allowLeave();
       if (id) nav.back();
