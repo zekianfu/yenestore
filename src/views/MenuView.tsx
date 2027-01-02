@@ -10,6 +10,7 @@ import { initials } from "../lib/initials";
 import { manageHome } from "../lib/start-stack";
 import { shareCard } from "../lib/share";
 import { ts } from "../lib/i18n-sell";
+import { tb } from "../lib/i18n-buy";
 import { useLoad, useOffFeatures } from "../lib/load";
 import { askToMessage, haptic, hapticNotify } from "../lib/telegram";
 import { setThemeChoice, useThemeChoice, type ThemeChoice } from "../lib/theme";
@@ -175,6 +176,9 @@ export function MenuView({
           <div className="g">
             {showMarket && (
               <Row icon="globe" colour="#2a78c0" label={w.explore} onClick={() => go({ name: "market" })} />
+            )}
+            {!off.has("saved") && (
+              <Row icon="heart" colour="#ff2d55" label={tb().saved} onClick={() => go({ name: "saved" })} />
             )}
             {/* Item alerts (alerts.png, I3): a buyer's saved searches, wherever Yene Store shows. */}
             <Row icon="bell" colour="#ff9500" label={w.alertsTitle} onClick={() => go({ name: "alerts" })} />

@@ -1,4 +1,5 @@
-import { storageGet, storageSet } from "./telegram";
+import type { ApiError } from "./api";
+import { storageAll, storageGet, storageSet } from "./telegram";
 
 /**
  * One cart per shop, saved in Telegram's CloudStorage (it follows the buyer to their other
@@ -17,7 +18,16 @@ export interface CartItem {
 const key = (shopCode: string) => `cart_${shopCode}`;
 
 export async function loadCart(shopCode: string): Promise<CartItem[]> {
-  const raw = await storageGet(key(shopCode));
+  return read(await storageGet(key(shopCode)));
+}
+
+/** The carts of every shop, for the one cart of all shops. */
+export async function loadCarts(): Promise<Record<string, CartItem[]>> {
+  const all = await storageAll(key(""));
+  return Object.fromEntries(Object.entries(all).map(([k, raw]) => [k.slice(key("").length), read(raw)]));
+}
+
+function read(raw: string | null): CartItem[] {
   if (!raw) return [];
   try {
     const parsed = JSON.parse(raw) as unknown;
@@ -46,6 +56,30 @@ export function setQty(items: CartItem[], variantId: number, qty: number): CartI
   return qty <= 0
     ? items.filter((i) => i.variantId !== variantId)
     : items.map((i) => (i.variantId === variantId ? { ...i, qty } : i));
+}
+
+/**
+ * After "out of stock": what is gone is taken out and what is short is lowered, with the names, so
+ * the buyer isn't left guessing which item stopped the order.
+ */
+export function afterNoStock(items: CartItem[], err: ApiError) {
+  const gone = (err.fields?.variantIds ?? []) as number[];
+  const short = (err.fields?.short ?? []) as Array<{ variantId: number; left: number; busy: boolean }>;
+  const removed: string[] = [];
+  const lowered: string[] = [];
+  const next = items.flatMap((i) => {
+    const s = short.find((x) => x.variantId === i.variantId);
+    if (gone.includes(i.variantId) || (s && !s.busy && s.left <= 0)) {
+      removed.push(i.productName);
+      return [];
+    }
+    if (s && !s.busy && s.left < i.qty) {
+      lowered.push(i.productName);
+      return [{ ...i, qty: s.left }];
+    }
+    return [i];
+  });
+  return { items: next, removed, lowered };
 }
 
 export const cartCount = (items: CartItem[]) => items.reduce((n, i) => n + i.qty, 0);

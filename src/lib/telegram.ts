@@ -171,6 +171,28 @@ export async function storageSet(key: string, value: string): Promise<void> {
   }
 }
 
+/** Everything kept under keys that start with these letters, on Telegram's side or this device. */
+export async function storageAll(prefix: string): Promise<Record<string, string>> {
+  const found: Record<string, string> = {};
+  safe(() => {
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i)!;
+      if (key.startsWith(prefix)) found[key] = localStorage.getItem(key) ?? "";
+    }
+  });
+  if (isInTelegram()) {
+    try {
+      const keys = (await cloudStorage.getKeys()).filter((k) => k.startsWith(prefix));
+      // Telegram's copy follows the person to their other devices, so it wins.
+      if (keys.length)
+        for (const [k, v] of Object.entries(await cloudStorage.getItems(keys))) if (v) found[k] = v;
+    } catch {
+      // The copy on this device is enough.
+    }
+  }
+  return found;
+}
+
 /** Whether this Telegram can send a card the bot prepared (Mini Apps 8.0 and later). */
 export function canShareMessage(): boolean {
   return isInTelegram() && safeValue(() => shareMessage.isAvailable(), false);

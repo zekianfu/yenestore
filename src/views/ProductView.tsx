@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { Nav } from "../App";
+import { Heart } from "../components/Heart";
 import { Icon, ProductArt } from "../components/Icon";
 import { api, type Me, type Product, type ShopPage } from "../lib/api";
 import type { CartItem } from "../lib/cart";
@@ -180,6 +181,7 @@ export function ProductView({
             </div>
           ))}
         </div>
+        <Heart code={code} id={id} className="sharebtn over heartbtn" onFail={setToast} />
         {p.link && (
           <button
             className="sharebtn over"
@@ -389,7 +391,7 @@ export function ProductView({
             <button
               className="circ"
               aria-label={w.cart}
-              onClick={() => nav.go({ name: "cart", code })}
+              onClick={() => nav.go(fromMarket ? { name: "marketCart" } : { name: "cart", code })}
               style={{ position: "relative" }}
             >
               <Icon name="bag" size={22} />

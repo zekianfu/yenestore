@@ -5,6 +5,7 @@ import { Icon, ProductArt } from "../components/Icon";
 import { api, ApiError, type BuyerOrder, type CartLine, type Me, type ShopPage } from "../lib/api";
 import { sharePhone } from "../lib/phone";
 import {
+  afterNoStock,
   cartTotal,
   checkoutKey,
   forgetCheckoutKey,
@@ -276,22 +277,7 @@ export function CartView({ code, page, loadShop, nav, items, me, setMe, onQty, o
       // and name them, so the buyer isn't left guessing which item stopped the order.
       let told = "";
       if (err instanceof ApiError && err.code === "out_of_stock") {
-        const goneIds = (err.fields?.variantIds ?? []) as number[];
-        const short = (err.fields?.short ?? []) as Array<{ variantId: number; left: number; busy: boolean }>;
-        const removed: string[] = [];
-        const lowered: string[] = [];
-        const next = items.flatMap((i) => {
-          const s = short.find((x) => x.variantId === i.variantId);
-          if (goneIds.includes(i.variantId) || (s && !s.busy && s.left <= 0)) {
-            removed.push(i.productName);
-            return [];
-          }
-          if (s && !s.busy && s.left < i.qty) {
-            lowered.push(i.productName);
-            return [{ ...i, qty: s.left }];
-          }
-          return [i];
-        });
+        const { items: next, removed, lowered } = afterNoStock(items, err);
         if (removed.length || lowered.length) {
           onReplace(next);
           told = [

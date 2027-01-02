@@ -19,7 +19,16 @@ import {
   type Setup,
   type ShopPage,
 } from "./lib/api";
-import { addToCart, loadCart, saveCart, setQty, type CartItem } from "./lib/cart";
+import { addToCart, cartCount, loadCart, loadCarts, saveCart, setQty, type CartItem } from "./lib/cart";
+import { CartCount } from "./lib/basket";
+import {
+  MarketCartView,
+  MarketCheckoutView,
+  MarketOrdersView,
+  OrderedView,
+  SavedView,
+  type Placed,
+} from "./views/BuyViews";
 import { accentFor, textAccent, tint } from "./lib/colour";
 import { useTheme } from "./lib/theme";
 import { LANGUAGES, setLanguage, t } from "./lib/i18n";
@@ -160,7 +169,6 @@ import {
   AdminShopReviewsView,
   ManageReviewsView,
   MarketHomeView,
-  MarketOrdersView,
   MarketShopsView,
   MarketTabBar,
   RateView,
@@ -348,6 +356,11 @@ export type Route =
   | { name: "marketCategories" }
   | { name: "marketShops" }
   | { name: "marketOrders" }
+  /** Saved items, and one cart and checkout for all shops (views/BuyViews.tsx). */
+  | { name: "saved" }
+  | { name: "marketCart"; missing?: string[] }
+  | { name: "marketCheckout" }
+  | { name: "marketOrdered"; orders: Placed[] }
   | { name: "reviews"; code: string }
   | { name: "rate"; code: string; id: string }
   | { name: "manageReviews"; code: string }
@@ -771,25 +784,49 @@ export function App() {
     document.documentElement.style.setProperty("--at", tint(color, theme));
   }, [pc, shopPage?.shop.accentColor, managedColour, theme]);
 
-  const cartsLoaded = useRef(new Set<string>());
-  const loadShop = useCallback(async (c: string) => {
-    const page = await api<ShopPage>(`/shops/${c}`);
-    setShops((s) => ({ ...s, [c]: page }));
-    if (!cartsLoaded.current.has(c)) {
-      cartsLoaded.current.add(c);
-      const items = await loadCart(c);
-      setCarts((s) => ({ ...s, [c]: s[c] ?? items }));
-    }
-    return page;
+  // Each shop's cart is read from the phone once. Nothing is written over it before that.
+  const cartsRead = useRef(new Map<string, Promise<void>>());
+  const [cartsReady, setCartsReady] = useState(false);
+  const needCart = useCallback((c: string) => {
+    const reading =
+      cartsRead.current.get(c) ??
+      loadCart(c).then((items) => setCarts((s) => (s[c] ? s : { ...s, [c]: items })));
+    cartsRead.current.set(c, reading);
+    return reading;
   }, []);
+  // The marketplace's Cart tab counts every shop's cart.
+  const buying = state === "ready" && !pc;
+  useEffect(() => {
+    if (!buying) return;
+    void loadCarts()
+      .then((all) => {
+        for (const c of Object.keys(all))
+          if (!cartsRead.current.has(c)) cartsRead.current.set(c, Promise.resolve());
+        setCarts((s) => ({ ...all, ...s }));
+      })
+      .finally(() => setCartsReady(true));
+  }, [buying]);
+  const loadShop = useCallback(
+    async (c: string) => {
+      const page = await api<ShopPage>(`/shops/${c}`);
+      setShops((s) => ({ ...s, [c]: page }));
+      await needCart(c);
+      return page;
+    },
+    [needCart],
+  );
 
-  const updateCart = useCallback((c: string, fn: (items: CartItem[]) => CartItem[]) => {
-    setCarts((s) => {
-      const next = fn(s[c] ?? []);
-      void saveCart(c, next);
-      return { ...s, [c]: next };
-    });
-  }, []);
+  const updateCart = useCallback(
+    (c: string, fn: (items: CartItem[]) => CartItem[]) =>
+      void needCart(c).then(() =>
+        setCarts((s) => {
+          const next = fn(s[c] ?? []);
+          void saveCart(c, next);
+          return { ...s, [c]: next };
+        }),
+      ),
+    [needCart],
+  );
 
   const chooseLanguage = async (l: Language) => {
     setLanguage(l);
@@ -837,6 +874,7 @@ export function App() {
   if (needLanguage) return <LanguageView onPick={(l) => void chooseLanguage(l)} />;
 
   const cart = code ? (carts[code] ?? []) : [];
+  const allInCarts = Object.values(carts).reduce((n, items) => n + cartCount(items), 0);
   // Cars, rentals and houses take requests, not orders: the owner's first tab shows them.
   const askShop = (c: string) => kindFor(me?.shops.find((s) => s.code === c)?.type, kinds)?.mode === "ask";
   const tabs = (active: BuyerTab, c: string) => (
@@ -949,12 +987,45 @@ export function App() {
       case "marketOrders":
         return (
           <>
-            <MarketOrdersView nav={nav} />
+            <MarketOrdersView nav={nav} onUpdate={updateCart} />
             <MarketTabBar active="marketOrders" nav={nav} />
           </>
         );
       case "alerts":
         return <AlertsView nav={nav} />;
+      case "saved":
+        return (
+          <>
+            <SavedView nav={nav} onAdd={updateCart} />
+            <MarketTabBar active="market" nav={nav} />
+          </>
+        );
+      case "marketCart":
+        return (
+          <>
+            <MarketCartView
+              carts={carts}
+              ready={cartsReady}
+              missing={route.missing}
+              nav={nav}
+              onUpdate={updateCart}
+            />
+            <MarketTabBar active="marketCart" nav={nav} />
+          </>
+        );
+      case "marketCheckout":
+        return (
+          <MarketCheckoutView
+            carts={carts}
+            ready={cartsReady}
+            me={me}
+            setMe={setMe}
+            nav={nav}
+            onUpdate={updateCart}
+          />
+        );
+      case "marketOrdered":
+        return <OrderedView orders={route.orders} me={me} nav={nav} />;
       case "marketDeals":
         return (
           <>
@@ -1264,7 +1335,7 @@ export function App() {
             page={shopPage}
             loadShop={loadShop}
             nav={nav}
-            cartCount={cart.reduce((n, i) => n + i.qty, 0)}
+            cartCount={route.from === "market" ? allInCarts : cart.reduce((n, i) => n + i.qty, 0)}
             onReport={
               me.shops.some((s) => s.code === route.code)
                 ? undefined
@@ -1744,6 +1815,7 @@ export function App() {
             route.name.startsWith("alert") ||
             route.name.startsWith("myEarnings") ||
             route.name === "following" ||
+            route.name === "saved" ||
             route.name === "findFilters"
           ? "market"
           : "home";
@@ -1752,6 +1824,8 @@ export function App() {
   const searchFrom: Route | null = [
     "marketShops",
     "marketOrders",
+    "marketCart",
+    "saved",
     "marketCategories",
     "alerts",
     "alert",
@@ -1819,7 +1893,7 @@ export function App() {
   }
 
   return (
-    <>
+    <CartCount value={allInCarts}>
       <OfflineBar />
       <div key={`${stack.length}:${JSON.stringify(route)}`} className={`page ${motion}`}>
         <TopBar
@@ -1837,7 +1911,7 @@ export function App() {
       {leaving && (
         <LeaveSheet onStay={() => setLeaving(null)} onLeave={() => (setLeaving(null), leaving())} />
       )}
-    </>
+    </CartCount>
   );
 }
 

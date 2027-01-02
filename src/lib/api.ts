@@ -1424,6 +1424,13 @@ export interface MarketOrder {
   firstPhoto: string | null;
   moreItems: number;
   itemCount: number;
+  /** What the buyer told about this order, if anything. */
+  problem: "open" | "team" | "closed" | null;
+  canTell: boolean;
+  canReview: boolean;
+  canOrderAgain: boolean;
+  /** The first item's id while a question about it can be asked. */
+  askAbout: string | null;
 }
 export interface Review {
   id: number;

@@ -1,5 +1,4 @@
 import { AuctionsRow } from "./AuctionViews";
-import { MyGroups } from "./GroupViews";
 import { useEffect, useState, type ReactNode } from "react";
 import { kindName, useKinds, type ShopKind } from "../lib/kinds";
 import { useSealsOn } from "../lib/seal";
@@ -17,7 +16,6 @@ import {
   type BuyerOrder,
   type ForYouList,
   type MarketItem,
-  type MarketOrder,
   type MarketShop,
   type Me,
   type Review,
@@ -25,13 +23,13 @@ import {
 } from "../lib/api";
 import { t } from "../lib/i18n";
 import { initials } from "../lib/initials";
-import { useLoad, when } from "../lib/load";
-import { etb } from "../lib/money";
+import { useLoad } from "../lib/load";
+import { useCartCount } from "../lib/basket";
 import { haptic, hapticNotify } from "../lib/telegram";
 import { HomeView } from "./ApplyView";
 import { AdBanners, AdTag, type BannerTiming } from "./AdViews";
 import { tapAd } from "../lib/ads";
-import { Chev, Failed, ItemThumb, Loading, Notice, PageTitle, NeedLetters } from "./common";
+import { Chev, Failed, Loading, Notice, PageTitle, NeedLetters } from "./common";
 import { letters } from "../lib/letters";
 import { useRemembered } from "../lib/remember";
 import { ForYouRow } from "./ForYouViews";
@@ -197,14 +195,16 @@ function TypeChips({ type, onPick }: { type: string | null; onPick: (t: string |
   );
 }
 
-/** The marketplace's own tabs: Home, Search, Shops, Orders. */
-export type MarketTab = "market" | "marketSearch" | "marketShops" | "marketOrders";
+/** The marketplace's own tabs: Home, Search, Shops, Cart (of all shops), Orders. */
+export type MarketTab = "market" | "marketSearch" | "marketShops" | "marketCart" | "marketOrders";
 export function MarketTabBar({ active, nav }: { active: MarketTab; nav: Nav }) {
   const w = t();
+  const inCarts = useCartCount();
   const tabs = [
     { id: "market" as const, label: w.homeTab, icon: "home" },
     { id: "marketSearch" as const, label: w.search, icon: "search" },
     { id: "marketShops" as const, label: w.shopsTab, icon: "shop" },
+    { id: "marketCart" as const, label: w.cart, icon: "cart" },
     { id: "marketOrders" as const, label: w.orders, icon: "doc" },
   ];
   return (
@@ -221,6 +221,7 @@ export function MarketTabBar({ active, nav }: { active: MarketTab; nav: Nav }) {
         >
           <Icon name={tab.icon} size={25} />
           {tab.label}
+          {tab.id === "marketCart" && inCarts > 0 && <i className="badge">{inCarts}</i>}
         </button>
       ))}
     </nav>
@@ -372,50 +373,6 @@ export function MarketShopsView({ nav }: { nav: Nav }) {
         <div className="g">
           {list.data.shops.map((s) => (
             <ShopRow key={s.code} s={s} nav={nav} />
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-const chip = (s: string) => (s === "delivered" ? "ok" : s === "cancelled" ? "no" : s === "new" ? "wa" : "ac");
-
-/** The marketplace's Orders tab: the buyer's orders from every shop. */
-export function MarketOrdersView({ nav }: { nav: Nav }) {
-  const w = t();
-  const list = useLoad(() => api<{ orders: MarketOrder[] }>("/market/orders"), []);
-  if (list.error) return <Failed text={list.error} retry={list.reload} />;
-  if (!list.data) return <Loading />;
-  return (
-    <div className="app">
-      <PageTitle text={w.myOrders} />
-      <MyGroups nav={nav} />
-      {list.data.orders.length === 0 ? (
-        <p className="empty">{w.noOrders}</p>
-      ) : (
-        <div className="g">
-          {list.data.orders.map((o) => (
-            <button
-              key={`${o.shop.code}/${o.publicId}`}
-              className="or pic"
-              onClick={() => nav.go({ name: "order", code: o.shop.code, id: o.publicId })}
-            >
-              <ItemThumb src={o.firstPhoto} type={o.shop.type} />
-              <div className="m">
-                <b>{o.firstItem ?? w.orderShort(o.number)}</b>
-                <div className="v">
-                  {[o.moreItems > 0 && w.moreItems(o.moreItems), o.shop.name, when(o.createdAt)]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </div>
-                <div className="ft">
-                  <span>{etb(o.totalSantim)}</span>
-                  <span className={`cp ${chip(o.status)}`}>{w.status[o.status]}</span>
-                </div>
-              </div>
-              <Chev />
-            </button>
           ))}
         </div>
       )}

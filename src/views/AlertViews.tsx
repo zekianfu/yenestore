@@ -42,6 +42,16 @@ function Bell({ grey }: { grey?: boolean }) {
 
 /** I3: the buyer's alerts, active first, then ended ones that can be started again. */
 export function AlertsView({ nav }: { nav: Nav }) {
+  return (
+    <div className="app">
+      <PageTitle text={t().alertsTitle} />
+      <AlertsList nav={nav} />
+    </div>
+  );
+}
+
+/** The list itself: on its own page, and under "Searches" on the Saved page. */
+export function AlertsList({ nav, aboveTabs = false }: { nav: Nav; aboveTabs?: boolean }) {
   const kinds = useKinds();
   const w = t();
   const list = useLoad(() => api<{ on: boolean; limit: number; alerts: ItemAlert[] }>("/alerts"), []);
@@ -65,8 +75,7 @@ export function AlertsView({ nav }: { nav: Nav }) {
   const active = d?.alerts.filter((a) => !a.ended) ?? [];
   const ended = d?.alerts.filter((a) => a.ended) ?? [];
   return (
-    <div className="app">
-      <PageTitle text={w.alertsTitle} />
+    <>
       {list.error ? (
         <Failed text={list.error} retry={list.reload} />
       ) : !d ? (
@@ -173,9 +182,9 @@ export function AlertsView({ nav }: { nav: Nav }) {
         </>
       )}
       {d?.on && active.length < d.limit && (
-        <Fab label={w.newAlert} onClick={() => nav.go({ name: "alertEdit" })} />
+        <Fab label={w.newAlert} aboveTabs={aboveTabs} onClick={() => nav.go({ name: "alertEdit" })} />
       )}
-    </div>
+    </>
   );
 }
 

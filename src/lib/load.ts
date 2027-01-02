@@ -121,6 +121,13 @@ export function useOffFeatures(): Set<string> {
 }
 const EMPTY = new Set<string>();
 
+/** What to tell a person about a failed tap. */
+export const errorText = (e: unknown) => (e instanceof Error && e.message ? e.message : t().errSomething);
+
+/** The colour of an order's step in a list. */
+export const orderChip = (s: string) =>
+  s === "delivered" ? "ok" : s === "cancelled" ? "no" : s === "new" ? "wa" : "ac";
+
 /** The value once it has stopped changing for a moment (a search box, sent once typing pauses). */
 export function useDebounced(value: string, ms = 300) {
   const [v, setV] = useState(value);
