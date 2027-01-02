@@ -4,6 +4,7 @@ import { Icon, ProductArt } from "../components/Icon";
 import { api, ApiError, type Me } from "../lib/api";
 import {
   bidChoices,
+  depositFor,
   personColour,
   type AuctionCard,
   type AuctionFull,
@@ -12,10 +13,12 @@ import {
   type BidRow,
   type MyAuction,
   type MyBan,
+  type MyDeposit,
 } from "../lib/auctions";
 import { clockGap, countdown, leftWords, soonAt } from "../lib/clock";
 import { t } from "../lib/i18n";
 import { ta } from "../lib/i18n-auctions";
+import { tdp } from "../lib/i18n-deposit";
 import { initials } from "../lib/initials";
 import { kindName, useKinds } from "../lib/kinds";
 import { stepTime, useKeptLoad, useLoad, useRefresh } from "../lib/load";
@@ -27,6 +30,7 @@ import { askToMessage, haptic, hapticNotify } from "../lib/telegram";
 import { toSantim } from "../lib/variants";
 import { Chev, Failed, ItemThumb, Loading, Notice, PageTitle, Toast } from "./common";
 import { Switch } from "./DeliveryView";
+import { DepositSheet } from "./DepositViews";
 import { MarketTabBar, ShopLine } from "./MarketViews";
 import { Ask, Row } from "./MoneyParts";
 import { useWhere } from "../lib/where";
@@ -254,7 +258,9 @@ export function AuctionView({
   const left = page.data ? Date.parse(page.data.endsAt) - now : 0;
   // Close to the end everyone is watching the price; before that it changes slowly.
   const running = page.data?.status === "open" || page.data?.status === "checking";
-  const [sheet, setSheet] = useState<null | "bid" | "buy" | "all">(null);
+  const [sheet, setSheet] = useState<null | "bid" | "buy" | "all" | "deposit">(null);
+  // The bid they were making when a deposit was missing.
+  const [want, setWant] = useState<number | null>(null);
   const { reload } = page;
   useRefresh(() => running && reload(), left < 5 * 60_000 ? 3_000 : 10_000);
   const [toast, setToast] = useState("");
@@ -273,6 +279,14 @@ export function AuctionView({
   const begun = Date.parse(d.startsAt) <= now;
   const canBid = open && begun && !d.own && d.shop.open;
   const ban = rules.data?.bans.find((b) => b.areas.includes("auction"));
+  /** Opens the deposit sheet when their deposit doesn't cover this much; true when it did. */
+  const needsDeposit = (santim: number) => {
+    if (!d.deposit || santim <= d.deposit.upToSantim) return false;
+    setError(null);
+    setWant(santim);
+    setSheet("deposit");
+    return true;
+  };
   const act = async (run: () => Promise<AuctionFull>, done?: () => void) => {
     setBusy(true);
     setError(null);
@@ -356,6 +370,9 @@ export function AuctionView({
         </p>
       )}
       {open && !d.mine.leading && d.mine.topSantim !== null && <p className="au-note no">{a.passed}</p>}
+      {open && d.deposit && d.deposit.waitingSantim > 0 && (
+        <p className="au-note">{tdp().checking(etb(d.deposit.waitingSantim))}</p>
+      )}
       {open && d.bids > 0 && !d.reserveMet && <p className="au-note">{a.reserveNot}</p>}
 
       {d.bids > 0 && (
@@ -385,7 +402,12 @@ export function AuctionView({
       {canBid && !ban && (
         <div className="bar">
           {d.buyNowSantim !== null && (
-            <button className="pill grey" onClick={() => setSheet("buy")}>
+            <button
+              className="pill grey"
+              onClick={() => {
+                if (!needsDeposit(d.buyNowSantim!)) setSheet("buy");
+              }}
+            >
               {a.buyNow(amount(d.buyNowSantim))}
             </button>
           )}
@@ -394,7 +416,7 @@ export function AuctionView({
             onClick={() => {
               haptic("medium");
               setError(null);
-              setSheet("bid");
+              if (d.mine.leading || !needsDeposit(d.nextSantim)) setSheet("bid");
             }}
           >
             {d.mine.leading ? a.raise : a.bid(amount(d.nextSantim))}
@@ -411,6 +433,7 @@ export function AuctionView({
           busy={busy}
           error={error}
           onClose={() => setSheet(null)}
+          onDeposit={needsDeposit}
           onBid={(body) =>
             act(
               () => api<AuctionFull>(`/auctions/${id}/bids`, { body }),
@@ -427,6 +450,16 @@ export function AuctionView({
           busy={busy}
           onYes={() => void act(() => api<AuctionFull>(`/auctions/${id}/buy`, { body: {} }))}
           onNo={() => setSheet(null)}
+        />
+      )}
+      {sheet === "deposit" && d.deposit && canBid && (
+        <DepositSheet
+          pct={d.deposit.pct}
+          hasSantim={d.deposit.hasSantim}
+          waitingSantim={d.deposit.waitingSantim}
+          startSantim={want}
+          onClose={() => setSheet(null)}
+          onPay={(p) => nav.go({ name: "depositPay", ...p, auctionId: d.id })}
         />
       )}
       {sheet === "all" && <AllBids id={id} onClose={() => setSheet(null)} />}
@@ -506,6 +539,7 @@ function BidSheet({
   busy,
   error,
   onBid,
+  onDeposit,
   onClose,
 }: {
   d: AuctionFull;
@@ -515,6 +549,8 @@ function BidSheet({
   busy: boolean;
   error: string | null;
   onBid: (body: { amountSantim: number; maxSantim: number | null; sure: boolean }) => Promise<void>;
+  /** Goes to the deposit when this much isn't covered yet. */
+  onDeposit: (santim: number) => boolean;
   onClose: () => void;
 }) {
   const a = ta();
@@ -538,6 +574,8 @@ function BidSheet({
     (other === null || (whole(typed) && typed! >= d.nextSantim)) &&
     (!auto || (whole(max) && max! >= bid)) &&
     (!leading || auto);
+  const needs = Math.max(bid, max ?? 0);
+  const short = d.deposit && ok && needs > d.deposit.upToSantim ? needs : null;
   const send = async (certain: boolean) => {
     if (!certain && !leading && bid >= d.nextSantim * 5) return setSure(bid);
     setSure(null);
@@ -630,13 +668,22 @@ function BidSheet({
             {!me.phone && <PhoneRow f={where} />}
           </div>
           {where.error && <Notice text={where.error} error />}
+          {short !== null && (
+            <p className="au-note">
+              {tdp().needMore(etb(depositFor(short, d.deposit!.pct) - d.deposit!.hasSantim))}
+            </p>
+          )}
           <div className="au-safe">
             <b>{a.promise}</b>
             {rules && a.promiseNote(rules.noBuyTimes, a.days(rules.noBuyDays))}
           </div>
           <div style={{ padding: "0 16px" }}>
-            <button className="pill blue" disabled={!ok || busy} onClick={() => void send(false)}>
-              {busy ? t().loading : leading ? a.saveLimit : a.bid(etb(bid))}
+            <button
+              className="pill blue"
+              disabled={!ok || busy}
+              onClick={() => (short !== null ? onDeposit(short) : void send(false))}
+            >
+              {busy ? t().loading : short !== null ? tdp().title : leading ? a.saveLimit : a.bid(etb(bid))}
             </button>
           </div>
         </>
@@ -776,6 +823,7 @@ export function MyBidsView({ nav }: { nav: Nav }) {
     return { ...d, gap: clockGap(d.now) };
   }, []);
   useRefresh(list.reload, 20_000);
+  const deposit = useLoad(() => api<MyDeposit>("/deposit").catch(() => null), []);
   if (list.error && !list.data) return <Failed text={list.error} retry={list.reload} />;
   if (!list.data) return <Loading />;
   const at = now + list.data.gap;
@@ -796,6 +844,17 @@ export function MyBidsView({ nav }: { nav: Nav }) {
   return (
     <div className="app">
       <PageTitle text={a.myBids} />
+      {deposit.data && (deposit.data.pct > 0 || deposit.data.balanceSantim > 0) && (
+        <div className="g">
+          <Row
+            icon="cash"
+            colour="#ff9500"
+            label={tdp().mine}
+            value={etb(deposit.data.balanceSantim)}
+            onClick={() => nav.go({ name: "myDeposit" })}
+          />
+        </div>
+      )}
       {list.data.auctions.length === 0 && (
         <>
           <p className="empty">{a.noMyBids}</p>

@@ -6596,6 +6596,52 @@ select.pc-b {
 .au-safe b {
   display: block;
 }
+/* My deposit (picture 9c): the amount, how much of it is in use, and the two halves. */
+.dp-big {
+  text-align: center;
+  padding: 14px 24px 18px;
+}
+.dp-big > b {
+  display: block;
+  font-size: 34px;
+  letter-spacing: -1px;
+}
+.dp-big > span {
+  font-size: 15.5px;
+  color: var(--grey2);
+}
+.dp-meter {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--track);
+  margin: 14px 0 0;
+  overflow: hidden;
+}
+.dp-meter i {
+  display: block;
+  height: 100%;
+  background: var(--a);
+}
+.dp-two {
+  display: flex;
+  gap: 10px;
+  padding: 0 16px 18px;
+}
+.dp-two > div {
+  flex: 1;
+  border-radius: 18px;
+  background: var(--card);
+  padding: 12px 14px;
+}
+.dp-two small {
+  display: block;
+  font-size: 13.5px;
+  color: var(--grey2);
+}
+.dp-two b {
+  font-size: 19px;
+  letter-spacing: -0.3px;
+}
 .au-two {
   display: flex;
   gap: 10px;

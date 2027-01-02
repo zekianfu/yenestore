@@ -94,6 +94,7 @@ import {
   DealTopView,
   MarketDealsView,
 } from "./views/DealsViews";
+import { AdminReturnView, DepositPayView, MyDepositView } from "./views/DepositViews";
 import { AdminEarnView, EarnPayView, MyEarningsView, ShareEarnView } from "./views/EarnViews";
 import { WholesaleListView, WholesaleView } from "./views/WholesaleViews";
 import { tds } from "./lib/i18n-deals";
@@ -260,6 +261,10 @@ export type Route =
   | { name: "auction"; id: string }
   | { name: "auctionFinish"; id: string }
   | { name: "myBids" }
+  /** The deposit to bid, paying it, and sending it back (the team). */
+  | { name: "myDeposit" }
+  | { name: "depositPay"; santim: number; upToSantim: number; auctionId: string | null }
+  | { name: "adminReturn"; id: number }
   | { name: "group"; id: string }
   | { name: "groupJoin"; code: string; id: string; group?: string; variantId?: number }
   | { name: "manageAuctions"; code: string }
@@ -1505,6 +1510,12 @@ export function App() {
         return <AuctionFinishView id={route.id} me={me} setMe={setMe} nav={nav} />;
       case "myBids":
         return <MyBidsView nav={nav} />;
+      case "myDeposit":
+        return <MyDepositView nav={nav} />;
+      case "depositPay":
+        return <DepositPayView {...route} nav={nav} />;
+      case "adminReturn":
+        return <AdminReturnView id={route.id} nav={nav} />;
       case "group":
         return <GroupView key={route.id} id={route.id} nav={nav} />;
       case "groupJoin":

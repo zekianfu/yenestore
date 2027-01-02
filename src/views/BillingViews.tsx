@@ -1,5 +1,6 @@
 import { PAID_TOOLS } from "../lib/auctions";
 import { ta } from "../lib/i18n-auctions";
+import { tdp } from "../lib/i18n-deposit";
 import { useRef, useState } from "react";
 import type { Nav } from "../App";
 import { Icon } from "../components/Icon";
@@ -1004,10 +1005,26 @@ export function AdminPaymentsView({ nav, tab: start }: { nav: Nav; tab?: Payment
         <Failed text={list.error} retry={list.reload} />
       ) : !list.data ? (
         <Loading />
-      ) : list.data.payments.length === 0 ? (
+      ) : list.data.payments.length === 0 && !list.data.returns?.length ? (
         <p className="empty">{w.noPayments}</p>
       ) : (
         <div className="g">
+          {list.data.returns?.map((r) => (
+            <button key={`r${r.id}`} className="or" onClick={() => nav.go({ name: "adminReturn", id: r.id })}>
+              <div className="tile" style={{ background: "#ff9500" }}>
+                <Icon name="again" size={18} />
+              </div>
+              <div className="m">
+                <b>{r.name}</b>
+                <div className="v">{[tdp().askedBack, when(r.at)].join(" · ")}</div>
+              </div>
+              <div className="rt">
+                <b>{amount(r.santim)}</b>
+                <span className="cp ac">{tdp().returnStatus.waiting}</span>
+              </div>
+              <Chev />
+            </button>
+          ))}
           {list.data.payments.map((p) => (
             <button key={p.id} className="or" onClick={() => nav.go({ name: "adminPayment", id: p.id })}>
               <div
@@ -1022,7 +1039,9 @@ export function AdminPaymentsView({ nav, tab: start }: { nav: Nav; tab?: Payment
                           ? "var(--dealtile)"
                           : p.kind === "thing"
                             ? "#ff9500"
-                            : "#34c759",
+                            : p.kind === "deposit" || p.kind === "hosting"
+                              ? "#af52de"
+                              : "#34c759",
                 }}
               >
                 <Icon
@@ -1033,13 +1052,19 @@ export function AdminPaymentsView({ nav, tab: start }: { nav: Nav; tab?: Payment
                         ? "clock"
                         : p.kind === "thing"
                           ? "tag"
-                          : "cash"
+                          : p.kind === "deposit" || p.kind === "hosting"
+                            ? "gavel"
+                            : "cash"
                   }
                   size={18}
                 />
               </div>
               <div className="m">
-                <b>{p.thingName ?? p.shopName ?? w.requestNumber(p.applicationId ?? 0)}</b>
+                <b>
+                  {(p.kind === "deposit" ? p.personName : p.thingName) ??
+                    p.shopName ??
+                    w.requestNumber(p.applicationId ?? 0)}
+                </b>
                 <div className="v">
                   {[
                     p.kind === "opening"
@@ -1050,7 +1075,13 @@ export function AdminPaymentsView({ nav, tab: start }: { nav: Nav; tab?: Payment
                           ? [tds().topPayment, p.itemName].filter(Boolean).join(", ")
                           : p.kind === "thing"
                             ? ts().oneMorePayment
-                            : [p.planName, p.months ? w.nMonths(p.months) : null].filter(Boolean).join(", "),
+                            : p.kind === "deposit"
+                              ? tdp().deposit
+                              : p.kind === "hosting"
+                                ? [tdp().hostFee, p.itemName].filter(Boolean).join(", ")
+                                : [p.planName, p.months ? w.nMonths(p.months) : null]
+                                    .filter(Boolean)
+                                    .join(", "),
                     w.payMethod[p.method],
                     when(p.createdAt),
                   ].join(" · ")}
@@ -1176,14 +1207,20 @@ export function AdminPaymentView({ id, me, nav }: { id: number; me: Me; nav: Nav
   const isPlan = p.kind === "plan";
   // A fee for one more thing (views/ThingViews.tsx) is confirmed here too, like a plan.
   const isThing = p.kind === "thing";
-  const canCheck = p.status === "waiting" && (isPlan || isThing || p.kind === "deal");
+  const canCheck = p.status === "waiting" && ["plan", "thing", "deal", "deposit", "hosting"].includes(p.kind);
   const canRefund = p.status === "to_refund" && me.platformRole === "super_admin";
   return (
     <div className="app" style={{ paddingBottom: canCheck || canRefund ? 190 : 40 }}>
       <PageTitle text={etb(p.amountSantim)} />
       {error && <Notice text={error} error />}
       <div className="g nt lvs">
-        {isThing ? null : p.shopName ? (
+        {p.kind === "deposit" ? (
+          <button className="it kv" onClick={() => nav.go({ name: "adminBuyer", id: p.submittedBy })}>
+            <span>{tdp().person}</span>
+            <em>{p.personName ?? "–"}</em>
+            <Chev />
+          </button>
+        ) : isThing ? null : p.shopName ? (
           <button className="it kv" onClick={() => p.shopId && nav.go({ name: "adminShop", id: p.shopId })}>
             <span>{w.shopWord}</span>
             <em>{p.shopName}</em>
@@ -1223,7 +1260,11 @@ export function AdminPaymentView({ id, me, nav }: { id: number; me: Me; nav: Nav
                 ? [p.planName, p.months ? w.nMonths(p.months) : null].filter(Boolean).join(", ")
                 : p.kind === "deal"
                   ? [tds().topPayment, p.itemName].filter(Boolean).join(", ")
-                  : w.openingFee}
+                  : p.kind === "hosting"
+                    ? [tdp().hostFee, p.itemName].filter(Boolean).join(", ")
+                    : p.kind === "deposit"
+                      ? tdp().deposit
+                      : w.openingFee}
             </em>
           </div>
         )}

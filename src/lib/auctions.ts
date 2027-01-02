@@ -1,8 +1,8 @@
 /** Auctions, buy together and bans (2 Jan 2027): what the server answers, and small sums for the pages. */
-import type { MarketShop } from "./api";
+import type { MarketShop, PayMethod, PayTo } from "./api";
 import { ta } from "./i18n-auctions";
 
-export type AuctionStatus = "open" | "checking" | "won" | "sold" | "lapsed" | "unsold" | "stopped";
+export type AuctionStatus = "paying" | "open" | "checking" | "won" | "sold" | "lapsed" | "unsold" | "stopped";
 export interface AuctionCard {
   number: number;
   id: string;
@@ -66,6 +66,8 @@ export interface AuctionFull {
     winUntil: string | null;
     orderId: string | null;
   };
+  /** What their deposit lets them bid here. Null = this auction asks for no deposit. */
+  deposit: { pct: number; upToSantim: number; hasSantim: number; waitingSantim: number } | null;
 }
 export type MyAuction = Omit<AuctionCard, "number"> & {
   topSantim: number | null;
@@ -89,20 +91,31 @@ export interface ShopAuctionFull extends AuctionCard {
   orderNumber: number | null;
   next: { name: string; santim: number } | null;
   checking: boolean;
+  /** Cars, rentals and houses: until then the shop says if the winner bought it. */
+  sayUntil: string | null;
   stopReason: string | null;
   now: string;
 }
 export interface AuctionRules {
   maxDays: number;
   finishHours: number;
+  /** 0 = no deposit. */
+  depositPct: number;
+  /** 0 = free for every shop. */
+  hostFeeSantim: number;
+  freeVerified: boolean;
 }
 export interface ShopAuctions {
   auctions: AuctionCard[];
   /** Versions that already have an auction that isn't finished. */
   busy: number[];
-  allowed: boolean;
   on: boolean;
   rules: AuctionRules;
+  /** What this shop pays to host one auction now. */
+  feeSantim: number;
+  verified: boolean;
+  payTo: PayTo;
+  methods: PayMethod[];
   now: string;
 }
 export interface AdminAuctions {
@@ -130,6 +143,54 @@ export function bidChoices(a: Pick<AuctionFull, "nextSantim" | "stepSantim" | "b
     .map((n) => a.nextSantim + n * a.stepSantim)
     .filter((v, i) => i === 0 || a.buyNowSantim === null || v < a.buyNowSantim);
 }
+
+// ── The deposit to bid ───────────────────────────────────────
+
+export interface MyDeposit {
+  pct: number;
+  balanceSantim: number;
+  inUseSantim: number;
+  freeSantim: number;
+  upToSantim: number;
+  holds: Array<{
+    /** lead: the highest bid, or their limit. won: until they bought it. mark: the team decides. */
+    why: "lead" | "won" | "mark";
+    santim: number;
+    ofSantim: number;
+    auctionId: string | null;
+    name: string | null;
+    photoUrl: string | null;
+  }>;
+  moves: Array<{ id: number; kind: "paid" | "back" | "kept" | "lost"; santim: number; at: string }>;
+  waiting: Array<{ id: number; santim: number; at: string }>;
+  goingBackSantim: number;
+  payTo: PayTo;
+  methods: PayMethod[];
+}
+export interface DepositReturn {
+  id: number;
+  userId: number;
+  name: string;
+  phone: string | null;
+  santim: number;
+  status: "waiting" | "sent" | "failed";
+  reference: string | null;
+  note: string | null;
+  at: string;
+  decidedAt: string | null;
+  paid: Array<{ id: number; amountSantim: number; method: PayMethod; reference: string; at: string }>;
+}
+/** The same sums as the server's deposit-wallet.ts: up to a whole birr, and down to one. */
+export const depositFor = (santim: number, pct: number) => Math.ceil((santim * pct) / 10_000) * 100;
+export const coveredBy = (santim: number, pct: number) =>
+  pct > 0 ? Math.floor(Math.max(0, santim) / pct) * 100 : 0;
+/** The least anyone can send at once. */
+export const LEAST_DEPOSIT = 10_00;
+/** What is still to pay before someone can bid this much. */
+export const depositToPay = (santim: number, pct: number, has: number) => {
+  const miss = depositFor(santim, pct) - has;
+  return miss <= 0 ? 0 : Math.max(miss, LEAST_DEPOSIT);
+};
 
 // ── Buy together ─────────────────────────────────────────────
 
@@ -255,6 +316,9 @@ export interface Mark {
   about: string;
   why: string;
   at: string;
+  /** It counts already; only the deposit waits for a person. */
+  counted: boolean;
+  depositSantim: number;
 }
 export const areaNames = (areas: BanArea[]) => areas.map((a) => ta().area[a] ?? a).join(", ");
 /** "no_shop" → its words; an unknown warning still says something readable. */
@@ -266,4 +330,4 @@ export const personColour = (name: string) =>
   COLOURS[[...name].reduce((n, c) => (n * 31 + c.codePointAt(0)!) % 997, 7) % COLOURS.length]!;
 
 /** Selling tools a plan can include, in the server's order (its `PAID_TOOLS`). */
-export const PAID_TOOLS = ["group", "deals", "earn", "wholesale", "auction"] as const;
+export const PAID_TOOLS = ["group", "deals", "earn", "wholesale"] as const;

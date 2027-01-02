@@ -76,6 +76,8 @@ export function routeFor(entry: Entry, me: Me): Route {
       return { name: "auction", id: entry.id };
     case "group":
       return { name: "group", id: entry.id };
+    case "deposit":
+      return { name: "myDeposit" };
     case "search":
       return { name: "marketSearch", look: writeLook({ q: entry.q }) };
     case "thing":
@@ -88,6 +90,7 @@ export function routeFor(entry: Entry, me: Me): Route {
       // The server checks the role on every request; this only picks the first page.
       if (!me.isAdmin) return { name: "message", title: t().notAvailable };
       if (entry.paymentId) return { name: "adminPayment", id: entry.paymentId };
+      if (entry.returnId) return { name: "adminReturn", id: entry.returnId };
       if (entry.dealId) return { name: "adminDeal", id: entry.dealId };
       if (entry.adId) return { name: "adminAd", id: entry.adId };
       if (entry.thingId) return { name: "adminThing", id: entry.thingId };
@@ -127,6 +130,7 @@ export function stackFor(entry: Entry, me: Me): Route[] {
       return shop ? [manageHome(shop), top] : [top];
     case "adminRequest":
     case "adminPayment":
+    case "adminReturn":
     case "adminAd":
     case "adminDeal":
     case "adminThing":
@@ -137,6 +141,7 @@ export function stackFor(entry: Entry, me: Me): Route[] {
     case "auction":
       return [{ name: "market" }, { name: "auctions" }, top];
     case "auctions":
+    case "myDeposit":
     case "group":
     case "alerts":
     case "marketSearch":

@@ -17,6 +17,7 @@ import {
 import { countdown, soonAt } from "../lib/clock";
 import { t } from "../lib/i18n";
 import { ta } from "../lib/i18n-auctions";
+import { tdp } from "../lib/i18n-deposit";
 import { shortWhen } from "../lib/admin";
 import { useLoad, useRefresh } from "../lib/load";
 import { etb } from "../lib/money";
@@ -263,6 +264,14 @@ export function AdminBansView({
                   sub={`${a.strikeWhy[m.why] ?? m.why} · ${m.shop} · ${shortWhen(m.at)}`}
                   onClick={() => nav.go({ name: "adminBuyer", id: m.userId })}
                 />
+                {m.depositSantim > 0 && (
+                  <Row
+                    icon="cash"
+                    colour="#ff9500"
+                    label={tdp().depositHeld(etb(m.depositSantim))}
+                    sub={m.counted ? tdp().onlyDeposit : null}
+                  />
+                )}
               </div>
               {d.canDecide && (
                 <div className="au-two">
@@ -271,14 +280,14 @@ export function AdminBansView({
                     disabled={busy}
                     onClick={() => void run(`/admin/strikes/${m.id}`, { counts: true })}
                   >
-                    {a.counts}
+                    {m.counted ? tdp().keepDeposit : a.counts}
                   </button>
                   <button
                     className="pill grey"
                     disabled={busy}
                     onClick={() => void run(`/admin/strikes/${m.id}`, { counts: false })}
                   >
-                    {a.doesntCount}
+                    {m.counted ? tdp().giveBack : a.doesntCount}
                   </button>
                 </div>
               )}
@@ -710,7 +719,37 @@ export function AdminAuctionsView({ nav }: { nav: Nav }) {
             void act(() => api("/admin/auctions/rules", { method: "PUT", body: { finishHours } }))
           }
         />
+        <RuleRow
+          label={tdp().percent}
+          value={d.rules.depositPct}
+          unit="%"
+          disabled={!d.canChange || busy}
+          onSave={(depositPct) =>
+            void act(() => api("/admin/auctions/rules", { method: "PUT", body: { depositPct } }))
+          }
+        />
+        <RuleRow
+          label={tdp().feeRule}
+          value={Math.round(d.rules.hostFeeSantim / 100)}
+          unit="ETB"
+          disabled={!d.canChange || busy}
+          onSave={(n) =>
+            void act(() => api("/admin/auctions/rules", { method: "PUT", body: { hostFeeSantim: n * 100 } }))
+          }
+        />
+        <div className="it">
+          <span>{tdp().freeRule}</span>
+          <Switch
+            on={d.rules.freeVerified}
+            label={tdp().freeRule}
+            disabled={!d.canChange || busy}
+            onChange={(freeVerified) =>
+              void act(() => api("/admin/auctions/rules", { method: "PUT", body: { freeVerified } }))
+            }
+          />
+        </div>
       </div>
+      <p className="foot">{tdp().rulesNote}</p>
     </div>
   );
 }

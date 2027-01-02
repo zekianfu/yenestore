@@ -104,7 +104,6 @@ const en = {
   firstTime: "People bid, and the highest bid wins",
   firstTimeNote:
     "You choose an item, the first price and when it ends. One piece is put aside for it. The winner has a day to finish a normal order.",
-  plan: "Auctions come with a bigger plan.",
   seePlans: "See the plans",
   off: "Auctions are paused for now.",
   bidsWord: "Bids",
@@ -140,6 +139,7 @@ const en = {
   orderNo: (n: number) => `Order ${n}`,
   asRequest: "It is in your requests. Call the winner.",
   state: {
+    paying: "Payment being checked",
     open: "Running",
     checking: "Being checked",
     won: "Waiting for the winner",
@@ -290,7 +290,6 @@ const en = {
     deals: "Deals day",
     earn: "Share and earn",
     wholesale: "Wholesale prices",
-    auction: "Auctions",
     searches: "What people search for",
   } as Record<string, string>,
 };
@@ -389,7 +388,6 @@ const am: typeof en = {
   notPosted: (why) => `ጨረታው ተጀምሯል፣ ግን አልተለጠፈም፦ ${why}`,
   firstTime: "ሰዎች ዋጋ ይሰጣሉ፣ ከፍተኛው ያሸንፋል",
   firstTimeNote: "ዕቃውን፣ መነሻ ዋጋውንና የሚያበቃበትን ጊዜ ይመርጣሉ። አንድ ዕቃ ይቀመጥለታል። አሸናፊው መደበኛ ትዕዛዝ ለማጠናቀቅ አንድ ቀን አለው።",
-  plan: "ጨረታ ከፍ ባለ ዕቅድ ውስጥ ይገኛል።",
   seePlans: "ዕቅዶቹን ይመልከቱ",
   off: "ጨረታ ለጊዜው ቆሟል።",
   bidsWord: "ዋጋዎች",
@@ -425,6 +423,7 @@ const am: typeof en = {
   orderNo: (n) => `ትዕዛዝ ${n}`,
   asRequest: "በጥያቄዎችዎ ውስጥ ነው። ለአሸናፊው ይደውሉ።",
   state: {
+    paying: "ክፍያው እየተጣራ ነው",
     open: "በሂደት ላይ",
     checking: "እየተጣራ ነው",
     won: "አሸናፊው እየተጠበቀ ነው",
@@ -560,7 +559,6 @@ const am: typeof en = {
     deals: "የቅናሽ ቀን",
     earn: "አጋርቶ ማግኘት",
     wholesale: "የጅምላ ዋጋ",
-    auction: "ጨረታ",
     searches: "ሰዎች የሚፈልጉት",
   },
 };

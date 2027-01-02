@@ -103,7 +103,7 @@ export function SealSheet({ onClose }: { onClose: () => void }) {
 }
 
 /** One rule with the shop's number: green tick when met, grey circle and a bar when not. */
-function RuleRow({ r }: { r: VerifyRule }) {
+export function RuleRow({ r }: { r: VerifyRule }) {
   const w = t();
   const v = r.value ?? 0;
   const target = r.target ?? 0;

@@ -7,6 +7,7 @@ import { usePostPlaces } from "../lib/channels";
 import { clockGap, countdown, soonAt } from "../lib/clock";
 import { t } from "../lib/i18n";
 import { ta } from "../lib/i18n-auctions";
+import { tdp } from "../lib/i18n-deposit";
 import { stepTime, useLoad, useRefresh } from "../lib/load";
 import { amount, etb } from "../lib/money";
 import { useNow } from "../lib/now";
@@ -17,7 +18,8 @@ import { toSantim } from "../lib/variants";
 import { PersonDot, PricePanel } from "./AuctionViews";
 import { ChannelRows } from "./ChannelViews";
 import { Chev, Fab, Failed, ItemThumb, Loading, NeedLetters, Notice, PageTitle } from "./common";
-import { Row } from "./MoneyParts";
+import { HostStep } from "./DepositViews";
+import { Ask, Row } from "./MoneyParts";
 
 const says = (err: unknown) => (err instanceof Error ? err.message : t().errSomething);
 
@@ -78,7 +80,7 @@ export function ShopAuctionsView({
   const d = page.data;
   if (!d) return <Loading />;
   const at = now + d.gap;
-  const waiting = d.auctions.filter((x) => ["lapsed", "won", "checking"].includes(x.status));
+  const waiting = d.auctions.filter((x) => ["paying", "lapsed", "won", "checking"].includes(x.status));
   const running = d.auctions.filter((x) => x.status === "open");
   const over = d.auctions.filter((x) => !waiting.includes(x) && !running.includes(x));
   const line = (x: AuctionCard) => {
@@ -116,22 +118,11 @@ export function ShopAuctionsView({
     <div className="app own">
       <PageTitle text={a.auctions} />
       {!d.on && <Notice text={a.off} />}
-      {!d.allowed ? (
-        <PlanLocked
-          title={a.firstTime}
-          text={a.firstTimeNote}
-          plan={a.plan}
-          code={code}
-          nav={nav}
-          owner={role === "owner"}
-        />
-      ) : (
-        first && (
-          <div className="au-win">
-            <b>{a.firstTime}</b>
-            <span>{a.firstTimeNote}</span>
-          </div>
-        )
+      {first && (
+        <div className="au-win">
+          <b>{a.firstTime}</b>
+          <span>{a.firstTimeNote}</span>
+        </div>
       )}
       {waiting.length > 0 && list(waiting)}
       {running.length > 0 && (
@@ -146,7 +137,7 @@ export function ShopAuctionsView({
           {list(over)}
         </>
       )}
-      {d.allowed && d.on && role !== "staff" && (
+      {d.on && role !== "staff" && (
         <Fab label={a.newAuction} onClick={() => nav.go({ name: "manageAuctionNew", code })} />
       )}
     </div>
@@ -256,6 +247,8 @@ export function NewAuctionView({
   const [ends, setEnds] = useState(usualEnd);
   // Null until touched: the first channel is on, as in the picture.
   const [post, setPost] = useState<number[] | null>(null);
+  // The second step: paying to host it, for shops without the badge.
+  const [hosting, setHosting] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   if (stock.error && !stock.data) return <Failed text={stock.error} retry={stock.reload} />;
@@ -291,7 +284,8 @@ export function NewAuctionView({
     (!f.buyNow || buyNow !== null) &&
     fromBox(ends) !== null &&
     (!later || fromBox(starts) !== null);
-  const start = async () => {
+  const fee = rules.data.feeSantim;
+  const start = async (paid: object | null = null) => {
     setBusy(true);
     setError(null);
     try {
@@ -306,6 +300,7 @@ export function NewAuctionView({
           startsAt: later ? fromBox(starts) : null,
           endsAt: fromBox(ends),
           channels: posting,
+          fee: paid,
         },
       });
       hapticNotify("success");
@@ -319,8 +314,26 @@ export function NewAuctionView({
       hapticNotify("error");
       setError(says(err));
       setBusy(false);
+      // The fee may have changed, or the shop got its badge meanwhile.
+      rules.reload();
     }
   };
+  if (hosting && fee > 0)
+    return (
+      <HostStep
+        code={code}
+        item={{ name: fullName(item), photo: item.photo, firstSantim: first ?? 0 }}
+        auctions={rules.data}
+        busy={busy}
+        error={error}
+        onPay={(f) => void start(f)}
+        onBack={() => {
+          setError(null);
+          setHosting(false);
+        }}
+        nav={nav}
+      />
+    );
   const box = (k: keyof typeof f, label: string, sub?: string, hint?: string) => (
     <label className={`it${sub ? " tall" : ""}`}>
       <span>
@@ -395,10 +408,24 @@ export function NewAuctionView({
           </div>
         </>
       )}
+      {fee > 0 && (
+        <div className="g nt">
+          <Row icon="cash" colour="#2a78c0" label={tdp().hostFee} sub={tdp().hostFeeNote} value={etb(fee)} />
+        </div>
+      )}
       {error && <Notice text={error} error />}
       <div className="bar">
-        <button className="pill blue" disabled={!ready || busy} onClick={() => void start()}>
-          {busy ? w.loading : a.startIt}
+        <button
+          className="pill blue"
+          disabled={!ready || busy}
+          onClick={() => {
+            if (fee === 0) return void start();
+            setError(null);
+            setHosting(true);
+            window.scrollTo(0, 0);
+          }}
+        >
+          {busy ? w.loading : fee > 0 ? tdp().next : a.startIt}
         </button>
       </div>
     </div>
@@ -429,6 +456,7 @@ export function ShopAuctionView({
   const now = useNow(1000) + (page.data?.gap ?? 0);
   useRefresh(page.reload, 8_000);
   const [stopping, setStopping] = useState(false);
+  const [notBought, setNotBought] = useState(false);
   const [why, setWhy] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -436,13 +464,14 @@ export function ShopAuctionView({
   const d = page.data;
   if (!d) return <Loading />;
   const editor = role !== "staff";
-  const act = async (what: "stop" | "offer" | "keep", body: object = {}) => {
+  const act = async (what: "stop" | "offer" | "keep" | "bought", body: object = {}) => {
     setBusy(true);
     setError(null);
     try {
       await api(`${base}/${what}`, { body });
       hapticNotify("success");
       setStopping(false);
+      setNotBought(false);
     } catch (err) {
       hapticNotify("error");
       setError(says(err));
@@ -458,6 +487,7 @@ export function ShopAuctionView({
         ? a.keep(etb(santim - d.costSantim))
         : a.lose(etb(d.costSantim - santim));
   const open = d.status === "open";
+  const paying = d.status === "paying";
   const reached = d.reserveSantim === null || (d.priceSantim ?? 0) >= d.reserveSantim;
   const again = (
     <Row
@@ -485,7 +515,7 @@ export function ShopAuctionView({
     return (
       <div className="app own" style={{ paddingBottom: 190 }}>
         <PageTitle text={a.stopIt} />
-        <p className="lead">{a.stopWhy}</p>
+        <p className="lead">{paying ? tdp().hostStop : a.stopWhy}</p>
         <div className="g">
           <label className="it">
             <textarea
@@ -493,7 +523,7 @@ export function ShopAuctionView({
               rows={3}
               maxLength={300}
               aria-label={a.reason}
-              placeholder={a.stopWhyHint}
+              placeholder={paying ? tdp().hostStopHint : a.stopWhyHint}
               onChange={(e) => setWhy(e.target.value)}
             />
           </label>
@@ -554,23 +584,26 @@ export function ShopAuctionView({
           </b>
           {d.winner && d.status !== "lapsed" && <span>{kept(d.winner.santim)}</span>}
           {d.checking && <span>{a.teamLooks}</span>}
+          {paying && <span>{tdp().hostWaits}</span>}
           {d.stopReason && <span>{a.ownWords(d.stopReason)}</span>}
         </div>
       )}
-      <div className="stats">
-        <div>
-          <b>{d.bids}</b>
-          <small>{a.bidsCount(d.bids)}</small>
+      {!paying && (
+        <div className="stats">
+          <div>
+            <b>{d.bids}</b>
+            <small>{a.bidsCount(d.bids)}</small>
+          </div>
+          <div>
+            <b>{d.people}</b>
+            <small>{a.peopleCount(d.people)}</small>
+          </div>
+          <div>
+            <b>{d.opened}</b>
+            <small>{a.openedIt}</small>
+          </div>
         </div>
-        <div>
-          <b>{d.people}</b>
-          <small>{a.peopleCount(d.people)}</small>
-        </div>
-        <div>
-          <b>{d.opened}</b>
-          <small>{a.openedIt}</small>
-        </div>
-      </div>
+      )}
       {open && d.priceSantim !== null && (d.reserveSantim !== null || d.costSantim !== null) && (
         <div className="g">
           <Row
@@ -583,6 +616,34 @@ export function ShopAuctionView({
       )}
       {winRow && <div className="g">{winRow}</div>}
       {d.status === "sold" && !d.orderNumber && <p className="foot">{a.asRequest}</p>}
+      {editor && d.sayUntil && (
+        <>
+          <div className="gl">{tdp().didBuy}</div>
+          <div className="au-two">
+            <button className="pill grey danger" disabled={busy} onClick={() => setNotBought(true)}>
+              {tdp().notBought}
+            </button>
+            <button
+              className="pill blue"
+              disabled={busy}
+              onClick={() => void act("bought", { bought: true })}
+            >
+              {tdp().bought}
+            </button>
+          </div>
+          <p className="foot">{tdp().didBuyNote(soonAt(d.sayUntil, now))}</p>
+        </>
+      )}
+      {notBought && (
+        <Ask
+          text={tdp().notBoughtAsk}
+          yes={tdp().yesNot}
+          no={w.cancel}
+          busy={busy}
+          onYes={() => void act("bought", { bought: false })}
+          onNo={() => setNotBought(false)}
+        />
+      )}
 
       {editor && d.status === "won" && d.next && (
         <>
@@ -640,7 +701,7 @@ export function ShopAuctionView({
       ) : (
         open && <p className="empty">{a.noBids}</p>
       )}
-      {editor && open && (
+      {editor && (open || paying) && (
         <p className="lead" style={{ textAlign: "center" }}>
           <button className="linkb grey" onClick={() => setStopping(true)}>
             {a.stopIt}

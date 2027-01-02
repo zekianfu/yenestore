@@ -128,6 +128,8 @@ describe("stackFor: a deep link gets its hub underneath, so Back leads somewhere
   it("admin request and payment links open over the admin home", () => {
     const admin = me({ isAdmin: true });
     expect(names(stackFor({ kind: "admin", requestId: 7 }, admin))).toEqual(["adminHome", "adminRequest"]);
+    expect(names(stackFor({ kind: "admin", returnId: 7 }, admin))).toEqual(["adminHome", "adminReturn"]);
+    expect(names(stackFor({ kind: "deposit" }, admin))).toEqual(["market", "myDeposit"]);
     expect(names(stackFor({ kind: "admin", paymentId: 7 }, admin))).toEqual(["adminHome", "adminPayment"]);
     expect(names(stackFor({ kind: "admin", requestId: 7 }, me()))).toEqual(["message"]);
   });

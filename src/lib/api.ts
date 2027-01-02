@@ -235,7 +235,9 @@ export type Entry =
       dealId?: number;
       thingId?: number;
       problemId?: number;
+      returnId?: number;
     }
+  | { kind: "deposit" }
   | { kind: "thing"; thingId: string }
   | { kind: "sell" }
   | { kind: "question"; questionId: number }
@@ -1128,7 +1130,7 @@ export type PaymentTab = "waiting" | "refund" | "done";
 export interface PaymentList {
   payments: Array<{
     id: number;
-    kind: "opening" | "plan" | "ad" | "deal" | "thing";
+    kind: "opening" | "plan" | "ad" | "deal" | "thing" | "deposit" | "hosting";
     status: PaymentStatus;
     amountSantim: number;
     method: PayMethod;
@@ -1142,13 +1144,17 @@ export interface PaymentList {
     itemName?: string | null;
     thingId: number | null;
     thingName: string | null;
+    /** Who sent it, for a deposit to bid. */
+    personName?: string | null;
     createdAt: string;
   }>;
+  /** Deposits people asked back, in the refund tab. */
+  returns?: Array<{ id: number; userId: number; name: string; santim: number; at: string }>;
   counts: { waiting: number; refund: number };
 }
 export interface PaymentDetail {
   id: number;
-  kind: "opening" | "plan" | "ad" | "deal" | "thing";
+  kind: "opening" | "plan" | "ad" | "deal" | "thing" | "deposit" | "hosting";
   status: PaymentStatus;
   shopId: number | null;
   applicationId: number | null;
@@ -1156,6 +1162,7 @@ export interface PaymentDetail {
   itemName?: string | null;
   thingId: number | null;
   thingName: string | null;
+  personName?: string | null;
   planId: number | null;
   months: number | null;
   amountSantim: number;
