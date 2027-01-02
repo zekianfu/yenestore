@@ -1842,6 +1842,15 @@ export function App() {
     "alert",
     "following",
     "forYou",
+    "auctions",
+    "auction",
+    "myBids",
+    "myDeposit",
+    "group",
+    "marketDeals",
+    "marketWholesale",
+    "marketQuestions",
+    "myEarnings",
   ].includes(route.name)
     ? { name: "marketSearch" }
     : route.name === "product" && route.from === "market"

@@ -33,7 +33,9 @@ import { Switch } from "./DeliveryView";
 import { DepositSheet } from "./DepositViews";
 import { MarketTabBar, ShopLine } from "./MarketViews";
 import { Ask, Row } from "./MoneyParts";
+import type { ItemTalk } from "../lib/sell";
 import { useWhere } from "../lib/where";
+import { ItemQuestions } from "./QuestionViews";
 import { PhoneRow, WherePart } from "./WherePart";
 
 const says = (err: unknown) => (err instanceof Error ? err.message : t().errSomething);
@@ -390,6 +392,7 @@ export function AuctionView({
       {d.own && open && <p className="foot">{a.ownShop}</p>}
       {open && !d.shop.open && <p className="foot">{a.closed}</p>}
       {d.item.description && <p className="desc">{d.item.description}</p>}
+      {!d.own && !d.asks && <AskShop d={d} nav={nav} />}
       <div className="g">
         <Row
           icon="shop"
@@ -468,6 +471,25 @@ export function AuctionView({
       {toast && <Toast text={toast} onDone={() => setToast("")} />}
     </div>
   );
+}
+
+/** The same question as on the item's own page. Nothing when it can't be asked about. */
+function AskShop({ d, nav }: { d: AuctionFull; nav: Nav }) {
+  const { publicId, name, photos } = d.item;
+  const talk = useLoad(
+    () => api<ItemTalk>(`/shops/${d.shop.code}/products/${publicId}/talk`).catch(() => null),
+    [d.shop.code, publicId],
+  ).data;
+  if (!talk) return null;
+  const about = {
+    kind: "item" as const,
+    id: publicId,
+    shop: d.shop.code,
+    name,
+    photo: photos[0] ?? null,
+    who: d.shop.name,
+  };
+  return <ItemQuestions talk={talk} about={about} nav={nav} />;
 }
 
 function Won({ d, nav, now }: { d: AuctionFull; nav: Nav; now: number }) {
