@@ -173,6 +173,7 @@ import { GroupJoinView, GroupOfferView, GroupView, ShopGroupsView } from "./view
 import { AdminAuctionsView, AdminBanChangeView, AdminBansView, AdminBanView } from "./views/BanViews";
 import type { Ban, BanArea } from "./lib/auctions";
 import type { Tab } from "./lib/posts";
+import { ShopCategoriesView } from "./views/CategoryViews";
 import { FromPostsView, FromPostView } from "./views/PostViews";
 import { CreditAddView, CreditPersonView, CreditView } from "./views/CreditViews";
 import { DayView, SellView, StockItemView, StockView, type StockShow } from "./views/SellViews";
@@ -222,6 +223,7 @@ export type Route =
   | { name: "manageChannel"; code: string; id: number }
   | { name: "manageChannelFollow"; code: string; id: number }
   | { name: "manageChannelPosts"; code: string; id?: number }
+  | { name: "manageCategories"; code: string }
   /** Items read from the shop's posts (2 Jan 2027). */
   | { name: "manageFromPosts"; code: string }
   | { name: "manageFromPost"; code: string; id: number; tab: Tab }
@@ -254,7 +256,7 @@ export type Route =
   | { name: "computers" }
   | { name: "manageOrder"; code: string; number: number }
   | { name: "manageProducts"; code: string }
-  | { name: "manageProduct"; code: string; id?: string; setup?: true; start?: string }
+  | { name: "manageProduct"; code: string; id?: string; setup?: true; start?: string; copied?: number }
   | { name: "manageEasyFind"; code: string; id: string; title: string }
   | { name: "manageSearches"; code: string }
   | { name: "manageShop"; code: string }
@@ -1359,6 +1361,8 @@ export function App() {
         return <AdminBanView {...route} nav={nav} />;
       case "adminBanChange":
         return <AdminBanChangeView ban={route.ban} nav={nav} />;
+      case "manageCategories":
+        return <ShopCategoriesView code={route.code} />;
       case "manageFromPosts":
         return <FromPostsView code={route.code} nav={nav} />;
       case "manageFromPost":
@@ -1384,9 +1388,11 @@ export function App() {
       case "manageProduct":
         return (
           <ProductEditView
+            key={route.id ?? "new"}
             code={route.code}
             id={route.id}
             start={route.start}
+            copied={route.copied}
             me={me}
             nav={nav}
             onDone={route.setup ? () => goSetupNext(route.code, "product") : undefined}

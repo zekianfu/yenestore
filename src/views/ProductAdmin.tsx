@@ -26,6 +26,7 @@ import { Field } from "./FormParts";
 import { PostItemSheet } from "./ChannelViews";
 import { usePostPlaces } from "../lib/channels";
 import { PostsWaiting } from "./PostViews";
+import { CopiedNotice, CopyProduct } from "./CategoryViews";
 
 // ── Product list ─────────────────────────────────────────────
 
@@ -155,12 +156,15 @@ export function ProductEditView({
   code,
   id,
   start,
+  copied,
   me,
   nav,
   onDone,
 }: {
   code: string;
   id?: string;
+  /** Just made with "Copy this product": how many photos could not be copied. */
+  copied?: number;
   /** The name a new product starts with ("What people search for"). */
   start?: string;
   me: Me;
@@ -185,6 +189,7 @@ export function ProductEditView({
       setup={setup.data}
       product={product.data}
       startName={start}
+      copied={copied}
       canEdit={role === "owner" || role === "manager"}
       isOwner={role === "owner"}
       nav={nav}
@@ -231,6 +236,7 @@ function Editor({
   setup,
   product,
   startName,
+  copied,
   canEdit,
   isOwner,
   nav,
@@ -241,6 +247,7 @@ function Editor({
   setup: CatalogueSetup;
   product: ManageProduct | null;
   startName?: string;
+  copied?: number;
   canEdit: boolean;
   isOwner: boolean;
   nav: Nav;
@@ -506,6 +513,7 @@ function Editor({
   return (
     <div className="app" style={{ paddingBottom: canEdit ? 120 : 40 }}>
       <PageTitle text={product ? w.editProduct : w.newProduct} />
+      {copied !== undefined && <CopiedNotice missing={copied} />}
       {product?.hiddenByYeneStore && <Notice text={w.hiddenByYeneStoreNote(product.hiddenReason)} error />}
       {notice && (
         <>
@@ -975,6 +983,18 @@ function Editor({
         </div>
       )}
 
+      {canEdit && product && (
+        <CopyProduct
+          code={code}
+          id={product.publicId}
+          changed={snapshot !== opened}
+          nav={nav}
+          onError={(text) => {
+            window.scrollTo(0, 0);
+            setNotice({ text, error: true });
+          }}
+        />
+      )}
       {canEdit && product && (
         // Deleting can't be undone (owner, 27 Dec): asked once more, in the row itself.
         <div className="g">

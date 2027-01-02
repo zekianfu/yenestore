@@ -71,6 +71,7 @@ export function FromPostsView({ code, nav }: { code: string; nav: Nav }) {
           `/manage/${code}/posts/sell`,
           {
             body: { ids: some, pieces: each },
+            timeoutMs: 60_000,
           },
         );
         sold += r.sold;
