@@ -588,6 +588,17 @@ export function RateView({
 }) {
   const w = t();
   const order = useLoad(() => api<BuyerOrder>(`/shops/${code}/orders/${id}`), [code, id]);
+  // Opened from the orders of all shops, this shop's page may not have been loaded yet.
+  const named = useLoad(
+    () =>
+      shopName
+        ? Promise.resolve(shopName)
+        : api<{ shop: { name: string } }>(`/shops/${code}`).then(
+            (p) => p.shop.name,
+            () => "",
+          ),
+    [code, shopName],
+  );
   const [stars, setStars] = useState(0);
   const [text, setText] = useState("");
   const [photos, setPhotos] = useState<Picked[]>([]);
@@ -596,7 +607,7 @@ export function RateView({
   const [error, setError] = useState("");
   if (order.error) return <Failed text={order.error} retry={order.reload} />;
   const o = order.data;
-  if (!o) return <Loading />;
+  if (!o || named.data === null) return <Loading />;
   const items = o.items.map((i) => i.productName).join(", ");
   const delivered = o.events?.find((e) => e.status === "delivered")?.at;
 
@@ -621,7 +632,7 @@ export function RateView({
       <PageTitle text={w.orderNumber(o.number)} />
       <div className="ctr">
         <h2>{w.howWasIt}</h2>
-        <p>{w.rateLine(items, shopName, delivered ? w.ago(delivered) : null)}</p>
+        <p>{w.rateLine(items, named.data, delivered ? w.ago(delivered) : null)}</p>
       </div>
       <div className="bigstars" role="radiogroup">
         {[1, 2, 3, 4, 5].map((n) => (
@@ -640,7 +651,7 @@ export function RateView({
           </button>
         ))}
       </div>
-      <div className="mini">{stars ? w.starWords[stars] : w.tapAStar}</div>
+      <div className="starsay">{stars ? w.starWords[stars] : w.tapAStar}</div>
       <textarea
         className="ta"
         value={text}

@@ -3,6 +3,7 @@ import type { Nav } from "../App";
 import { Icon } from "../components/Icon";
 import { api, type Me } from "../lib/api";
 import { tm } from "../lib/i18n-money";
+import { ts } from "../lib/i18n-sell";
 import { useFormKey } from "../lib/form-key";
 import { t } from "../lib/i18n";
 import { allowLeave, useLeaveGuard } from "../lib/leave-guard";
@@ -53,14 +54,21 @@ export function ManageHomeView({
   const m = tm();
   const w = t();
   const home = useLoad(() => api<HomeData>(`/manage/${code}/home`), [code]);
-  useRefresh(home.reload, 30_000);
+  const asks = useLoad(() => api<{ questions: number; problems: number }>(`/manage/${code}/asks`), [code]);
+  useRefresh(() => {
+    home.reload();
+    asks.reload();
+  }, 30_000);
   const shop = me.shops.find((s) => s.code === code);
   if (home.error && !home.data) return <Failed text={home.error} retry={home.reload} />;
   const h = home.data;
   if (!h) return <Loading />;
   const sales = h.now.orders + h.now.shopSales;
   const max = Math.max(...h.days.map((d) => d.santim), 1);
-  const waiting = h.newOrders > 0 || h.riding.count > 0 || h.low.count > 0 || h.late.people > 0;
+  const questions = asks.data?.questions ?? 0;
+  const problems = asks.data?.problems ?? 0;
+  const waiting =
+    questions + problems > 0 || h.newOrders > 0 || h.riding.count > 0 || h.low.count > 0 || h.late.people > 0;
   return (
     <div className="app own">
       <PageTitle text={shop?.name ?? m.homeTab} />
@@ -123,6 +131,24 @@ export function ManageHomeView({
               label={m.newToConfirm}
               value={h.newOrders}
               onClick={() => nav.replace({ name: "manage", code })}
+            />
+          )}
+          {problems > 0 && (
+            <Row
+              icon="alert"
+              colour="#ff3b30"
+              label={ts().orderProblems}
+              value={problems}
+              onClick={() => nav.go({ name: "manageProblems", code })}
+            />
+          )}
+          {questions > 0 && (
+            <Row
+              icon="chat"
+              colour="#34c759"
+              label={ts().questions}
+              value={questions}
+              onClick={() => nav.go({ name: "manageQuestions", code })}
             />
           )}
           {h.riding.count > 0 && (
