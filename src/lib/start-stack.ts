@@ -9,6 +9,10 @@ export function routeFor(entry: Entry, me: Me): Route {
       return { name: "shop", code: entry.code };
     case "product":
       return { name: "product", code: entry.code, id: entry.productId };
+    case "deals":
+      return { name: "marketDeals" };
+    case "earnings":
+      return { name: "myEarnings" };
     case "order":
       return { name: "order", code: entry.code, id: entry.orderId };
     case "manage": {
@@ -32,6 +36,10 @@ export function routeFor(entry: Entry, me: Me): Route {
         return { name: "managePage", code: shop.code };
       if (shop && entry.page === "channels" && shop.role !== "staff")
         return { name: "manageChannels", code: shop.code };
+      if (shop && entry.page === "deals" && shop.role !== "staff")
+        return { name: "manageDeals", code: shop.code };
+      if (shop && entry.page === "earn" && shop.role !== "staff")
+        return { name: "manageEarn", code: shop.code };
       if (shop && entry.page === "messages" && shop.role === "owner")
         return { name: "manageMessages", code: shop.code };
       // "See all" under new requests: that list, not Home.
@@ -61,6 +69,7 @@ export function routeFor(entry: Entry, me: Me): Route {
       // The server checks the role on every request; this only picks the first page.
       if (!me.isAdmin) return { name: "message", title: t().notAvailable };
       if (entry.paymentId) return { name: "adminPayment", id: entry.paymentId };
+      if (entry.dealId) return { name: "adminDeal", id: entry.dealId };
       if (entry.adId) return { name: "adminAd", id: entry.adId };
       return entry.requestId ? { name: "adminRequest", id: entry.requestId } : { name: "adminHome" };
     default:
@@ -89,12 +98,17 @@ export function stackFor(entry: Entry, me: Me): Route[] {
     case "manageMessages":
     case "manageChannels":
     case "managePage":
+    case "manageDeals":
+    case "manageEarn":
       return shop ? [manageHome(shop), top] : [top];
     case "adminRequest":
     case "adminPayment":
     case "adminAd":
+    case "adminDeal":
       return [{ name: "adminHome" }, top];
     case "alerts":
+    case "marketDeals":
+    case "myEarnings":
       return [{ name: "market" }, top];
     case "alert":
       return [{ name: "market" }, { name: "alerts" }, top];

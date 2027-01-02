@@ -4,6 +4,8 @@ import type { Nav, Route } from "../App";
 import { Icon } from "../components/Icon";
 import { api, buyersCanSee, type Me } from "../lib/api";
 import { LANGUAGES, language, t } from "../lib/i18n";
+import { tds } from "../lib/i18n-deals";
+import { useOffFeatures } from "../lib/load";
 import { initials } from "../lib/initials";
 import { manageHome } from "../lib/start-stack";
 import { shareCard } from "../lib/share";
@@ -79,6 +81,7 @@ export function MenuView({
   showMarket?: boolean;
 }) {
   const w = t();
+  const off = useOffFeatures();
   const go = (r: Route) => nav.backTo(r);
   const mine = me.shops.filter((s) => s.status !== "closed");
   // Your other places: shops you run (not the one open now) and the Yene Store admin.
@@ -164,6 +167,29 @@ export function MenuView({
             )}
             {/* Item alerts (alerts.png, I3): a buyer's saved searches, wherever Yene Store shows. */}
             <Row icon="bell" colour="#ff9500" label={w.alertsTitle} onClick={() => go({ name: "alerts" })} />
+            {!off.has("deals") && (
+              <Row
+                icon="clock"
+                colour="var(--dealtile)"
+                label={tds().deals}
+                onClick={() => go({ name: "marketDeals" })}
+              />
+            )}
+            {!off.has("wholesale") && (
+              <Row
+                icon="box"
+                colour="#34c759"
+                label={tds().wholesale}
+                onClick={() => go({ name: "marketWholesale" })}
+              />
+            )}
+            {/* Kept when switched off: what shops owe stays owed. */}
+            <Row
+              icon="cash"
+              colour="#34c759"
+              label={tds().myEarnings}
+              onClick={() => go({ name: "myEarnings" })}
+            />
             {/* Follow shops (follow.png, F3): the shops this buyer follows. */}
             <Row
               icon="star"
@@ -237,6 +263,18 @@ export function MenuView({
                 onClick={() => nav.go({ name: "adminAds" })}
               />
             )}
+            <Row
+              icon="clock"
+              colour="var(--dealtile)"
+              label={tds().dealsDay}
+              onClick={() => nav.go({ name: "adminDeals" })}
+            />
+            <Row
+              icon="share"
+              colour="#34c759"
+              label={tds().shareEarn}
+              onClick={() => nav.go({ name: "adminEarn" })}
+            />
             <Row
               icon="chart"
               colour="#007aff"
@@ -528,7 +566,7 @@ export function SettingsView({ me, setMe, nav }: { me: Me; setMe: (m: Me) => voi
         {askingDelete ? (
           <div className="it tall">
             <span style={{ whiteSpace: "normal" }}>
-              {w.deleteAccountAsk}
+              {w.deleteAccountAsk} {tds().deleteEarnings}
               <small className="sub" style={{ marginTop: 10 }}>
                 <button
                   className="linkb"

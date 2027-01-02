@@ -106,6 +106,15 @@ export async function uploadReceipt(code: string, file: File) {
   );
 }
 
+/** The receipt of a top place on a Deals day, or of someone paid for sharing: private. */
+export async function uploadDealReceipt(code: string, file: File) {
+  const blob = await shrink(file);
+  return sendPrivate(
+    await api<Upload>(`/manage/${code}/receipt-uploads`, { body: { contentType: blob.type } }),
+    blob,
+  );
+}
+
 /** An ad's banner picture (ads.png, A3): public once the ad runs, like product photos. */
 export async function uploadAdPicture(code: string, file: File) {
   const blob = await shrink(file);

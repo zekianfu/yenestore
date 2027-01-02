@@ -903,6 +903,9 @@ const en = {
     ads: "Ads",
     channels: "Posting in channels and groups",
     foryou: "For you",
+    deals: "Deals day",
+    wholesale: "Wholesale prices",
+    share_earn: "Share and earn",
   } as Record<string, string>,
   switchNote: {
     signups: "Off: nobody can send a new shop request. Requests already sent can still be reviewed.",
@@ -941,6 +944,10 @@ const en = {
     ads: "Off: no banners or paid places show, and shops can't send new ads. Running ads get back the days they miss.",
     channels:
       "Off: nothing is posted in the shops' channels and groups, and nobody can connect one. They stay connected.",
+    deals: "Off: no deal prices, no Deals page, and shops can't send items. Days and items are kept.",
+    wholesale: "Off: every item sells at its normal price. The steps shops made are kept.",
+    share_earn:
+      "Off: nobody can share and earn, and new orders count for no one. What shops already owe stays owed.",
     foryou:
       "Off for everyone: nothing is learned, For you shows popular items, and ads take turns. What was learned is kept for 90 days.",
   } as Record<string, string>,
@@ -1001,6 +1008,11 @@ const en = {
     "platform.switch": "Changed a switch",
     "platform.broadcast": "Sent a message to shops",
     "platform.setting": "Changed a setting",
+    "platform.deal_make": "Made a Deals day",
+    "platform.deal_change": "Changed a Deals day",
+    "platform.deal_cancel": "Called off a Deals day",
+    "platform.deal_approve": "Approved a Deals day item",
+    "platform.deal_decline": "Declined a Deals day item",
     "application.submit": "Sent a shop request",
     "application.resend": "Sent a shop request again",
     "application.ask": "Asked for more on a request",

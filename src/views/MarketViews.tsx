@@ -30,6 +30,7 @@ import { Chev, Failed, ItemThumb, Loading, Notice, PageTitle, NeedLetters } from
 import { letters } from "../lib/letters";
 import { useRemembered } from "../lib/remember";
 import { ForYouRow } from "./ForYouViews";
+import { DealsHomeBlock } from "./DealsViews";
 
 /**
  * The Yene Store marketplace and reviews, as design-renders-2026-12-25/marketplace.png shows them:
@@ -38,7 +39,7 @@ import { ForYouRow } from "./ForYouViews";
  */
 
 /** A shop's round picture: its logo, or its initials on a soft shade of its own colour. */
-function ShopCircle({
+export function ShopCircle({
   shop,
   size,
 }: {
@@ -87,7 +88,18 @@ function Stars({ n }: { n: number }) {
 }
 
 /** One listing: picture, name, grey line, price, then the shop it comes from. */
-export function ItemCard({ p, nav, plain }: { p: MarketItem; nav: Nav; plain?: boolean }) {
+export function ItemCard({
+  p,
+  nav,
+  plain,
+  price,
+}: {
+  p: MarketItem;
+  nav: Nav;
+  plain?: boolean;
+  /** Something else in place of the price line (Deals day, Wholesale). */
+  price?: ReactNode;
+}) {
   const w = t();
   return (
     <button
@@ -106,7 +118,7 @@ export function ItemCard({ p, nav, plain }: { p: MarketItem; nav: Nav; plain?: b
         {p.ad ? <AdTag /> : null}
       </div>
       {p.meta && <div className="cm">{p.meta}</div>}
-      <CardPrice p={p} className={`pr${plain ? " plain" : ""}`} />
+      {price ?? <CardPrice p={p} className={`pr${plain ? " plain" : ""}`} />}
       <ShopLine shop={p.shop} />
     </button>
   );
@@ -240,6 +252,7 @@ export function MarketHomeView({ me, nav }: { me: Me; nav: Nav }) {
         <span className="ph-text">{w.searchAllShops}</span>
       </button>
       {d?.banners && <AdBanners banners={d.banners} timing={d.bannerTiming} nav={nav} />}
+      <DealsHomeBlock nav={nav} />
       <TypeChips type={type} onPick={setType} />
       {!d ? (
         <Loading />

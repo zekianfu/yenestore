@@ -12,6 +12,7 @@ import {
   type ProductStatus,
 } from "../lib/api";
 import { t } from "../lib/i18n";
+import { tds } from "../lib/i18n-deals";
 import { tm } from "../lib/i18n-money";
 import { useLoad, useOffFeatures } from "../lib/load";
 import { etb } from "../lib/money";
@@ -942,6 +943,21 @@ function Editor({
         <p className="gl" style={{ marginTop: -10 }}>
           {w.showInShopNote}
         </p>
+      )}
+
+      {canEdit && product && (
+        <div className="g">
+          <button
+            className="it"
+            onClick={() => nav.go({ name: "manageWholesale", code, id: product.publicId })}
+          >
+            <div className="tile" style={{ background: "#34c759" }}>
+              <Icon name="tag" size={18} />
+            </div>
+            <span>{tds().wholesalePrices}</span>
+            <Chev />
+          </button>
+        </div>
       )}
 
       {canEdit && product && (

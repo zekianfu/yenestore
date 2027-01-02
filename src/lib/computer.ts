@@ -102,4 +102,6 @@ export const PHONE_ONLY = new Set<Route["name"]>([
   "manageAds",
   "managePromote",
   "manageVerify",
+  "manageDealTop",
+  "manageEarnPay",
 ]);

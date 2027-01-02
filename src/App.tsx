@@ -75,6 +75,19 @@ import {
 import { AdminKindView, AdminKindsView } from "./views/AdminKindViews";
 import { ForYouView } from "./views/ForYouViews";
 import { ApplyView, HomeView } from "./views/ApplyView";
+import {
+  AdminDealEditView,
+  AdminDealsView,
+  AdminDealView,
+  DealAddView,
+  DealDaysView,
+  DealDayView,
+  DealTopView,
+  MarketDealsView,
+} from "./views/DealsViews";
+import { AdminEarnView, EarnPayView, MyEarningsView, ShareEarnView } from "./views/EarnViews";
+import { WholesaleListView, WholesaleView } from "./views/WholesaleViews";
+import { tds } from "./lib/i18n-deals";
 import { CartView } from "./views/CartView";
 import { LanguageView } from "./views/LanguageView";
 import { ManageOrderView, ManageOrdersView, ManagePickView } from "./views/ManageViews";
@@ -284,6 +297,22 @@ export type Route =
   | { name: "adminShopDelete"; id: number }
   | { name: "adminShopProducts"; id: number; shopName: string; shopType: string; canDelete: boolean }
   | { name: "alerts" }
+  /** Deals day, Wholesale prices, Share and earn (2 Jan 2027). */
+  | { name: "marketDeals" }
+  | { name: "marketWholesale" }
+  | { name: "myEarnings" }
+  | { name: "myEarningsReceipt"; id: number }
+  | { name: "manageWholesale"; code: string; id: string }
+  | { name: "manageDeals"; code: string }
+  | { name: "manageDeal"; code: string; id: number }
+  | { name: "manageDealAdd"; code: string; id: number }
+  | { name: "manageDealTop"; code: string; id: number; item: number }
+  | { name: "manageEarn"; code: string }
+  | { name: "manageEarnPay"; code: string; ref: number }
+  | { name: "adminDeals" }
+  | { name: "adminDeal"; id: number }
+  | { name: "adminDealEdit"; id?: number }
+  | { name: "adminEarn" }
   | { name: "following" }
   | { name: "managePost"; code: string }
   | { name: "manageVerify"; code: string }
@@ -814,6 +843,46 @@ export function App() {
         );
       case "alerts":
         return <AlertsView nav={nav} />;
+      case "marketDeals":
+        return (
+          <>
+            <MarketDealsView nav={nav} />
+            <MarketTabBar active="market" nav={nav} />
+          </>
+        );
+      case "marketWholesale":
+        return (
+          <>
+            <WholesaleListView nav={nav} />
+            <MarketTabBar active="market" nav={nav} />
+          </>
+        );
+      case "myEarnings":
+        return <MyEarningsView nav={nav} />;
+      case "myEarningsReceipt":
+        return <AdminPaperView path={`/me/earnings/payouts/${route.id}/receipt`} title={tds().receipt} />;
+      case "manageWholesale":
+        return <WholesaleView code={route.code} id={route.id} nav={nav} />;
+      case "manageDeals":
+        return <DealDaysView code={route.code} nav={nav} tabs={manageTabs("shop", route.code)} />;
+      case "manageDeal":
+        return <DealDayView code={route.code} id={route.id} nav={nav} />;
+      case "manageDealAdd":
+        return <DealAddView code={route.code} id={route.id} nav={nav} />;
+      case "manageDealTop":
+        return <DealTopView code={route.code} id={route.id} item={route.item} nav={nav} />;
+      case "manageEarn":
+        return <ShareEarnView code={route.code} nav={nav} tabs={manageTabs("shop", route.code)} />;
+      case "manageEarnPay":
+        return <EarnPayView code={route.code} refId={route.ref} nav={nav} />;
+      case "adminDeals":
+        return <AdminDealsView me={me} nav={nav} tabs={adminTabs("dashboard")} />;
+      case "adminDeal":
+        return <AdminDealView id={route.id} nav={nav} />;
+      case "adminDealEdit":
+        return <AdminDealEditView id={route.id} nav={nav} />;
+      case "adminEarn":
+        return <AdminEarnView nav={nav} tabs={adminTabs("dashboard")} />;
       case "following":
         return <FollowingView nav={nav} />;
       case "managePost":
@@ -1067,8 +1136,12 @@ export function App() {
                 ? undefined
                 : (name) => nav.go({ name: "report", code: route.code, product: route.id, title: name })
             }
-            onAdd={(item) =>
-              updateCart(route.code, (items) => addToCart(items, item, shopPage?.shop.maxQtyPerItem ?? 10))
+            me={me}
+            setMe={setMe}
+            onAdd={(item, max) =>
+              updateCart(route.code, (items) =>
+                addToCart(items, item, max ?? shopPage?.shop.maxQtyPerItem ?? 10),
+              )
             }
           />
         );
@@ -1423,7 +1496,10 @@ export function App() {
             route.name,
           )
         ? "buyer"
-        : route.name.startsWith("market") || route.name.startsWith("alert") || route.name === "following"
+        : route.name.startsWith("market") ||
+            route.name.startsWith("alert") ||
+            route.name.startsWith("myEarnings") ||
+            route.name === "following"
           ? "market"
           : "home";
   // The menu and its own pages (Settings, Language) have no menu button of their own.

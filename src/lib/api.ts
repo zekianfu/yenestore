@@ -198,6 +198,8 @@ export type Entry =
   | { kind: "home" }
   | { kind: "shop"; code: string }
   | { kind: "product"; code: string; productId: string }
+  | { kind: "deals" }
+  | { kind: "earnings" }
   | { kind: "order"; code: string; orderId: string }
   | {
       kind: "manage";
@@ -213,10 +215,12 @@ export type Entry =
         | "day"
         | "messages"
         | "page"
-        | "channels";
+        | "channels"
+        | "deals"
+        | "earn";
     }
   | { kind: "apply" }
-  | { kind: "admin"; requestId?: number; paymentId?: number; adId?: number }
+  | { kind: "admin"; requestId?: number; paymentId?: number; adId?: number; dealId?: number }
   | { kind: "staffJoin"; token: string }
   | { kind: "computer"; code: string }
   | { kind: "join"; token: string }
@@ -419,8 +423,24 @@ export interface ProductCard {
   salePct: number | null;
   /** What the price is for: one item, or a day / month (rentals). */
   priceUnit?: PriceUnit;
+  /** The price is a Deals day's, until then. */
+  dealEndsAt?: string | null;
+  /** Sold from this many pieces only; the price is the one for that many. */
+  atLeast?: number | null;
 }
 export interface Product {
+  /** "Share and earn": the part of the price someone who shares it gets, or null. */
+  earnPercent?: number | null;
+  /** The price is a Deals day's until then; `now` is the server's time to count from. */
+  dealEndsAt?: string | null;
+  now?: string;
+  /** Wholesale steps (lib/deals.ts). */
+  wholesale?: {
+    steps: Array<{ qty: number; offSantim: number }>;
+    together: boolean;
+    only: boolean;
+    maxQty: number;
+  } | null;
   /** The item's Telegram link, for the Share button. */
   link?: string;
   publicId: string;
@@ -436,6 +456,8 @@ export interface Product {
     priceSantim: number;
     /** The price before the discount, when the shop shows one. */
     wasPriceSantim: number | null;
+    /** The price outside a Deals day. */
+    normalSantim?: number;
     left: number | null;
     inStock: boolean;
   }>;
@@ -690,6 +712,8 @@ export interface Dashboard {
   openReports: number;
   /** Verified badge requests waiting for staff. */
   badgeRequests: number;
+  /** Deals day items waiting for staff. */
+  dealItems?: number;
   /** Bot messages and timed jobs that gave up in the last 7 days. */
   stuck: number;
 }
@@ -1045,6 +1069,8 @@ export interface Plan {
   ownerTools: boolean;
   /** Posting in the shop's own channels and groups. */
   channelPosts: boolean;
+  /** Tools of the marketplace round this plan includes ("wholesale", "deals", "earn", …). */
+  tools?: string[];
   active: boolean;
   sort: number;
 }
@@ -1065,7 +1091,7 @@ export type PaymentTab = "waiting" | "refund" | "done";
 export interface PaymentList {
   payments: Array<{
     id: number;
-    kind: "opening" | "plan" | "ad";
+    kind: "opening" | "plan" | "ad" | "deal";
     status: PaymentStatus;
     amountSantim: number;
     method: PayMethod;
@@ -1075,17 +1101,20 @@ export interface PaymentList {
     shopName: string | null;
     applicationId: number | null;
     adId: number | null;
+    /** A top place on a Deals day: the item it is for. */
+    itemName?: string | null;
     createdAt: string;
   }>;
   counts: { waiting: number; refund: number };
 }
 export interface PaymentDetail {
   id: number;
-  kind: "opening" | "plan" | "ad";
+  kind: "opening" | "plan" | "ad" | "deal";
   status: PaymentStatus;
   shopId: number | null;
   applicationId: number | null;
   adId: number | null;
+  itemName?: string | null;
   planId: number | null;
   months: number | null;
   amountSantim: number;

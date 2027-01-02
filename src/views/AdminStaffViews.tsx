@@ -542,6 +542,9 @@ const SWITCH_LOOK: Record<string, { icon: string; colour: string }> = {
   ads: { icon: "megaphone", colour: "#2a78c0" },
   channels: { icon: "megaphone", colour: "#34c759" },
   foryou: { icon: "star", colour: "#34c759" },
+  deals: { icon: "clock", colour: "var(--dealtile)" },
+  wholesale: { icon: "tag", colour: "#34c759" },
+  share_earn: { icon: "share", colour: "#34c759" },
 };
 
 /** Feature switches (step 3d-4b): super admin only. Turning one off asks first, with a note. */
