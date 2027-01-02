@@ -4,6 +4,7 @@ import type { Nav, Route } from "../App";
 import { Icon } from "../components/Icon";
 import { api, buyersCanSee, type Me } from "../lib/api";
 import { LANGUAGES, language, t } from "../lib/i18n";
+import { tw } from "../lib/i18n-find-team";
 import { initials } from "../lib/initials";
 import { manageHome } from "../lib/start-stack";
 import { shareCard } from "../lib/share";
@@ -242,6 +243,12 @@ export function MenuView({
               colour="#007aff"
               label={w.reportsAndExcel}
               onClick={() => nav.go({ name: "adminReports" })}
+            />
+            <Row
+              icon="search"
+              colour="#5856d6"
+              label={tw().searches}
+              onClick={() => nav.go({ name: "adminSearches" })}
             />
           </div>
           {me.platformRole === "super_admin" && (

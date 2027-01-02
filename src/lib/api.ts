@@ -1031,6 +1031,8 @@ export interface BillingSettings {
   freeFollowerReach: number | null;
   /** Posting in the shops' own channels and groups is free for every shop. */
   channelsFree: boolean;
+  /** "What people search for" is free for every shop. */
+  searchWordsFree: boolean;
 }
 export interface Plan {
   id: number;
@@ -1046,6 +1048,8 @@ export interface Plan {
   ownerTools: boolean;
   /** Posting in the shop's own channels and groups. */
   channelPosts: boolean;
+  /** "What people search for". */
+  searchWords: boolean;
   active: boolean;
   sort: number;
 }

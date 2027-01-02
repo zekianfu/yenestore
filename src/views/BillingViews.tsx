@@ -19,6 +19,7 @@ import {
 } from "../lib/api";
 import { dateLocale, t } from "../lib/i18n";
 import { tc } from "../lib/i18n-channels";
+import { tw } from "../lib/i18n-find-team";
 import { tp } from "../lib/i18n-page";
 import { useLoad, when } from "../lib/load";
 import { amount, etb } from "../lib/money";
@@ -109,6 +110,7 @@ function planLimitsText(p: Plan): string {
     p.hideOtherShops ? w.hidesOtherShops : null,
     p.ownerTools ? tp().toolsFeature : null,
     p.channelPosts ? tc().planFeature : null,
+    p.searchWords ? tw().planFeature : null,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -697,6 +699,18 @@ export function AdminBillingView({ nav }: { nav: Nav }) {
             onChange={(channelsFree) => void put({ channelsFree })}
           />
         </div>
+        <div className="it tall">
+          <span>
+            {tw().freeForAll}
+            <small className="sub">{tw().freeForAllNote}</small>
+          </span>
+          <Toggle
+            on={s.searchWordsFree}
+            label={tw().freeForAll}
+            disabled={busy}
+            onChange={(searchWordsFree) => void put({ searchWordsFree })}
+          />
+        </div>
       </div>
 
       <div className="gl">{w.whereShopsPay}</div>
@@ -753,6 +767,7 @@ export function AdminPlanView({ id, nav }: { id?: number; nav: Nav }) {
     hide: boolean;
     tools: boolean;
     channels: boolean;
+    searches: boolean;
     active: boolean;
   } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -774,6 +789,7 @@ export function AdminPlanView({ id, nav }: { id?: number; nav: Nav }) {
     hide: plan?.hideOtherShops ?? false,
     tools: plan?.ownerTools ?? true,
     channels: plan?.channelPosts ?? true,
+    searches: plan?.searchWords ?? true,
     active: plan?.active ?? true,
   };
   const set = (k: string, v: string) => setForm({ ...f, [k]: v });
@@ -808,6 +824,7 @@ export function AdminPlanView({ id, nav }: { id?: number; nav: Nav }) {
           hideOtherShops: fl.hide,
           ownerTools: fl.tools,
           channelPosts: fl.channels,
+          searchWords: fl.searches,
           active: fl.active,
           sort: plan?.sort ?? page.data!.plans.length + 1,
         },
@@ -881,6 +898,17 @@ export function AdminPlanView({ id, nav }: { id?: number; nav: Nav }) {
             on={fl.channels}
             label={tc().title}
             onChange={(channels) => setFlags({ ...fl, channels })}
+          />
+        </div>
+        <div className="it tall">
+          <span>
+            {tw().title}
+            <small className="sub">{tw().planNote}</small>
+          </span>
+          <Toggle
+            on={fl.searches}
+            label={tw().title}
+            onChange={(searches) => setFlags({ ...fl, searches })}
           />
         </div>
         <div className="it tall">

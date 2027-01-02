@@ -8,6 +8,7 @@ import { useTheme } from "../lib/theme";
 import { t } from "../lib/i18n";
 import { td } from "../lib/i18n-desk";
 import { tc } from "../lib/i18n-channels";
+import { tw } from "../lib/i18n-find-team";
 import { tp } from "../lib/i18n-page";
 import { useLoad } from "../lib/load";
 import { uploadLogo } from "../lib/photo";
@@ -66,6 +67,15 @@ export function ManageShopView({ code, me, nav }: { code: string; me: Me; nav: N
               <Icon name="megaphone" size={18} />
             </div>
             <span>{tc().title}</span>
+            <Chev />
+          </button>
+        )}
+        {editor && shop?.status !== "setup" && (
+          <button className="it" onClick={() => nav.go({ name: "manageSearches", code })}>
+            <div className="tile" style={{ background: "#007aff" }}>
+              <Icon name="search" size={18} />
+            </div>
+            <span>{tw().title}</span>
             <Chev />
           </button>
         )}

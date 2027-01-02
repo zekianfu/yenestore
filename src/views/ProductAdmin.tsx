@@ -21,6 +21,7 @@ import { Chev, Failed, Fab, Loading, Notice, PageTitle, SearchButton } from "./c
 import { combos, fromSantim, keyOf, remapRows, toSantim, type Row } from "../lib/variants";
 import { SaleTag } from "../components/Price";
 import { allowLeave, useLeaveGuard } from "../lib/leave-guard";
+import { tw } from "../lib/i18n-find-team";
 import { Field } from "./FormParts";
 import { PostItemSheet } from "./ChannelViews";
 import { usePostPlaces } from "../lib/channels";
@@ -149,12 +150,15 @@ export function OwnerProductRow({
 export function ProductEditView({
   code,
   id,
+  start,
   me,
   nav,
   onDone,
 }: {
   code: string;
   id?: string;
+  /** The name a new product starts with ("What people search for"). */
+  start?: string;
   me: Me;
   nav: Nav;
   /** Opened from the setup checklist: saving goes on to the next step instead of back. */
@@ -176,6 +180,7 @@ export function ProductEditView({
       code={code}
       setup={setup.data}
       product={product.data}
+      startName={start}
       canEdit={role === "owner" || role === "manager"}
       isOwner={role === "owner"}
       nav={nav}
@@ -221,6 +226,7 @@ function Editor({
   code,
   setup,
   product,
+  startName,
   canEdit,
   isOwner,
   nav,
@@ -230,6 +236,7 @@ function Editor({
   code: string;
   setup: CatalogueSetup;
   product: ManageProduct | null;
+  startName?: string;
   canEdit: boolean;
   isOwner: boolean;
   nav: Nav;
@@ -239,7 +246,7 @@ function Editor({
   const w = t();
   const m = tm();
   const start = useMemo(() => initialState(setup, product), [setup, product]);
-  const [name, setName] = useState(product?.name ?? "");
+  const [name, setName] = useState(product?.name ?? startName ?? "");
   const [categoryId, setCategoryId] = useState<number | null>(product?.categoryId ?? null);
   const [categories, setCategories] = useState(setup.categories);
   const [newCategory, setNewCategory] = useState<string | null>(null);
@@ -942,6 +949,26 @@ function Editor({
         <p className="gl" style={{ marginTop: -10 }}>
           {w.showInShopNote}
         </p>
+      )}
+
+      {product && (
+        <div className="g">
+          <button
+            className="it tall"
+            onClick={() =>
+              nav.go({ name: "manageEasyFind", code, id: product.publicId, title: product.name })
+            }
+          >
+            <div className="tile" style={{ background: "#2a78c0" }}>
+              <Icon name="search" size={18} />
+            </div>
+            <span>
+              {tw().easy}
+              <small className="sub">{tw().easySub}</small>
+            </span>
+            <Chev />
+          </button>
+        </div>
       )}
 
       {canEdit && product && (
