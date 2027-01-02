@@ -9,7 +9,8 @@ export type ShareTarget =
   | { kind: "group"; id: string }
   | { kind: "auction"; id: string }
   /** An item with this person's own link in it ("Share and earn"). */
-  | { kind: "earn"; code: string; productId: string };
+  | { kind: "earn"; code: string; productId: string }
+  | { kind: "thing"; thingId: string };
 
 /** Telegram's own "share to a chat" page for a link, with a line of words above it. */
 export function shareUrl(link: string, text: string): string {

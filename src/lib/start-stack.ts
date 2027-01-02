@@ -44,6 +44,7 @@ export function routeFor(entry: Entry, me: Me): Route {
         return { name: "manageDeals", code: shop.code };
       if (shop && entry.page === "earn" && shop.role !== "staff")
         return { name: "manageEarn", code: shop.code };
+      if (shop && entry.page === "problems") return { name: "manageProblems", code: shop.code };
       if (shop && entry.page === "messages" && shop.role === "owner")
         return { name: "manageMessages", code: shop.code };
       // "See all" under new requests: that list, not Home.
@@ -77,12 +78,20 @@ export function routeFor(entry: Entry, me: Me): Route {
       return { name: "group", id: entry.id };
     case "search":
       return { name: "marketSearch", look: writeLook({ q: entry.q }) };
+    case "thing":
+      return { name: "marketThing", id: entry.thingId };
+    case "sell":
+      return { name: "marketSell" };
+    case "question":
+      return { name: "marketQuestion", id: entry.questionId };
     case "admin":
       // The server checks the role on every request; this only picks the first page.
       if (!me.isAdmin) return { name: "message", title: t().notAvailable };
       if (entry.paymentId) return { name: "adminPayment", id: entry.paymentId };
       if (entry.dealId) return { name: "adminDeal", id: entry.dealId };
       if (entry.adId) return { name: "adminAd", id: entry.adId };
+      if (entry.thingId) return { name: "adminThing", id: entry.thingId };
+      if (entry.problemId) return { name: "adminProblem", id: entry.problemId };
       return entry.requestId ? { name: "adminRequest", id: entry.requestId } : { name: "adminHome" };
     default:
       return { name: "message", title: t().shopNotFound };
@@ -114,11 +123,14 @@ export function stackFor(entry: Entry, me: Me): Route[] {
     case "manageGroups":
     case "manageDeals":
     case "manageEarn":
+    case "manageProblems":
       return shop ? [manageHome(shop), top] : [top];
     case "adminRequest":
     case "adminPayment":
     case "adminAd":
     case "adminDeal":
+    case "adminThing":
+    case "adminProblem":
       return [{ name: "adminHome" }, top];
     case "manageAuction":
       return shop ? [manageHome(shop), { name: "manageAuctions", code: shop.code }, top] : [top];
@@ -130,7 +142,11 @@ export function stackFor(entry: Entry, me: Me): Route[] {
     case "marketSearch":
     case "marketDeals":
     case "myEarnings":
+    case "marketThing":
+    case "marketSell":
       return [{ name: "market" }, top];
+    case "marketQuestion":
+      return [{ name: "market" }, { name: "marketQuestions" }, top];
     case "alert":
       return [{ name: "market" }, { name: "alerts" }, top];
     default:

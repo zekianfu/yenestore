@@ -6156,6 +6156,212 @@ select.pc-b {
   content: "";
   position: absolute;
   left: 54px;
+/* ── Sell one thing, questions, item reviews, order problems (2 January 2027) ──────────────────── */
+/* The two cards are white, so the page is grey before the person has anything for sale too. */
+:root:has(.app > .sl-two),
+:root:has(.app > .sl-two) body,
+.app:has(> .sl-two) {
+  background: var(--grouped);
+}
+:root:has(.app > .sl-two) .topbar {
+  background: var(--glass-grouped);
+}
+:root:has(.app > .sl-two) .topbar .menu-btn {
+  background: var(--well);
+}
+.sl-two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  padding: 4px 16px 18px;
+}
+.sl-two button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 16px 14px;
+  border-radius: 18px;
+  background: var(--card);
+  text-align: left;
+}
+.sl-two button:only-child {
+  grid-column: 1 / -1;
+}
+.sl-two button:active {
+  background: var(--press-row);
+}
+.sl-two b {
+  font-size: 17px;
+  font-weight: 600;
+}
+.sl-two small {
+  font-size: 13.5px;
+  line-height: 1.35;
+  color: var(--grey2);
+}
+.sl-pic {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  color: #fff;
+}
+.sl-ph,
+.qs-ph {
+  width: 48px;
+  height: 48px;
+  flex: none;
+  border-radius: 10px;
+  object-fit: cover;
+  background: var(--ph);
+}
+.sl-ph.none,
+.qs-ph.none {
+  display: grid;
+  place-items: center;
+  color: var(--grey);
+}
+.it > span.sl-link {
+  color: var(--a-ink, var(--a));
+  font-weight: 600;
+}
+.it > span.sl-tick {
+  color: var(--a-ink, var(--a));
+  flex: none;
+}
+.foot.sl-under {
+  margin-top: -6px;
+}
+.sl-caps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.cap2.sl-plain {
+  background: var(--well);
+  color: var(--grey2);
+}
+.tile.sl-who {
+  background: #8e8e93;
+}
+.sl-safe {
+  margin: 0 16px 18px;
+  padding: 13px 16px;
+  border-radius: 14px;
+  background: var(--warn-bg);
+  color: var(--warn-ink);
+  font-size: 14.5px;
+  line-height: 1.4;
+}
+.sl-safe b {
+  display: block;
+  font-size: 15.5px;
+}
+.bar p.sl-lead {
+  font-size: 14.5px;
+  color: var(--ink);
+  text-align: left;
+}
+.sl-refund {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 16px;
+}
+.sl-warns {
+  display: grid;
+  gap: 6px;
+  padding: 0 16px 16px;
+}
+.sl-warns p {
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--grey2);
+  font-size: 14.5px;
+  line-height: 1.35;
+}
+.sl-warns p.red {
+  background: var(--no-bg);
+  color: var(--no-ink);
+}
+.sl-warns p.amber {
+  background: var(--wa-bg);
+  color: var(--wa-ink);
+}
+/* Photos in a line; the small ones sit inside a review. */
+.sl-strip {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 0 16px 14px;
+  scrollbar-width: none;
+}
+.sl-strip::-webkit-scrollbar {
+  display: none;
+}
+.sl-strip button {
+  flex: none;
+}
+.sl-strip img {
+  display: block;
+  width: 104px;
+  height: 104px;
+  border-radius: 12px;
+  object-fit: cover;
+  background: var(--ph);
+}
+.sl-strip.small,
+.pr-story .sl-strip {
+  padding: 8px 0 0;
+}
+.sl-strip.small img {
+  width: 72px;
+  height: 72px;
+}
+.sl-big {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  background: #000;
+}
+.sl-big img {
+  max-width: 100%;
+  max-height: 100dvh;
+  object-fit: contain;
+}
+.ir-stars {
+  margin: 2px 0 8px;
+  font-size: 15px;
+  color: var(--grey2);
+}
+.ir-stars i {
+  font-style: normal;
+  color: #ff9500;
+}
+.app > .ir-stars {
+  padding: 4px 20px 6px;
+}
+/* Conversations */
+.qs-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 14px;
+  text-align: left;
+  position: relative;
+}
+.qs-row + .qs-row::before,
+.qs-qa + .qs-qa::before,
+.pr-story > div + div::before {
+  content: "";
+  position: absolute;
+  left: 14px;
   right: 0;
   top: 0;
   border-top: 0.5px solid var(--line);
@@ -7014,6 +7220,170 @@ p.foot.bad {
 }
 .dealbox-h,
 .dealbar {
+.qs-row + .qs-row::before {
+  left: 74px;
+}
+.qs-row:active {
+  background: var(--press-row);
+}
+.qs-row .m {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1px;
+}
+.qs-row .n,
+.qs-row .l {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+.qs-row b {
+  font-size: 16.5px;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.qs-row b.new {
+  font-weight: 700;
+}
+.qs-row small {
+  flex: none;
+  font-size: 13px;
+  color: var(--grey);
+}
+.qs-row small.a {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.qs-row .l > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 15px;
+  color: var(--grey2);
+}
+.qs-row .cp {
+  flex: none;
+  font-style: normal;
+}
+.app.qs-page {
+  padding-bottom: 130px;
+}
+.qs-talk {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 2px 16px 14px;
+}
+.qs-msg {
+  max-width: 82%;
+  align-self: flex-start;
+}
+.qs-msg p {
+  padding: 9px 13px;
+  border-radius: 18px;
+  background: var(--sheet);
+  font-size: 16px;
+  line-height: 1.35;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.qs-msg.mine {
+  align-self: flex-end;
+  text-align: right;
+}
+.qs-msg.mine p {
+  background: var(--at);
+  text-align: left;
+}
+.qs-msg small {
+  display: block;
+  margin: 3px 6px 0;
+  font-size: 12px;
+  color: var(--grey);
+}
+.qs-msg button {
+  margin: 4px 6px 0;
+  font-size: 13.5px;
+  color: var(--a-ink, var(--a));
+}
+.qs-acts {
+  display: flex;
+  justify-content: center;
+  gap: 24px;
+  padding: 4px 16px 10px;
+}
+.qs-acts button {
+  font-size: 14px;
+  color: var(--grey);
+}
+.qs-end {
+  scroll-margin-bottom: 130px;
+}
+.bar.qs-bar {
+  align-items: flex-end;
+  gap: 8px;
+}
+.qs-bar textarea {
+  flex: 1;
+  min-width: 0;
+  min-height: 42px;
+  padding: 9px 16px;
+  border: 0;
+  border-radius: 21px;
+  background: var(--fill);
+  color: var(--ink);
+  font: inherit;
+  font-size: 16.5px;
+  line-height: 1.4;
+  resize: none;
+  outline: none;
+}
+.qs-send {
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border-radius: 21px;
+  display: grid;
+  place-items: center;
+  background: var(--a);
+  color: #fff;
+}
+.qs-send:disabled {
+  background: var(--track);
+  color: var(--grey);
+}
+.it em.qs-allow {
+  color: var(--a-ink, var(--a));
+  font-weight: 600;
+}
+.qs-qa {
+  position: relative;
+  padding: 12px 14px;
+  font-size: 15px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.qs-qa b {
+  font-weight: 600;
+}
+.qs-qa p {
+  margin-top: 3px;
+  color: var(--grey2);
+}
+/* A problem with an order: what each side said, one under the other. */
+.pr-story > div {
+  position: relative;
+  padding: 12px 14px;
+  overflow-wrap: anywhere;
+}
+.pr-story small {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -7264,4 +7634,47 @@ p.foot.bad {
 }
 .minipill:disabled {
   opacity: 0.45;
+  font-size: 13px;
+  color: var(--grey);
+}
+/* The state beside it keeps to one line. */
+.pr-story small > * {
+  flex: none;
+}
+.pr-story b {
+  display: block;
+  margin-top: 3px;
+  font-size: 16.5px;
+  font-weight: 600;
+}
+.pr-story p {
+  margin-top: 3px;
+  font-size: 15.5px;
+  line-height: 1.4;
+  white-space: pre-wrap;
+}
+.gl.pr-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.gl.pr-head > :last-child {
+  flex: none;
+}
+.pr-story:has(+ .pr-after) {
+  margin-bottom: 8px;
+}
+.pr-answer {
+  display: grid;
+  gap: 10px;
+  padding: 0 16px 24px;
+}
+.pr-answer > b {
+  font-size: 15px;
+  font-weight: 600;
+}
+.pr-answer .wchips {
+  padding: 0;
+  margin: 0;
 }

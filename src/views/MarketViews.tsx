@@ -36,6 +36,10 @@ import { letters } from "../lib/letters";
 import { useRemembered } from "../lib/remember";
 import { ForYouRow } from "./ForYouViews";
 import { DealsHomeBlock } from "./DealsViews";
+import { ts } from "../lib/i18n-sell";
+import { uploadTo } from "../lib/photo";
+import { PhotoPicks, PhotoStrip, type Picked } from "./PhotoParts";
+import { PeopleLinks } from "./ThingViews";
 
 /**
  * The Yene Store marketplace and reviews, as design-renders-2026-12-25/marketplace.png shows them:
@@ -83,7 +87,7 @@ export function ShopLine({ shop }: { shop: MarketShop }) {
 }
 
 /** Five stars, the given number filled. */
-function Stars({ n }: { n: number }) {
+export function Stars({ n }: { n: number }) {
   return (
     <span className="st" aria-label={`${n} / 5`}>
       {"★".repeat(n)}
@@ -305,6 +309,7 @@ export function MarketHomeView({ me, nav }: { me: Me; nav: Nav }) {
               ))}
             </div>
           )}
+          <PeopleLinks nav={nav} />
           <div className="sh">
             <b>{w.newListings}</b>
             <button onClick={() => nav.go({ name: "marketSearch", look: writeLook({ sort: "new" }) })}>
@@ -455,7 +460,7 @@ export function SimilarRow({
 }
 
 /** One review: stars, who and when (or the order), the words, and the shop's one reply. */
-function ReviewItem({
+export function ReviewItem({
   r,
   shopName,
   owner,
@@ -482,6 +487,7 @@ function ReviewItem({
         )}
       </div>
       {r.body && <p>{r.body}</p>}
+      {r.photos && !r.hiddenAt && <PhotoStrip srcs={r.photos} small />}
       {r.reply && (
         <div className="rp">
           <b>{owner ? w.yourReply : w.replyFrom(shopName)}</b>
@@ -627,6 +633,8 @@ export function RateView({
   const order = useLoad(() => api<BuyerOrder>(`/shops/${code}/orders/${id}`), [code, id]);
   const [stars, setStars] = useState(0);
   const [text, setText] = useState("");
+  const [photos, setPhotos] = useState<Picked[]>([]);
+  const [uploading, setUploading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   if (order.error) return <Failed text={order.error} retry={order.reload} />;
@@ -640,7 +648,7 @@ export function RateView({
     setError("");
     try {
       await api(`/shops/${code}/orders/${id}/review`, {
-        body: { rating: stars, body: text.trim() || null },
+        body: { rating: stars, body: text.trim() || null, photos: photos.map((p) => p.key) },
       });
       hapticNotify("success");
       nav.back();
@@ -683,10 +691,21 @@ export function RateView({
         placeholder={w.reviewPlaceholder}
         maxLength={1000}
       />
-      <p className="note">{w.reviewNote}</p>
+      <div className="gl">{ts().addPhotos}</div>
+      <PhotoPicks
+        photos={photos}
+        onChange={setPhotos}
+        max={3}
+        upload={(f) => uploadTo(`/shops/${code}/orders/${id}/review-photo`, f)}
+        onBusy={setUploading}
+        onError={setError}
+      />
+      <p className="note">
+        {ts().addPhotosHint} {w.reviewNote}
+      </p>
       {error && <Notice text={error} error />}
       <div className="bar">
-        <button className="pill blue" disabled={!stars || busy} onClick={() => void send()}>
+        <button className="pill blue" disabled={!stars || busy || uploading} onClick={() => void send()}>
           {busy ? w.loading : w.sendReview}
         </button>
       </div>

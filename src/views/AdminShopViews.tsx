@@ -4,6 +4,7 @@ import { Icon } from "../components/Icon";
 import { api, type AdminShop, type AdminShopRow, type Dashboard, type Me, type ShopFilter } from "../lib/api";
 import { t } from "../lib/i18n";
 import { ta } from "../lib/i18n-auctions";
+import { ts } from "../lib/i18n-sell";
 import { useLoad, useRefresh, when } from "../lib/load";
 import { amount, etb } from "../lib/money";
 import { haptic, hapticNotify } from "../lib/telegram";
@@ -124,6 +125,16 @@ export function AdminHomeView({ me, nav }: { me: Me; nav: Nav }) {
                 <Chev />
               </button>
             )}
+            <button className="it kv" onClick={() => nav.go({ name: "adminThings" })}>
+              <span>{ts().toCheck}</span>
+              <em>{x.things}</em>
+              <Chev />
+            </button>
+            <button className="it kv" onClick={() => nav.go({ name: "adminProblems" })}>
+              <span>{ts().orderProblems}</span>
+              <em>{x.problems}</em>
+              <Chev />
+            </button>
             {x.stuck > 0 && (
               <button className="it kv" onClick={() => nav.go({ name: "adminStuck" })}>
                 <span>{w.stuckRow}</span>

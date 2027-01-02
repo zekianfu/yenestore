@@ -6,8 +6,12 @@ import { stepTime, useLoad } from "../lib/load";
 import { haptic, hapticNotify } from "../lib/telegram";
 import { Chev, Failed, Loading, Notice, PageTitle, NeedLetters } from "./common";
 import { letters } from "../lib/letters";
+import { ts } from "../lib/i18n-sell";
 
 type Page = { reports: BuyerReport[]; next: number | null };
+/** What was reported: an item, something a person sells, a conversation, or a whole shop. */
+const about = (r: BuyerReport) =>
+  r.product?.name ?? r.thing?.name ?? (r.talk ? ts().aboutTalk : t().wholeShop);
 const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
 /** Staff: what buyers reported, open first. Any staff member may look and close. */
@@ -71,9 +75,10 @@ export function AdminBuyerReportsView({ nav }: { nav: Nav }) {
                 onClick={() => nav.go({ name: "adminBuyerReport", id: r.id })}
               >
                 <span>
-                  {r.product ? r.product.name : w.wholeShop}
+                  {about(r)}
                   <small className="sub">
-                    {r.shop.name} · {w.reportReason[r.reason]}
+                    {r.shop?.name ?? (r.thing ? ts().aboutThing : ts().conversation)} ·{" "}
+                    {w.reportReason[r.reason]}
                   </small>
                   <small className="sub">
                     {w.reportFrom(r.reporter, stepTime(r.createdAt))}
@@ -143,12 +148,14 @@ export function AdminBuyerReportView({ id, me, nav }: { id: number; me: Me; nav:
 
   return (
     <div className="app wide">
-      <PageTitle text={x.product ? x.product.name : w.wholeShop} />
+      <PageTitle text={about(x)} />
       <div className="g nt">
-        <div className="it kv">
-          <span>{w.shopWord}</span>
-          <em>{x.shop.name}</em>
-        </div>
+        {x.shop && (
+          <div className="it kv">
+            <span>{w.shopWord}</span>
+            <em>{x.shop.name}</em>
+          </div>
+        )}
         <div className="it kv">
           <span>{w.reportWhat}</span>
           <em>{w.reportReason[x.reason]}</em>
@@ -170,6 +177,19 @@ export function AdminBuyerReportView({ id, me, nav }: { id: number; me: Me; nav:
           </p>
         </>
       )}
+      {x.thread && (
+        <>
+          <div className="gl">{[ts().conversation, x.thread.name].join(" · ")}</div>
+          <div className="qs-talk">
+            {x.thread.messages.map((m) => (
+              <div key={m.id} className={`qs-msg${m.side === "seller" ? " mine" : ""}`}>
+                <p>{m.body}</p>
+                <small>{[m.name, stepTime(m.at)].join(" · ")}</small>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
       {x.status === "closed" && (
         <>
           <div className="gl">{w.outcomeLabel}</div>
@@ -181,10 +201,18 @@ export function AdminBuyerReportView({ id, me, nav }: { id: number; me: Me; nav:
       {x.product?.deletedByShop && <Notice text={w.deletedByShopNote} />}
       {x.product?.hiddenByStaff && <Notice text={w.hiddenByYeneStoreNote(x.product.hiddenReason)} />}
       <div className="g">
-        <button className="it" onClick={() => nav.go({ name: "adminShop", id: x.shop.id })}>
-          <span>{w.openShopPage}</span>
-          <Chev />
-        </button>
+        {x.shop && (
+          <button className="it" onClick={() => nav.go({ name: "adminShop", id: x.shop!.id })}>
+            <span>{w.openShopPage}</span>
+            <Chev />
+          </button>
+        )}
+        {x.thing && (
+          <button className="it" onClick={() => nav.go({ name: "adminThing", id: x.thing!.id })}>
+            <span>{x.thing.name}</span>
+            <Chev />
+          </button>
+        )}
         {moderator && x.product?.hiddenByStaff && !x.product.deletedByShop && (
           <button className="it" disabled={busy} onClick={() => void allow()}>
             <span>{w.letShopShow}</span>

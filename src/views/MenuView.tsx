@@ -6,10 +6,11 @@ import { api, buyersCanSee, type Me } from "../lib/api";
 import { LANGUAGES, language, t } from "../lib/i18n";
 import { tw } from "../lib/i18n-find-team";
 import { tds } from "../lib/i18n-deals";
-import { useOffFeatures } from "../lib/load";
 import { initials } from "../lib/initials";
 import { manageHome } from "../lib/start-stack";
 import { shareCard } from "../lib/share";
+import { ts } from "../lib/i18n-sell";
+import { useLoad, useOffFeatures } from "../lib/load";
 import { askToMessage, haptic, hapticNotify } from "../lib/telegram";
 import { setThemeChoice, useThemeChoice, type ThemeChoice } from "../lib/theme";
 import { Chev, Notice, PageTitle } from "./common";
@@ -86,6 +87,13 @@ export function MenuView({
   const w = t();
   const off = useOffFeatures();
   const go = (r: Route) => nav.backTo(r);
+  const sellOne = !off.has("sell_one");
+  // Counted only where the row shows; without an answer there is simply no number.
+  const asks = showMarket || area === "market";
+  const unread = useLoad(
+    () => (asks ? api<{ unread: number }>("/questions/unread") : Promise.resolve({ unread: 0 })),
+    [asks],
+  ).data?.unread;
   const mine = me.shops.filter((s) => s.status !== "closed");
   // Your other places: shops you run (not the one open now) and the Yene Store admin.
   const others = mine.filter((s) => !(area === "owner" && s.code === code));
@@ -207,6 +215,13 @@ export function MenuView({
               label={ta().myBids}
               onClick={() => nav.go({ name: "myBids" })}
             />
+            <Row
+              icon="chat"
+              colour="#5856d6"
+              label={ts().myQuestions}
+              value={unread ? String(unread) : undefined}
+              onClick={() => go({ name: "marketQuestions" })}
+            />
           </div>
         </>
       )}
@@ -265,6 +280,18 @@ export function MenuView({
               colour="#8e8e93"
               label={ta().bans}
               onClick={() => nav.go({ name: "adminBans" })}
+            />
+            <Row
+              icon="alert"
+              colour="#ff9500"
+              label={ts().orderProblems}
+              onClick={() => nav.go({ name: "adminProblems" })}
+            />
+            <Row
+              icon="tag"
+              colour="#2a78c0"
+              label={ts().toCheck}
+              onClick={() => nav.go({ name: "adminThings" })}
             />
           </div>
           <div className="gl">{w.secMoney}</div>
@@ -415,14 +442,16 @@ export function MenuView({
       )}
 
       <div className="g">
-        {mine.length === 0 && (
+        {sellOne && area !== "admin" && area !== "owner" ? (
+          <Row icon="tag" colour="#ff9500" label={ts().sell} onClick={() => nav.go({ name: "marketSell" })} />
+        ) : mine.length === 0 ? (
           <Row
             icon="shop"
             colour="#2a78c0"
             label={w.sellOnYeneStore}
             onClick={() => nav.go({ name: "apply" })}
           />
-        )}
+        ) : null}
         {/* Yene Store's own link, for everyone, from every part of the app. */}
         {me.homeLink && (
           <Row

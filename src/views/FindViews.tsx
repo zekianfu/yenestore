@@ -52,6 +52,7 @@ import { haptic, hapticNotify } from "../lib/telegram";
 import { Toggle } from "./BillingViews";
 import { Chev, Failed, Loading, PageTitle } from "./common";
 import { ItemCard, ShopRow } from "./MarketViews";
+import { PeopleSearchLink } from "./ThingViews";
 
 const idOf = (p: MarketItem) => `${p.shop.code}/${p.publicId}`;
 
@@ -727,7 +728,11 @@ function Results({
   // Saved with the spelling that was fixed, not the mistake.
   const wanted = d.fixed ? { ...look, q: d.fixed.to } : look;
   const tell = (
-    <TellMe look={wanted} chips={d.chips} text={d.total > 0 ? f.tellMeMore : f.tellMe} nav={nav} />
+    <>
+      <TellMe look={wanted} chips={d.chips} text={d.total > 0 ? f.tellMeMore : f.tellMe} nav={nav} />
+      {/* The same words among the things people sell without a shop. */}
+      {!code && wanted.q && <PeopleSearchLink words={wanted.q} nav={nav} />}
+    </>
   );
   // "Selam shoes" means the shop; "red shoes size 46" means shoes, and the shop can wait.
   const shopsFirst = !d.chips.some((c) => c.without !== undefined && c.group !== "cat");

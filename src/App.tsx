@@ -187,6 +187,20 @@ import { AdminAuctionsView, AdminBanChangeView, AdminBansView, AdminBanView } fr
 import type { Ban, BanArea } from "./lib/auctions";
 import { CreditAddView, CreditPersonView, CreditView } from "./views/CreditViews";
 import { DayView, SellView, StockItemView, StockView, type StockShow } from "./views/SellViews";
+import { AdminIdsView, AdminIdView, AdminThingsView, AdminThingView } from "./views/AdminThingViews";
+import { ItemReviewsView } from "./views/ItemReviewViews";
+import { AdminProblemsView, AdminProblemView, ProblemView, ShopProblemsView } from "./views/ProblemViews";
+import { AskView, MyQuestionsView, QuestionView, ShopQuestionsView } from "./views/QuestionViews";
+import {
+  MyThingView,
+  SellIdView,
+  SellOneView,
+  ThingFormView,
+  ThingsView,
+  ThingView,
+} from "./views/ThingViews";
+import { ts } from "./lib/i18n-sell";
+import type { QuestionAbout } from "./lib/sell";
 import { tm } from "./lib/i18n-money";
 import { allowLeave, leaveBlocked, setLeaveAsker } from "./lib/leave-guard";
 
@@ -370,7 +384,30 @@ export type Route =
   | { name: "adminAdPlace"; place: AdPlace }
   | { name: "adminHouseBanner" }
   | { name: "alert"; id: number }
-  | { name: "alertEdit"; id?: number; label?: string; price?: number | null; find?: AlertFind };
+  | { name: "alertEdit"; id?: number; label?: string; price?: number | null; find?: AlertFind }
+  /** Selling without a shop, questions, an item's reviews, problems with an order (2 Jan 2027). */
+  | { name: "marketThings"; q?: string }
+  | { name: "marketThing"; id: string }
+  | { name: "marketSell" }
+  | { name: "marketSellId" }
+  | { name: "marketSellForm"; id?: string }
+  | { name: "marketSellOne"; id: string }
+  | { name: "marketQuestions" }
+  | { name: "marketQuestion"; id: number }
+  | { name: "marketAsk"; about: QuestionAbout }
+  | { name: "marketReport"; thing?: string; talk?: number; title: string }
+  | { name: "itemReviews"; code: string; id: string }
+  | { name: "problem"; code: string; id: string }
+  | { name: "manageQuestions"; code: string }
+  | { name: "manageQuestion"; code: string; id: number }
+  | { name: "manageProblems"; code: string }
+  | { name: "adminThings" }
+  | { name: "adminThing"; id: number }
+  | { name: "adminIds" }
+  | { name: "adminId"; id: number }
+  | { name: "adminIdPhoto"; id: number }
+  | { name: "adminProblems" }
+  | { name: "adminProblem"; id: number };
 
 export interface Nav {
   go: (r: Route) => void;
@@ -878,6 +915,7 @@ export function App() {
           />
         );
     }
+    const allowBot = () => setMe({ ...me, canMessage: true });
     switch (route.name) {
       case "home":
         return <HomeView nav={nav} isAdmin={me.isAdmin} />;
@@ -1624,6 +1662,60 @@ export function App() {
         return <ManageBillingView code={route.code} nav={nav} />;
       case "managePay":
         return <ManagePayView code={route.code} nav={nav} />;
+      case "marketThings":
+        return <ThingsView q={route.q} nav={nav} />;
+      case "marketThing":
+        return <ThingView id={route.id} nav={nav} />;
+      case "marketSell":
+        return <SellOneView me={me} setMe={setMe} nav={nav} />;
+      case "marketSellId":
+        return <SellIdView nav={nav} />;
+      case "marketSellForm":
+        return <ThingFormView id={route.id} me={me} onAllowed={allowBot} nav={nav} />;
+      case "marketSellOne":
+        return <MyThingView id={route.id} nav={nav} />;
+      case "marketQuestions":
+        return <MyQuestionsView nav={nav} />;
+      case "marketAsk":
+        return <AskView about={route.about} me={me} onAllowed={allowBot} nav={nav} />;
+      case "marketQuestion":
+      case "manageQuestion":
+        return <QuestionView id={route.id} me={me} onAllowed={allowBot} nav={nav} />;
+      case "marketReport":
+        return (
+          <ReportView
+            path={route.thing ? `/things/${route.thing}/report` : `/questions/${route.talk}/report`}
+            title={route.title}
+          />
+        );
+      case "itemReviews":
+        return <ItemReviewsView code={route.code} id={route.id} shopName={shopPage?.shop.name ?? ""} />;
+      case "problem":
+        return <ProblemView code={route.code} id={route.id} />;
+      case "manageQuestions":
+        return <ShopQuestionsView code={route.code} nav={nav} />;
+      case "manageProblems":
+        return (
+          <ShopProblemsView
+            code={route.code}
+            canAnswer={["owner", "manager"].includes(me.shops.find((s) => s.code === route.code)?.role ?? "")}
+            nav={nav}
+          />
+        );
+      case "adminThings":
+        return <AdminThingsView me={me} nav={nav} />;
+      case "adminThing":
+        return <AdminThingView id={route.id} nav={nav} />;
+      case "adminIds":
+        return <AdminIdsView nav={nav} />;
+      case "adminId":
+        return <AdminIdView id={route.id} nav={nav} />;
+      case "adminIdPhoto":
+        return <AdminPaperView path={`/admin/ids/${route.id}/photo`} title={ts().idPhoto} />;
+      case "adminProblems":
+        return <AdminProblemsView nav={nav} />;
+      case "adminProblem":
+        return <AdminProblemView id={route.id} nav={nav} />;
     }
   };
 
@@ -1644,6 +1736,8 @@ export function App() {
             "report",
             "shopList",
             "shopAbout",
+            "itemReviews",
+            "problem",
           ].includes(route.name)
         ? "buyer"
         : route.name.startsWith("market") ||
