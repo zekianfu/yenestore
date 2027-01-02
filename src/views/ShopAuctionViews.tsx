@@ -374,7 +374,7 @@ export function NewAuctionView({
           <span>{a.startsWhen}</span>
           <select
             className="inl set"
-            style={{ flex: "none", textAlign: "right" }}
+            style={{ flex: "none", textAlign: "right", direction: "ltr" }}
             aria-label={a.startsWhen}
             value={later ? "later" : "now"}
             onChange={(e) => setLater(e.target.value === "later")}

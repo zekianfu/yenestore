@@ -88,6 +88,7 @@ import { PauseView } from "./views/PauseView";
 import { ProductView } from "./views/ProductView";
 import { ContactView, PoliciesView, SetupLinkView, SetupView, ShareKitView } from "./views/SetupViews";
 import { ShopAboutView, ShopSearchView, ShopView } from "./views/ShopView";
+import { AdminSameView, AdminSearchesView, EasyToFindView, OwnerSearchesView } from "./views/FindTeamViews";
 import { CategoriesView, FiltersView, MarketFindView, type FindRoute } from "./views/FindViews";
 import { lastLook, type AlertFind } from "./lib/find";
 import { AdminSearchView, ManageSearchView } from "./views/SearchViews";
@@ -248,7 +249,9 @@ export type Route =
   | { name: "computers" }
   | { name: "manageOrder"; code: string; number: number }
   | { name: "manageProducts"; code: string }
-  | { name: "manageProduct"; code: string; id?: string; setup?: true }
+  | { name: "manageProduct"; code: string; id?: string; setup?: true; start?: string }
+  | { name: "manageEasyFind"; code: string; id: string; title: string }
+  | { name: "manageSearches"; code: string }
   | { name: "manageShop"; code: string }
   | { name: "manageLook"; code: string; setup?: true }
   | { name: "manageDelivery"; code: string; setup?: true }
@@ -282,6 +285,8 @@ export type Route =
   | { name: "adminRecord" }
   | { name: "adminSwitches" }
   | { name: "adminKinds" }
+  | { name: "adminSearches" }
+  | { name: "adminSame" }
   | { name: "adminKind"; key?: string }
   | { name: "adminMessages" }
   | { name: "adminSettings" }
@@ -1008,6 +1013,10 @@ export function App() {
         return <AdminRecordView />;
       case "adminSwitches":
         return <AdminSwitchesView />;
+      case "adminSearches":
+        return <AdminSearchesView me={me} nav={nav} />;
+      case "adminSame":
+        return <AdminSameView me={me} />;
       case "adminKinds":
         return <AdminKindsView nav={nav} />;
       case "adminKind":
@@ -1359,11 +1368,16 @@ export function App() {
         return <ComputersView />;
       case "manageCodeAdd":
         return <CodeAddView code={route.code} nav={nav} />;
+      case "manageSearches":
+        return <OwnerSearchesView code={route.code} me={me} nav={nav} />;
+      case "manageEasyFind":
+        return <EasyToFindView code={route.code} id={route.id} title={route.title} me={me} nav={nav} />;
       case "manageProduct":
         return (
           <ProductEditView
             code={route.code}
             id={route.id}
+            start={route.start}
             me={me}
             nav={nav}
             onDone={route.setup ? () => goSetupNext(route.code, "product") : undefined}

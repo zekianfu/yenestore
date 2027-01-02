@@ -287,8 +287,8 @@ export function AdminBansView({
           <div className="gl">{a.rules}</div>
           <div className="g nt">
             {rule("noBuyTimes", a.noBuyTimes, "")}
-            {rule("noBuyDays", a.noBuyDays, w.daysWord)}
-            {rule("cheatDays", a.cheatDays, w.daysWord)}
+            {rule("noBuyDays", a.noBuyDays, w.daysWord.toLowerCase())}
+            {rule("cheatDays", a.cheatDays, w.daysWord.toLowerCase())}
           </div>
           <p className="foot">{a.daysHint}</p>
         </>
@@ -473,7 +473,7 @@ function LengthAndNote({
             maxLength={5}
             onChange={(e) => setDays(e.target.value.replace(/\D/g, ""))}
           />
-          <em>{t().daysWord}</em>
+          <em>{t().daysWord.toLowerCase()}</em>
         </label>
       </div>
       <p className="foot">{a.daysHint}</p>
@@ -695,7 +695,7 @@ export function AdminAuctionsView({ nav }: { nav: Nav }) {
         <RuleRow
           label={a.longest}
           value={d.rules.maxDays}
-          unit={w.daysWord}
+          unit={w.daysWord.toLowerCase()}
           disabled={!d.canChange || busy}
           onSave={(maxDays) =>
             void act(() => api("/admin/auctions/rules", { method: "PUT", body: { maxDays } }))

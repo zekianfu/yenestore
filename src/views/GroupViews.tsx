@@ -707,7 +707,7 @@ function OfferForm({
           <span>{a.timeToFill}</span>
           <select
             className="inl set"
-            style={{ flex: "none", textAlign: "right" }}
+            style={{ flex: "none", textAlign: "right", direction: "ltr" }}
             value={hours}
             onChange={(e) => setHours(Number(e.target.value))}
           >

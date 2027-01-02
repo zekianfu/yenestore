@@ -1039,6 +1039,8 @@ export interface BillingSettings {
   channelsFree: boolean;
   /** Paid tools free for every shop, whatever its plan. */
   freeTools: string[];
+  /** "What people search for" is free for every shop. */
+  searchWordsFree: boolean;
 }
 export interface Plan {
   id: number;
@@ -1056,6 +1058,8 @@ export interface Plan {
   channelPosts: boolean;
   /** Paid selling tools: auctions, buy together, deals, … */
   tools: string[];
+  /** "What people search for". */
+  searchWords: boolean;
   active: boolean;
   sort: number;
 }
