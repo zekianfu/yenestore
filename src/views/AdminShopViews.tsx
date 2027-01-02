@@ -11,6 +11,7 @@ import { localPhone, orderChip, shortWhen } from "../lib/admin";
 import { kindColour, kindName, useKinds } from "../lib/kinds";
 import { Chev, Failed, Loading, Notice, PageTitle, NeedLetters } from "./common";
 import { letters } from "../lib/letters";
+import { tds } from "../lib/i18n-deals";
 import { initials } from "../lib/initials";
 import { AdminShopBillingCard } from "./BillingViews";
 import { AdminShopBadgeCard } from "./VerifyViews";
@@ -113,6 +114,13 @@ export function AdminHomeView({ me, nav }: { me: Me; nav: Nav }) {
               <button className="it kv" onClick={() => nav.go({ name: "adminVerifyList" })}>
                 <span>{w.badgeRequests}</span>
                 <em>{x.badgeRequests}</em>
+                <Chev />
+              </button>
+            )}
+            {reviews && Boolean(x.dealItems) && (
+              <button className="it kv" onClick={() => nav.go({ name: "adminDeals" })}>
+                <span>{tds().dealItemsToCheck}</span>
+                <em>{x.dealItems}</em>
                 <Chev />
               </button>
             )}

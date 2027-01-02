@@ -35,6 +35,24 @@ describe("stackFor: a deep link gets its hub underneath, so Back leads somewhere
     ]);
   });
 
+  it("deals, earnings and the pages messages about them open", () => {
+    expect(names(stackFor({ kind: "deals" }, me()))).toEqual(["market", "marketDeals"]);
+    expect(names(stackFor({ kind: "earnings" }, me()))).toEqual(["market", "myEarnings"]);
+    const owner = me({ shops: [shop()] });
+    expect(names(stackFor({ kind: "manage", code: "bole", page: "deals" }, owner)).at(-1)).toBe(
+      "manageDeals",
+    );
+    expect(names(stackFor({ kind: "manage", code: "bole", page: "earn" }, owner)).at(-1)).toBe("manageEarn");
+    // Staff of the shop have no such pages.
+    const staff = me({ shops: [shop({ role: "staff" })] });
+    expect(names(stackFor({ kind: "manage", code: "bole", page: "earn" }, staff))).not.toContain(
+      "manageEarn",
+    );
+    expect(
+      names(stackFor({ kind: "admin", dealId: 4 }, me({ isAdmin: true, platformRole: "reviewer" }))).at(-1),
+    ).toBe("adminDeal");
+  });
+
   it("a buyer's order opens over its shop", () => {
     expect(names(stackFor({ kind: "order", code: "bole", orderId: "o1" }, me()))).toEqual(["shop", "order"]);
   });

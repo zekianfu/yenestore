@@ -10,6 +10,7 @@ import { t } from "../lib/i18n";
 import { td } from "../lib/i18n-desk";
 import { tc } from "../lib/i18n-channels";
 import { tw } from "../lib/i18n-find-team";
+import { tds } from "../lib/i18n-deals";
 import { tp } from "../lib/i18n-page";
 import { useLoad } from "../lib/load";
 import { uploadLogo } from "../lib/photo";
@@ -106,6 +107,24 @@ export function ManageShopView({ code, me, nav }: { code: string; me: Me; nav: N
               <Icon name="tag" size={18} />
             </div>
             <span>{tp().discountCodes}</span>
+            <Chev />
+          </button>
+        )}
+        {editor && shop?.status !== "setup" && (
+          <button className="it" onClick={() => nav.go({ name: "manageDeals", code })}>
+            <div className="tile" style={{ background: "var(--dealtile)" }}>
+              <Icon name="clock" size={18} />
+            </div>
+            <span>{tds().dealsDay}</span>
+            <Chev />
+          </button>
+        )}
+        {editor && shop?.status !== "setup" && (
+          <button className="it" onClick={() => nav.go({ name: "manageEarn", code })}>
+            <div className="tile" style={{ background: "#34c759" }}>
+              <Icon name="share" size={18} />
+            </div>
+            <span>{tds().shareEarn}</span>
             <Chev />
           </button>
         )}

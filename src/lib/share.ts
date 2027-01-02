@@ -7,7 +7,9 @@ export type ShareTarget =
   | { kind: "shop"; code: string }
   | { kind: "product"; code: string; productId: string }
   | { kind: "group"; id: string }
-  | { kind: "auction"; id: string };
+  | { kind: "auction"; id: string }
+  /** An item with this person's own link in it ("Share and earn"). */
+  | { kind: "earn"; code: string; productId: string };
 
 /** Telegram's own "share to a chat" page for a link, with a line of words above it. */
 export function shareUrl(link: string, text: string): string {
@@ -40,7 +42,12 @@ export async function shareCard(target: ShareTarget, link: string, text: string)
   try {
     if (canShareMessage()) {
       try {
-        const { id } = await api<{ id: string }>("/share", { body: target });
+        const { id } =
+          target.kind === "earn"
+            ? await api<{ id: string }>(`/shops/${target.code}/products/${target.productId}/earn/card`, {
+                method: "POST",
+              })
+            : await api<{ id: string }>("/share", { body: target });
         if ((await shareMessageBox(id)) === "done") return;
       } catch {
         // The plain link below.

@@ -6825,3 +6825,434 @@ p.foot.bad {
   color: var(--a-ink, var(--a));
   background: color-mix(in srgb, var(--a) 12%, transparent);
 }
+
+/* ── Wholesale prices, Deals day, Share and earn (2 Jan 2027) ─────────────── */
+:root {
+  --dealtile: #111;
+}
+:root[data-theme="dark"] {
+  --dealtile: #48484a;
+}
+/* A number typed at the right of a row, in its own soft box. */
+.it input.inbox,
+.inbox {
+  flex: none;
+  width: 92px;
+  height: 38px;
+  padding: 0 12px;
+  border-radius: 11px;
+  background: var(--fill);
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 600;
+  text-align: right;
+}
+.inbox-w {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+  height: 38px;
+  padding-right: 12px;
+  border-radius: 11px;
+  background: var(--fill);
+  font-weight: 600;
+}
+.it .inbox-w input.inbox {
+  width: 72px;
+  padding: 0 4px 0 10px;
+  background: none;
+}
+.inbox-w input.inbox:last-child {
+  width: 92px;
+  padding-right: 0;
+}
+.inbox-w i {
+  font-style: normal;
+  font-size: 17px;
+}
+.inbox-w i:first-child {
+  padding-left: 12px;
+  color: var(--grey);
+  font-weight: 400;
+}
+.inbox:disabled {
+  opacity: 0.5;
+}
+
+/* Wholesale: the price for each amount. */
+.steps {
+  display: flex;
+  margin: 4px 16px 14px;
+  border-radius: 18px;
+  overflow: hidden;
+  background: var(--fill);
+}
+.steps button {
+  flex: 1;
+  min-width: 0;
+  padding: 11px 4px;
+  text-align: center;
+}
+.steps button + button {
+  border-left: 0.5px solid var(--hairline);
+}
+.steps small {
+  display: block;
+  font-size: 13px;
+  color: var(--grey2);
+}
+.steps b {
+  font-size: 17px;
+}
+.steps .s {
+  background: var(--at);
+}
+.steps .s small,
+.steps .s b {
+  color: var(--a-ink, var(--a));
+}
+.howmany,
+.bulksum {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 20px 10px;
+  font-size: 16px;
+}
+.bulksum span {
+  color: var(--grey2);
+}
+.bulksave {
+  margin: 0 20px 18px;
+  font-size: 15px;
+  color: var(--grey2);
+}
+.bulksave b {
+  color: var(--green);
+}
+.step.big input {
+  width: 46px;
+  border: 0;
+  background: none;
+  outline: none;
+  text-align: center;
+  font: inherit;
+  color: var(--ink);
+}
+.howmany .step.big {
+  height: 42px;
+  border-radius: 21px;
+  padding: 0 8px;
+  background: var(--fill);
+  font-size: 17px;
+}
+.howmany .step.big button {
+  width: 36px;
+  height: 36px;
+  font-size: 22px;
+}
+/* The owner's steps: the number is typed inside the words "From 10". */
+.stp .stp-q {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  white-space: pre;
+}
+.stp .stp-q input {
+  flex: none;
+  width: 54px;
+  height: 28px;
+  margin: 0 2px;
+  border-radius: 8px;
+  background: var(--fill);
+  text-align: center;
+  font-weight: 600;
+}
+.stp-x {
+  flex: none;
+  width: 26px;
+  height: 38px;
+  color: var(--grey);
+  font-size: 22px;
+}
+.gl.tight {
+  margin-top: -10px;
+  margin-bottom: 14px;
+}
+.a-ink {
+  color: var(--a-ink, var(--a));
+}
+.deal-until {
+  margin-top: 6px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--red);
+}
+
+/* Deals day: the black block on the home page, and the bar with the time left. */
+.dealbox {
+  margin: 4px 16px 14px;
+  border-radius: 20px;
+  background: #111;
+  color: #fff;
+  overflow: hidden;
+}
+:root[data-theme="dark"] :is(.dealbox, .dealbar) {
+  background: #1c1c1e;
+}
+.dealbox-h,
+.dealbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 14px 16px 12px;
+  color: #fff;
+  text-align: left;
+}
+.dealbox-h b {
+  font-size: 19px;
+  letter-spacing: -0.3px;
+}
+.dealbar {
+  width: auto;
+  margin: 12px 16px 14px;
+  padding: 16px 18px;
+  border-radius: 20px;
+  background: #111;
+}
+.dealbar b {
+  font-size: 17px;
+  font-weight: 500;
+}
+.cdown {
+  display: flex;
+  gap: 5px;
+  flex: none;
+}
+.cdown i {
+  min-width: 36px;
+  padding: 5px 7px;
+  border-radius: 9px;
+  background: #3a3a3c;
+  font-style: normal;
+  font-size: 16px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.dealbox-r {
+  display: flex;
+  gap: 10px;
+  padding: 0 16px 14px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.dealbox-r::-webkit-scrollbar {
+  display: none;
+}
+.dealbox-r button {
+  flex: none;
+  width: 112px;
+  text-align: left;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+}
+.dealbox-r .ph {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: 14px;
+  overflow: hidden;
+  margin-bottom: 6px;
+}
+.dealbox-r .sale {
+  top: 8px;
+  left: 8px;
+}
+.dealbox-r s {
+  margin-left: 5px;
+  font-size: 13px;
+  font-weight: 400;
+  color: #a1a1a6;
+}
+.dealbox-r .dealbox-all {
+  height: 112px;
+  border-radius: 14px;
+  background: #2c2c2e;
+  text-align: center;
+}
+.dealbox-b,
+.dealsoon {
+  padding: 0 16px 16px;
+}
+.dealbox-b p {
+  margin: 0 0 10px;
+  font-size: 15px;
+  color: #c7c7cc;
+}
+.dealsoon p {
+  margin: 0 0 12px;
+  font-size: 17px;
+  font-weight: 600;
+}
+.remind {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 38px;
+  padding: 0 16px;
+  border-radius: 19px;
+  background: var(--at);
+  color: var(--a-ink, var(--a));
+  font-size: 15px;
+  font-weight: 600;
+}
+.dealbox .remind {
+  background: #fff;
+  color: #111;
+}
+.dealbox .remind.on {
+  background: #3a3a3c;
+  color: #fff;
+}
+.remind-n {
+  display: block;
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--grey);
+}
+.dealbox .remind-n {
+  color: #a1a1a6;
+}
+.soldbar {
+  height: 5px;
+  margin: 5px 0 3px;
+  border-radius: 3px;
+  background: var(--track);
+  overflow: hidden;
+}
+.soldbar i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--red);
+}
+
+/* Choosing items: a round tick at the left of the photo. */
+.tick {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1.5px solid var(--mute);
+  color: #fff;
+}
+.tick.on {
+  border-color: var(--a);
+  background: var(--a);
+}
+.pick + .pick {
+  border-top: 0.5px solid var(--line);
+}
+.pick .sub-row {
+  padding-left: 52px;
+}
+.pick .gl.tight {
+  margin: 0;
+  padding: 0 14px 12px 52px;
+}
+.picks .it.tall > span,
+.pick .it.tall > span {
+  overflow-wrap: anywhere;
+}
+.it.dt {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+.it.dt span {
+  min-width: 64px;
+}
+.it.dt input {
+  flex: none;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 16px;
+}
+
+/* Share and earn. */
+.stats.two {
+  grid-template-columns: 1fr 1fr;
+  margin-top: 12px;
+  text-align: center;
+}
+.num {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--at);
+  color: var(--a-ink, var(--a));
+  font-style: normal;
+  font-size: 14px;
+  font-weight: 700;
+}
+.earn-acts {
+  display: grid;
+  gap: 10px;
+  padding: 0 16px;
+}
+.pill.at {
+  background: var(--at);
+  color: var(--a-ink, var(--a));
+}
+.said {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+}
+.said span {
+  display: block;
+}
+.payone {
+  padding: 30px 24px 20px;
+  text-align: center;
+}
+.payone b {
+  display: block;
+  font-size: 34px;
+  letter-spacing: -0.8px;
+}
+.payone small {
+  font-size: 15px;
+  color: var(--grey2);
+}
+.rcpt {
+  display: block;
+  width: 38px;
+  height: 38px;
+  border-radius: 8px;
+  object-fit: cover;
+}
+.minipill {
+  flex: none;
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 16px;
+  background: var(--at);
+  color: var(--a-ink, var(--a));
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.minipill:disabled {
+  opacity: 0.45;
+}

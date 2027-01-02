@@ -29,6 +29,7 @@ import { uploadReceipt } from "../lib/photo";
 import { copyText, telebirrStoreLink } from "../lib/telebirr";
 import { haptic, hapticNotify, openExternal } from "../lib/telegram";
 import { Center, Chev, Failed, Loading, Notice, PageTitle, NeedLetters } from "./common";
+import { tds } from "../lib/i18n-deals";
 import { letters, referenceOk } from "../lib/letters";
 import { Field, PhotoBox } from "./FormParts";
 
@@ -113,6 +114,7 @@ function planLimitsText(p: Plan): string {
     p.ownerTools ? tp().toolsFeature : null,
     p.channelPosts ? tc().planFeature : null,
     p.searchWords ? tw().planFeature : null,
+    ...PAID_TOOLS.map((k) => (p.tools.includes(k) ? ta().tool[k] : null)),
   ]
     .filter(Boolean)
     .join(" · ");
@@ -1010,10 +1012,17 @@ export function AdminPaymentsView({ nav, tab: start }: { nav: Nav; tab?: Payment
               <div
                 className="tile"
                 style={{
-                  background: p.kind === "opening" ? "#5856d6" : p.kind === "ad" ? "#2a78c0" : "#34c759",
+                  background:
+                    p.kind === "opening"
+                      ? "#5856d6"
+                      : p.kind === "ad"
+                        ? "#2a78c0"
+                        : p.kind === "deal"
+                          ? "var(--dealtile)"
+                          : "#34c759",
                 }}
               >
-                <Icon name={p.kind === "ad" ? "megaphone" : "cash"} size={18} />
+                <Icon name={p.kind === "ad" ? "megaphone" : p.kind === "deal" ? "clock" : "cash"} size={18} />
               </div>
               <div className="m">
                 <b>{p.shopName ?? w.requestNumber(p.applicationId ?? 0)}</b>
@@ -1023,7 +1032,9 @@ export function AdminPaymentsView({ nav, tab: start }: { nav: Nav; tab?: Payment
                       ? w.openingFee
                       : p.kind === "ad"
                         ? w.adPayment
-                        : [p.planName, p.months ? w.nMonths(p.months) : null].filter(Boolean).join(", "),
+                        : p.kind === "deal"
+                          ? [tds().topPayment, p.itemName].filter(Boolean).join(", ")
+                          : [p.planName, p.months ? w.nMonths(p.months) : null].filter(Boolean).join(", "),
                     w.payMethod[p.method],
                     when(p.createdAt),
                   ].join(" · ")}
@@ -1147,7 +1158,7 @@ export function AdminPaymentView({ id, me, nav }: { id: number; me: Me; nav: Nav
     );
 
   const isPlan = p.kind === "plan";
-  const canCheck = p.status === "waiting" && isPlan;
+  const canCheck = p.status === "waiting" && (isPlan || p.kind === "deal");
   const canRefund = p.status === "to_refund" && me.platformRole === "super_admin";
   return (
     <div className="app" style={{ paddingBottom: canCheck || canRefund ? 190 : 40 }}>
@@ -1182,7 +1193,9 @@ export function AdminPaymentView({ id, me, nav }: { id: number; me: Me; nav: Nav
             <em>
               {isPlan
                 ? [p.planName, p.months ? w.nMonths(p.months) : null].filter(Boolean).join(", ")
-                : w.openingFee}
+                : p.kind === "deal"
+                  ? [tds().topPayment, p.itemName].filter(Boolean).join(", ")
+                  : w.openingFee}
             </em>
           </div>
         )}
@@ -1235,7 +1248,7 @@ export function AdminPaymentView({ id, me, nav }: { id: number; me: Me; nav: Nav
         </button>
       </div>
       <p className="gl" style={{ marginTop: -10 }}>
-        {isPlan || p.kind === "ad" ? w.checkStatementNote : w.openingFeeNote}
+        {p.kind !== "opening" ? w.checkStatementNote : w.openingFeeNote}
       </p>
       {canCheck && (
         <div className="bar col">

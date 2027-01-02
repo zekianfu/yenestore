@@ -15,11 +15,14 @@ import {
 import { t } from "../lib/i18n";
 import { tp } from "../lib/i18n-page";
 import { discountOf, offSays, type DiscountCode } from "../lib/discounts";
-import { etb } from "../lib/money";
+import { amount, etb } from "../lib/money";
 import { askToMessage, haptic, hapticNotify } from "../lib/telegram";
 import { Chev, Failed, Loading, Notice, PageTitle } from "./common";
 import { localPhone } from "../lib/admin";
-import { useLoad, useOffFeatures } from "../lib/load";
+import { useDebounced, useLoad, useOffFeatures } from "../lib/load";
+import type { Quote } from "../lib/deals";
+import { tds } from "../lib/i18n-deals";
+import { AddMoreRows, QtyStepper } from "./WholesaleViews";
 
 /** A code the server said this buyer may use here. */
 type Deal = Pick<DiscountCode, "code" | "percent" | "amountSantim" | "minSantim">;
@@ -66,6 +69,26 @@ export function CartView({ code, page, loadShop, nav, items, me, setMe, onQty, o
   const [busy, setBusy] = useState(false);
   const [phoneWait, setPhoneWait] = useState(false);
   const checked = useRef(false);
+  // What each line really costs now, with Deals day and wholesale prices, for exactly these amounts.
+  const sig = items.map((i) => `${i.variantId}:${i.qty}`).join(",");
+  const slowSig = useDebounced(sig, 250);
+  const quoted = useLoad(
+    async () =>
+      slowSig
+        ? {
+            sig: slowSig,
+            quote: await api<Quote>(`/shops/${code}/quote`, {
+              body: {
+                lines: slowSig.split(",").map((x) => {
+                  const [variantId, qty] = x.split(":").map(Number);
+                  return { variantId, qty };
+                }),
+              },
+            }),
+          }
+        : null,
+    [code, slowSig],
+  );
   // A shop without delivery is pickup only.
   const fulfilment = shop && (!shop.deliveryEnabled || deliveryOff) ? "pickup" : picked;
 
@@ -125,10 +148,28 @@ export function CartView({ code, page, loadShop, nav, items, me, setMe, onQty, o
   }
 
   const zone = data.zones.find((z) => z.id === zoneId);
-  const subtotal = cartTotal(items);
+  const d = tds();
+  const quote = quoted.data?.quote ?? null;
+  // An answer for other amounts only keeps the page still; nothing is ordered with it. Without any
+  // answer the cart works with its own prices, and the server says so if they are not right.
+  const quoting = quoted.data?.sig !== sig && !quoted.error;
+  const lineOf = new Map(quote?.lines.map((l) => [l.variantId, l]));
+  const unitOf = (i: CartItem) => lineOf.get(i.variantId)?.unitSantim ?? i.priceSantim;
+  const offOf = (kind: "deal" | "wholesale") =>
+    items.reduce((n, i) => {
+      const l = lineOf.get(i.variantId);
+      return l?.kind === kind ? n + (l.normalSantim - l.unitSantim) * i.qty : n;
+    }, 0);
+  const sent = items.map((i) => ({ ...i, priceSantim: unitOf(i) }));
+  const subtotal = cartTotal(sent);
+  const [dealOff, bulkOff] = [offOf("deal"), offOf("wholesale")];
+  // Lines of an item sold from a number of pieces only, still under it.
+  const tooFew = quote?.lines.find((l) => l.atLeast !== null && l.pieces < l.atLeast);
+  // A code works on items at their normal price only.
+  const codeBase = quote && !quoting ? quote.codeSantim : subtotal;
   // Worked out here as the amounts change, by the server's own rule; the server checks it again.
-  const dealTooSmall = deal !== null && subtotal < deal.minSantim;
-  const discount = deal && !dealTooSmall ? discountOf(deal, subtotal) : 0;
+  const dealTooSmall = deal !== null && codeBase < Math.max(1, deal.minSantim);
+  const discount = deal && !dealTooSmall ? discountOf(deal, codeBase) : 0;
   // Same rule as the server: free when the items reach the shop's free-delivery amount.
   const freeDelivery = shop.freeDeliveryAboveSantim !== null && subtotal >= shop.freeDeliveryAboveSantim;
   const fee = fulfilment === "delivery" && !freeDelivery ? (zone?.feeSantim ?? 0) : 0;
@@ -158,14 +199,15 @@ export function CartView({ code, page, loadShop, nav, items, me, setMe, onQty, o
   };
 
   const tryCode = async () => {
+    if (codeBase === 0) return setCodeError(d.noCodeHere);
     setCodeBusy(true);
     setCodeError(null);
     try {
-      const d = await api<Deal>(`/shops/${code}/discount`, {
-        body: { code: typedCode, subtotalSantim: subtotal },
+      const found = await api<Deal>(`/shops/${code}/discount`, {
+        body: { code: typedCode, subtotalSantim: codeBase },
       });
       hapticNotify("success");
-      setDeal(d);
+      setDeal(found);
       setTypedCode("");
     } catch (err) {
       hapticNotify("error");
@@ -176,7 +218,7 @@ export function CartView({ code, page, loadShop, nav, items, me, setMe, onQty, o
   };
 
   const place = async () => {
-    if (!ready || busy) return;
+    if (!ready || busy || quoting || tooFew) return;
     setBusy(true);
     setNotice(null);
     try {
@@ -192,10 +234,10 @@ export function CartView({ code, page, loadShop, nav, items, me, setMe, onQty, o
       }
       // If the answer is lost and the buyer taps again (now or after closing the app), the same
       // key goes out and the server gives back the order it already made.
-      const clientKey = await checkoutKey(code, items);
+      const clientKey = await checkoutKey(code, sent);
       const order = await api<BuyerOrder>(`/shops/${code}/orders`, {
         body: {
-          items: items.map((i) => ({ variantId: i.variantId, qty: i.qty, priceSantim: i.priceSantim })),
+          items: sent.map((i) => ({ variantId: i.variantId, qty: i.qty, priceSantim: i.priceSantim })),
           fulfilment,
           ...(fulfilment === "delivery"
             ? { zoneId, address: address.trim(), deliveryFeeSantim: fee, saveAddress: remember }
@@ -218,7 +260,8 @@ export function CartView({ code, page, loadShop, nav, items, me, setMe, onQty, o
       // No answer: the order may have been made. A clear "no" from the server: nothing was made.
       if (err instanceof ApiError && err.status === 0) await markCheckoutUncertain(code);
       else if (err instanceof ApiError) await settleCheckoutKey(code);
-      if (err instanceof ApiError && err.code === "price_changed") {
+      if (err instanceof ApiError && err.code === "price_changed" && quote) quoted.reload();
+      else if (err instanceof ApiError && err.code === "price_changed") {
         const changed = (err.fields?.changed ?? []) as Array<{ variantId: number; priceSantim: number }>;
         onReplace(
           items.map((i) => {
@@ -283,24 +326,41 @@ export function CartView({ code, page, loadShop, nav, items, me, setMe, onQty, o
             <div className="m">
               <div className="n">{i.productName}</div>
               {i.options.length > 0 && <div className="v">{i.options.join(" · ")}</div>}
-              <div className="pr">{etb(i.priceSantim)}</div>
+              <div className="pr">
+                {lineOf.get(i.variantId)?.kind ? d.each(etb(unitOf(i))) : etb(unitOf(i))}
+                {lineOf.get(i.variantId)?.kind === "deal" && (
+                  <s className="was">{amount(lineOf.get(i.variantId)!.normalSantim)}</s>
+                )}
+              </div>
             </div>
-            <div className="step">
-              <button aria-label="−" onClick={() => onQty(i.variantId, i.qty - 1)}>
-                −
-              </button>
-              {i.qty}
-              <button
-                aria-label="+"
-                disabled={i.qty >= shop.maxQtyPerItem}
-                onClick={() => onQty(i.variantId, Math.min(shop.maxQtyPerItem, i.qty + 1))}
-              >
-                +
-              </button>
-            </div>
+            {/* Wholesale amounts are typed: nobody taps + fifty times. */}
+            {(lineOf.get(i.variantId)?.maxQty ?? 0) > shop.maxQtyPerItem ? (
+              <QtyStepper
+                qty={i.qty}
+                min={0}
+                max={lineOf.get(i.variantId)!.maxQty}
+                onQty={(n) => onQty(i.variantId, n)}
+              />
+            ) : (
+              <div className="step">
+                <button aria-label="−" onClick={() => onQty(i.variantId, i.qty - 1)}>
+                  −
+                </button>
+                {i.qty}
+                <button
+                  aria-label="+"
+                  disabled={i.qty >= shop.maxQtyPerItem}
+                  onClick={() => onQty(i.variantId, Math.min(shop.maxQtyPerItem, i.qty + 1))}
+                >
+                  +
+                </button>
+              </div>
+            )}
           </div>
         ))}
       </div>
+      {tooFew && <Notice text={d.needPieces(tooFew.productName, tooFew.atLeast!)} />}
+      {quote && !quoting && <AddMoreRows quote={quote} onQty={onQty} />}
 
       {shop.deliveryEnabled && shop.pickupEnabled && !deliveryOff && (
         <div className="seg">
@@ -435,7 +495,11 @@ export function CartView({ code, page, loadShop, nav, items, me, setMe, onQty, o
               <span>
                 <b className="dcode">{deal.code}</b>
                 <small className="sub">
-                  {dealTooSmall ? tp().forOrders(etb(deal.minSantim)) : offSays(deal)}
+                  {codeBase === 0
+                    ? d.noCodeHere
+                    : dealTooSmall
+                      ? tp().forOrders(etb(deal.minSantim))
+                      : offSays(deal)}
                 </small>
               </span>
               <button className="lnk" onClick={() => setDeal(null)}>
@@ -473,8 +537,20 @@ export function CartView({ code, page, loadShop, nav, items, me, setMe, onQty, o
 
       <div className="tot p1">
         <span>{w.subtotal}</span>
-        <span>{etb(subtotal)}</span>
+        <span>{etb(subtotal + dealOff + bulkOff)}</span>
       </div>
+      {bulkOff > 0 && (
+        <div className="tot p1">
+          <span>{d.wholesaleOffTotal}</span>
+          <span>− {etb(bulkOff)}</span>
+        </div>
+      )}
+      {dealOff > 0 && (
+        <div className="tot p1">
+          <span>{d.dealOffTotal}</span>
+          <span>− {etb(dealOff)}</span>
+        </div>
+      )}
       {discount > 0 && (
         <div className="tot p1">
           <span>{tp().discount}</span>
@@ -497,7 +573,9 @@ export function CartView({ code, page, loadShop, nav, items, me, setMe, onQty, o
       <div className="bar col">
         <button
           className="pill blue"
-          disabled={!ready || busy || paused || (deliveryOff && !shop.pickupEnabled)}
+          disabled={
+            !ready || busy || quoting || Boolean(tooFew) || paused || (deliveryOff && !shop.pickupEnabled)
+          }
           onClick={() => void place()}
         >
           {busy ? w.loading : w.placeOrder(etb(total))}

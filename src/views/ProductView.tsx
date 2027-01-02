@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { Nav } from "../App";
 import { Icon, ProductArt } from "../components/Icon";
-import { api, type Product, type ShopPage } from "../lib/api";
+import { api, type Me, type Product, type ShopPage } from "../lib/api";
 import type { CartItem } from "../lib/cart";
 import { t } from "../lib/i18n";
 import { amount, etb } from "../lib/money";
@@ -9,7 +9,12 @@ import { SaleTag } from "../components/Price";
 import { shareCard } from "../lib/share";
 import { haptic } from "../lib/telegram";
 import { Failed, Loading, PageTitle, Toast } from "./common";
-import { useLoad } from "../lib/load";
+import { useLoad, when } from "../lib/load";
+import { stepAt } from "../lib/deals";
+import { tds } from "../lib/i18n-deals";
+import { EarnSheet } from "./EarnViews";
+import { QtyStepper, StepTable } from "./WholesaleViews";
+import { Row } from "./MoneyParts";
 import { swatches } from "../lib/swatch";
 import { SimilarRow } from "./MarketViews";
 import { priceWithUnit } from "../lib/requests";
@@ -26,7 +31,10 @@ interface Props {
   loadShop: (code: string) => Promise<ShopPage>;
   nav: Nav;
   cartCount: number;
-  onAdd: (item: CartItem) => void;
+  me: Me;
+  setMe: (me: Me) => void;
+  /** `max`: this item's own most in one order (wholesale), when it isn't the shop's. */
+  onAdd: (item: CartItem, max?: number) => void;
   /** Opened from the marketplace: similar items show even if this shop's plan hides other shops. */
   fromMarket?: boolean;
   /** The words that found it: only counted, for "What people search for". */
@@ -57,6 +65,8 @@ export function ProductView({
   loadShop,
   nav,
   cartCount,
+  me,
+  setMe,
   onAdd,
   fromMarket = false,
   found,
@@ -72,6 +82,8 @@ export function ProductView({
   const [picked, setPicked] = useState<string[]>([]);
   const [toast, setToast] = useState("");
   const [photo, setPhoto] = useState(0);
+  const [typedQty, setQty] = useState(1);
+  const [earning, setEarning] = useState(false);
 
   const p = product.data;
   const shop = (page ?? shopData.data)?.shop;
@@ -125,6 +137,18 @@ export function ProductView({
   const closed = shop.status !== "open";
   const shown = chosen ?? base;
   const photos = p.photos.length ? p.photos : [null];
+  const d = tds();
+  // Wholesale: what one costs at the amount chosen, by the server's own rule (the cheapest wins).
+  const bulk = ask ? null : (p.wholesale ?? null);
+  const least = bulk?.only ? bulk.steps[0]!.qty : 1;
+  const qty = bulk ? Math.max(least, typedQty) : 1;
+  const normal = shown.normalSantim ?? shown.priceSantim;
+  const unit = Math.min(shown.priceSantim, normal - (bulk ? (stepAt(bulk.steps, qty)?.offSantim ?? 0) : 0));
+  // What someone who shares this earns on one piece. Never offered to the shop's own people.
+  const earn =
+    p.earnPercent && !me.shops.some((s) => s.code === code)
+      ? Math.floor((shown.priceSantim * p.earnPercent) / 100)
+      : 0;
 
   // How a choice is shown (picture 1): colour dots, size tiles, one segmented control for a
   // few short choices (storage), or words that wrap for anything else.
@@ -177,7 +201,8 @@ export function ProductView({
       {shop && <PageTitle text={shop.name} />}
       <div className="dt">
         <h1>{p.name}</h1>
-        <div className="pr">
+        {/* With steps, the price for each amount stands in the table below. */}
+        <div className="pr" hidden={bulk !== null && shown.wasPriceSantim == null}>
           {priceWithUnit(shown.priceSantim, p.priceUnit)}
           {shown.wasPriceSantim != null && shown.wasPriceSantim > shown.priceSantim && (
             <>
@@ -197,6 +222,7 @@ export function ProductView({
           <span className="cap2 no">{w.soldOut}</span>
         )}
         {p.facts.condition && <span className="cap2 ac">{p.facts.condition}</span>}
+        {p.dealEndsAt && <div className="deal-until">{d.dealUntil(when(p.dealEndsAt))}</div>}
       </div>
 
       {p.optionNames.map((name, i) => {
@@ -258,6 +284,46 @@ export function ProductView({
       })}
 
       {extras && !closed && <TogetherPart extras={extras} code={code} id={id} variant={shown} nav={nav} />}
+      {bulk && (
+        <>
+          <StepTable
+            steps={bulk.steps}
+            only={bulk.only}
+            base={normal}
+            now={shown.priceSantim}
+            qty={qty}
+            onQty={setQty}
+          />
+          <div className="howmany">
+            <b>{d.howMany}</b>
+            <QtyStepper qty={qty} min={least} max={bulk.maxQty} onQty={setQty} />
+          </div>
+          <div className="bulksum">
+            <span>
+              {qty} × {etb(unit)}
+            </span>
+            <b>{etb(unit * qty)}</b>
+          </div>
+          {(unit < normal || (bulk.together && p.variants.length > 1)) && (
+            <p className="bulksave">
+              {unit < normal && <b>{d.youSave(etb((normal - unit) * qty))}</b>}{" "}
+              {bulk.together && p.variants.length > 1 && d.canMix}
+            </p>
+          )}
+        </>
+      )}
+
+      {earn > 0 && (
+        <div className="g">
+          <Row
+            icon="share"
+            colour="#34c759"
+            label={d.shareEarn}
+            sub={`${d.earn(etb(earn))} ${d.earnEach}`}
+            onClick={() => setEarning(true)}
+          />
+        </div>
+      )}
 
       {facts.length > 0 && (
         <div className="g nt">
@@ -307,18 +373,27 @@ export function ProductView({
             onClick={() => {
               if (!chosen) return;
               haptic("medium");
-              onAdd({
-                variantId: chosen.id,
-                qty: 1,
-                priceSantim: chosen.priceSantim,
-                productName: p.name,
-                productPublicId: p.publicId,
-                options: chosen.options,
-              });
-              setToast(w.added);
+              onAdd(
+                {
+                  variantId: chosen.id,
+                  qty,
+                  priceSantim: chosen.priceSantim,
+                  productName: p.name,
+                  productPublicId: p.publicId,
+                  options: chosen.options,
+                },
+                bulk?.maxQty,
+              );
+              setToast(qty > 1 ? d.addedN(qty) : w.added);
             }}
           >
-            {!chosen?.inStock ? w.soldOut : offer ? ta().aloneBtn(amount(chosen.priceSantim)) : w.addToCart}
+            {!chosen?.inStock
+              ? w.soldOut
+              : offer
+                ? ta().aloneBtn(amount(unit * qty))
+                : qty > 1
+                  ? d.addN(qty)
+                  : w.addToCart}
           </button>
           {offer && (
             <button
@@ -333,6 +408,17 @@ export function ProductView({
             </button>
           )}
         </div>
+      )}
+      {earning && (
+        <EarnSheet
+          code={shop.code}
+          shopName={shop.name}
+          item={{ publicId: p.publicId, name: p.name, priceSantim: shown.priceSantim }}
+          earnSantim={earn}
+          me={me}
+          setMe={setMe}
+          onClose={() => setEarning(false)}
+        />
       )}
       {toast && <Toast text={toast} onDone={() => setToast("")} />}
     </div>

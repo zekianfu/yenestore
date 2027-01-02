@@ -1,4 +1,5 @@
 import { t } from "../lib/i18n";
+import { tds } from "../lib/i18n-deals";
 import { amount, etb } from "../lib/money";
 
 /** What a card needs to show a price and a discount. */
@@ -11,6 +12,8 @@ export interface Priced {
   salePct?: number | null;
   /** Rentals: the price is a day's or a month's. */
   priceUnit?: "item" | "day" | "month";
+  /** Sold from this many pieces only; the price is the one for that many. */
+  atLeast?: number | null;
 }
 
 /** The red "−15%" label on a card's picture. Nothing when there is no discount. */
@@ -22,7 +25,7 @@ export function SaleTag({ pct, inline }: { pct?: number | null; inline?: boolean
 /** A card's price line: "From ETB 62,000" and, when discounted, the old price crossed out. */
 export function CardPrice({ p, className = "pr" }: { p: Priced; className?: string }) {
   const w = t();
-  return (
+  const line = (
     <div className={`${className} cardpr`}>
       <span className="now">
         {p.priceTo > p.priceFrom ? `${w.from} ` : ""}
@@ -35,6 +38,14 @@ export function CardPrice({ p, className = "pr" }: { p: Priced; className?: stri
         </s>
       )}
     </div>
+  );
+  return p.atLeast ? (
+    <>
+      {line}
+      <div className="cm">{tds().fromPieces(p.atLeast)}</div>
+    </>
+  ) : (
+    line
   );
 }
 
@@ -50,6 +61,7 @@ export function RowPrice({ p }: { p: Priced }) {
           {amount(p.wasFrom!)}
         </s>
       )}
+      {p.atLeast && <small className="sub">{tds().fromPieces(p.atLeast)}</small>}
     </div>
   );
 }

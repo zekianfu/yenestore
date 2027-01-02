@@ -35,6 +35,7 @@ import { Chev, Failed, ItemThumb, Loading, Notice, PageTitle, NeedLetters } from
 import { letters } from "../lib/letters";
 import { useRemembered } from "../lib/remember";
 import { ForYouRow } from "./ForYouViews";
+import { DealsHomeBlock } from "./DealsViews";
 
 /**
  * The Yene Store marketplace and reviews, as design-renders-2026-12-25/marketplace.png shows them:
@@ -43,7 +44,7 @@ import { ForYouRow } from "./ForYouViews";
  */
 
 /** A shop's round picture: its logo, or its initials on a soft shade of its own colour. */
-function ShopCircle({
+export function ShopCircle({
   shop,
   size,
 }: {
@@ -98,6 +99,7 @@ export function ItemCard({
   plain,
   found,
   inShop,
+  price,
 }: {
   p: MarketItem;
   nav: Nav;
@@ -106,6 +108,8 @@ export function ItemCard({
   found?: string;
   /** Among its own shop's items: the shop isn't named again. */
   inShop?: boolean;
+  /** Something else in place of the price line (Deals day, Wholesale). */
+  price?: ReactNode;
 }) {
   const w = t();
   return (
@@ -131,7 +135,7 @@ export function ItemCard({
         {p.ad ? <AdTag /> : null}
       </div>
       {p.meta && <div className="cm">{p.meta}</div>}
-      <CardPrice p={p} className={`pr${plain ? " plain" : ""}`} />
+      {price ?? <CardPrice p={p} className={`pr${plain ? " plain" : ""}`} />}
       {!inShop && <ShopLine shop={p.shop} />}
     </button>
   );
@@ -265,6 +269,7 @@ export function MarketHomeView({ me, nav }: { me: Me; nav: Nav }) {
       <PageTitle text={w.yeneStore} />
       <FindBox text={tf().looking} onOpen={() => nav.go({ name: "marketSearch" })} />
       {d?.banners && <AdBanners banners={d.banners} timing={d.bannerTiming} nav={nav} />}
+      <DealsHomeBlock nav={nav} />
       {d && <HomeFind nav={nav} />}
       {!d ? (
         <Loading />
