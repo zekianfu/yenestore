@@ -101,6 +101,8 @@ export interface Look extends Record<YesNo, boolean> {
   sort: FindSort | null;
   /** The words exactly as typed, mistakes and all. */
   exact: boolean;
+  /** What a photo looks like, as the server wrote it (POST /find/photo). */
+  v: string | null;
 }
 export const NO_LOOK: Look = {
   q: "",
@@ -113,6 +115,7 @@ export const NO_LOOK: Look = {
   stock: false,
   sort: null,
   exact: false,
+  v: null,
 };
 /** As long as the server reads. */
 export const MOST_LETTERS = 80;
@@ -132,6 +135,7 @@ export function readLook(text: string | null | undefined): Look {
     stock: p.get("stock") === "1",
     sort: SORTS.find((s) => s === p.get("sort")) ?? null,
     exact: p.get("exact") === "1",
+    v: /^[\w-]{512}$/.test(p.get("v") ?? "") ? p.get("v") : null,
   };
 }
 
@@ -146,6 +150,7 @@ export function writeLook(look: Partial<Look>): string {
   for (const k of YES_NO) if (look[k]) p.set(k, "1");
   if (look.sort && look.sort !== "best") p.set("sort", look.sort);
   if (look.exact && q) p.set("exact", "1");
+  if (look.v) p.set("v", look.v);
   return p.toString();
 }
 

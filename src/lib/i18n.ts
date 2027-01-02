@@ -884,6 +884,7 @@ const en = {
     wholesale: "Wholesale prices",
     sell_one: "Sell one thing",
     auctions: "Auctions",
+    photo_search: "Search with a photo",
     signups: "Shop sign-ups",
     no_licence: "Sellers without a licence",
     signup_proof: "Sign-up: trade licence or ID",
@@ -923,6 +924,8 @@ const en = {
     wholesale: "Off: every piece costs its normal price.",
     sell_one: "Off: nobody can list a thing, and listed things are hidden.",
     auctions: "Off: no new auctions or bids. Running auctions get back the time they miss.",
+    photo_search:
+      "On: buyers can find items with a photo. Needs about 300 MB of free memory on the server; the first start takes a few minutes.",
     signups: "Off: nobody can send a new shop request. Requests already sent can still be reviewed.",
     no_licence: "Off: only businesses with a trade licence can apply; no ID photo instead.",
     signup_proof: "On: applicants pick trade licence or ID and upload a photo. Off: skipped during sign-up.",

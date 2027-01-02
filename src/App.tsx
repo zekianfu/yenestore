@@ -174,6 +174,7 @@ import { AdminAuctionsView, AdminBanChangeView, AdminBansView, AdminBanView } fr
 import type { Ban, BanArea } from "./lib/auctions";
 import type { Tab } from "./lib/posts";
 import { ShopCategoriesView } from "./views/CategoryViews";
+import { PhotoSearchView } from "./views/PhotoFindViews";
 import { FromPostsView, FromPostView } from "./views/PostViews";
 import { CreditAddView, CreditPersonView, CreditView } from "./views/CreditViews";
 import { DayView, SellView, StockItemView, StockView, type StockShow } from "./views/SellViews";
@@ -325,6 +326,7 @@ export type Route =
   | { name: "message"; title: string; text?: string }
   | { name: "market" }
   | { name: "marketSearch"; look?: string }
+  | { name: "photoSearch" }
   | { name: "marketCategories" }
   | { name: "marketShops" }
   | { name: "marketOrders" }
@@ -873,6 +875,8 @@ export function App() {
             <MarketTabBar active="marketSearch" nav={nav} />
           </>
         );
+      case "photoSearch":
+        return <PhotoSearchView nav={nav} />;
       case "marketCategories":
         return <CategoriesView nav={nav} />;
       case "findFilters":
@@ -1591,6 +1595,7 @@ export function App() {
         : route.name.startsWith("market") ||
             route.name.startsWith("alert") ||
             route.name === "following" ||
+            route.name === "photoSearch" ||
             route.name === "findFilters"
           ? "market"
           : "home";
