@@ -215,6 +215,7 @@ export type Entry =
         | "page"
         | "channels"
         | "auctions"
+        | "posts"
         | "groups";
       auctionId?: number;
     }
@@ -1447,6 +1448,10 @@ export interface Channel {
   reopen: boolean;
   soldOut: boolean;
   askFirst: boolean;
+  /** Its new posts become items (views/PostViews.tsx). */
+  readPosts: boolean;
+  readAskFirst: boolean;
+  readPieces: number;
   welcome: boolean;
   maxPerDay: number;
   fromHour: number;

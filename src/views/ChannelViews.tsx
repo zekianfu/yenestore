@@ -22,6 +22,7 @@ import { haptic, hapticNotify, openTelegram } from "../lib/telegram";
 import { Chev, Failed, Loading, Notice, PageTitle } from "./common";
 import { Switch } from "./DeliveryView";
 import { Ask, Seg } from "./MoneyParts";
+import { ChannelReads, OlderPosts } from "./PostViews";
 
 /**
  * "Channel and groups" (1 Jan 2027, design-renders-2027-01-01-channel): the shop's own Telegram
@@ -294,6 +295,7 @@ export function ChannelsView({ code, nav }: { code: string; nav: Nav }) {
           </button>
         </div>
       )}
+      <OlderPosts code={code} nav={nav} />
       {!d.canChange && <p className="foot">{w.ownerConnects}</p>}
       {first && <p className="foot">{w.privacy}</p>}
     </div>
@@ -407,6 +409,8 @@ export function ChannelView({ code, id, nav }: { code: string; id: number; nav: 
           </button>
         </div>
       )}
+      {c.kind === "channel" && <ChannelReads c={c} locked={locked} change={(p) => void change(p)} />}
+      <OlderPosts code={code} nav={nav} />
       <div className="gl">{w.byItself}</div>
       <div className="g">
         {flag("newItems", w.newItems, w.newItemsSub)}

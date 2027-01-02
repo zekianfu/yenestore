@@ -6825,3 +6825,109 @@ p.foot.bad {
   color: var(--a-ink, var(--a));
   background: color-mix(in srgb, var(--a) 12%, transparent);
 }
+
+/* ── Posts become items (picture 1, 2 Jan 2027) ── */
+.po-row {
+  padding-left: 0;
+}
+.po-tick {
+  flex: none;
+  align-self: stretch;
+  padding: 0 2px 0 16px;
+  display: grid;
+  place-items: center;
+}
+.po-open {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+}
+.po-open:first-child {
+  padding-left: 16px;
+}
+.po-row .v.low {
+  color: var(--wa-ink);
+}
+.po-post {
+  margin: 4px 16px 18px;
+  border-radius: 22px;
+  background: var(--card2);
+  padding: 14px 16px;
+}
+.po-post small {
+  font-size: 14px;
+  color: var(--grey2);
+}
+.po-post p {
+  font-size: 17px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin-top: 4px;
+}
+.po-post .none,
+.po-post s {
+  color: var(--grey2);
+}
+.po-post mark {
+  border-radius: 7px;
+  padding: 1px 5px;
+  margin: 0 -1px;
+  font-weight: 600;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+.po-post .name {
+  background: var(--at);
+  color: var(--a-ink, var(--a));
+}
+.po-post .size {
+  background: var(--wa-bg);
+  color: var(--wa-ink);
+}
+.po-post .price {
+  background: var(--ok-bg);
+  color: var(--green);
+}
+.po-add {
+  color: var(--a-ink, var(--a));
+}
+.it .po-k {
+  flex: none;
+}
+.po-bar .po-skip {
+  flex: none;
+  width: 112px;
+  background: var(--at);
+  color: var(--a-ink, var(--a));
+}
+.po-step {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 8px 16px 18px;
+}
+.po-step button {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--fill);
+  font-size: 24px;
+}
+.po-step button:disabled {
+  opacity: 0.4;
+}
+.po-step input {
+  width: 120px;
+  border: 0;
+  outline: none;
+  background: none;
+  text-align: center;
+  font-size: 34px;
+  font-weight: 700;
+  color: var(--ink);
+}

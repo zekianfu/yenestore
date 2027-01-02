@@ -25,6 +25,7 @@ import { tw } from "../lib/i18n-find-team";
 import { Field } from "./FormParts";
 import { PostItemSheet } from "./ChannelViews";
 import { usePostPlaces } from "../lib/channels";
+import { PostsWaiting } from "./PostViews";
 
 // ── Product list ─────────────────────────────────────────────
 
@@ -51,6 +52,9 @@ export function ProductsView({ code, me, nav }: { code: string; me: Me; nav: Nav
         right={<SearchButton onClick={() => nav.go({ name: "manageSearch", code })} />}
       />
       {canEdit && addingOff && <Notice text={w.addingProductsPaused} />}
+      {canEdit && list.data && (
+        <PostsWaiting code={code} nav={nav} always={!status && list.data.products.length === 0} />
+      )}
       <div className="seg">
         {(["", "active", "hidden"] as const).map((s) => (
           <button key={s || "all"} className={status === s ? "s" : ""} onClick={() => setStatus(s)}>

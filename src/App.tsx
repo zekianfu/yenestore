@@ -172,6 +172,8 @@ import {
 import { GroupJoinView, GroupOfferView, GroupView, ShopGroupsView } from "./views/GroupViews";
 import { AdminAuctionsView, AdminBanChangeView, AdminBansView, AdminBanView } from "./views/BanViews";
 import type { Ban, BanArea } from "./lib/auctions";
+import type { Tab } from "./lib/posts";
+import { FromPostsView, FromPostView } from "./views/PostViews";
 import { CreditAddView, CreditPersonView, CreditView } from "./views/CreditViews";
 import { DayView, SellView, StockItemView, StockView, type StockShow } from "./views/SellViews";
 import { tm } from "./lib/i18n-money";
@@ -220,6 +222,9 @@ export type Route =
   | { name: "manageChannel"; code: string; id: number }
   | { name: "manageChannelFollow"; code: string; id: number }
   | { name: "manageChannelPosts"; code: string; id?: number }
+  /** Items read from the shop's posts (2 Jan 2027). */
+  | { name: "manageFromPosts"; code: string }
+  | { name: "manageFromPost"; code: string; id: number; tab: Tab }
   /** Auctions, buy together and bans (2 Jan 2027). */
   | { name: "auctions" }
   | { name: "auction"; id: string }
@@ -1354,6 +1359,10 @@ export function App() {
         return <AdminBanView {...route} nav={nav} />;
       case "adminBanChange":
         return <AdminBanChangeView ban={route.ban} nav={nav} />;
+      case "manageFromPosts":
+        return <FromPostsView code={route.code} nav={nav} />;
+      case "manageFromPost":
+        return <FromPostView code={route.code} id={route.id} tab={route.tab} nav={nav} />;
       case "manageChannels":
         return <ChannelsView code={route.code} nav={nav} />;
       case "manageChannel":
