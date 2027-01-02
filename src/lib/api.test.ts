@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { api, reportClientError, timeoutSignal, type ApiError } from "./api";
+import { api, onSessionEnded, reportClientError, setToken, timeoutSignal, type ApiError } from "./api";
 
 const ok = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -114,5 +114,24 @@ describe("timeoutSignal", () => {
     timeoutSignal(5000);
     expect(spy).toHaveBeenCalledWith(5000);
     spy.mockRestore();
+  });
+});
+
+describe("the end of a session", () => {
+  const no = () => ok({ error: { code: "unauthorized", message: "Please sign in" } }, 401);
+
+  it("isn't read from a request that left before signing in", async () => {
+    const ended = vi.fn();
+    onSessionEnded(ended);
+    let answer: (r: Response) => void = () => {};
+    fetchMock.mockReturnValueOnce(new Promise<Response>((r) => (answer = r)));
+    const early = settle(api("/kinds"));
+    setToken("t");
+    answer(no());
+    await early;
+    expect(ended).not.toHaveBeenCalled();
+    fetchMock.mockResolvedValueOnce(no());
+    await settle(api("/me"));
+    expect(ended).toHaveBeenCalledTimes(1);
   });
 });

@@ -80,7 +80,9 @@ export async function api<T>(
 ): Promise<T> {
   const method = init.method ?? (init.body ? "POST" : "GET");
   let res: Response;
+  let signedIn: boolean;
   for (let attempt = 0; ; attempt++) {
+    signedIn = token !== null;
     try {
       res = await send(path, method, init);
     } catch (err) {
@@ -105,7 +107,7 @@ export async function api<T>(
     }
     break;
   }
-  return read<T>(res);
+  return read<T>(res, signedIn);
 }
 
 /** Waits before trying a failed page load again: a dropped connection often comes back at once. */
@@ -129,7 +131,7 @@ function send(path: string, method: string, init: { body?: unknown; timeoutMs?: 
   });
 }
 
-async function read<T>(res: Response): Promise<T> {
+async function read<T>(res: Response, signedIn: boolean): Promise<T> {
   const renewed = res.headers.get("X-Session-Token");
   if (renewed) setToken(renewed);
   let data: { error?: { code: string; message: string; fields?: Record<string, unknown> } };
@@ -144,7 +146,8 @@ async function read<T>(res: Response): Promise<T> {
   if (!res.ok) {
     const e = data.error;
     // A session that ran out can't be renewed from here: Telegram's signed data is as old as it is.
-    if (res.status === 401 && token) onEnded?.();
+    // One asked before signing in can be refused just after it: that says nothing about the session.
+    if (res.status === 401 && signedIn && token) onEnded?.();
     throw new ApiError(res.status, e?.code ?? "internal", e?.message ?? t().errSomething, e?.fields);
   }
   return data as T;
