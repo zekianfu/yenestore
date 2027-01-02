@@ -12,6 +12,7 @@ import { tp } from "../lib/i18n-page";
 import { useLoad } from "../lib/load";
 import { uploadLogo } from "../lib/photo";
 import { haptic, hapticNotify, isInTelegram } from "../lib/telegram";
+import { ts } from "../lib/i18n-sell";
 import { Chev, Failed, Loading, Notice, PageTitle } from "./common";
 import { initials } from "../lib/initials";
 import { useLeaveGuard } from "../lib/leave-guard";
@@ -27,6 +28,10 @@ export function ManageShopView({ code, me, nav }: { code: string; me: Me; nav: N
   const w = t();
   const shop = me.shops.find((s) => s.code === code);
   const editor = shop?.role === "owner" || shop?.role === "manager";
+  const asks = useLoad(
+    () => api<{ questions: number; problems: number }>(`/manage/${code}/asks`),
+    [code],
+  ).data;
   return (
     <div className="app">
       <PageTitle text={w.shopTab} />
@@ -41,7 +46,25 @@ export function ManageShopView({ code, me, nav }: { code: string; me: Me; nav: N
           </button>
         </div>
       )}
-      <div className={editor ? "g" : undefined} style={{ marginTop: 12 }}>
+      <div className="g" style={{ marginTop: 12 }}>
+        <button className="it" onClick={() => nav.go({ name: "manageQuestions", code })}>
+          <div className="tile" style={{ background: "#34c759" }}>
+            <Icon name="chat" size={18} />
+          </div>
+          <span>{ts().questions}</span>
+          {asks && asks.questions > 0 && <em>{asks.questions}</em>}
+          <Chev />
+        </button>
+        <button className="it" onClick={() => nav.go({ name: "manageProblems", code })}>
+          <div className="tile" style={{ background: "#ff3b30" }}>
+            <Icon name="alert" size={18} />
+          </div>
+          <span>{ts().orderProblems}</span>
+          {asks && asks.problems > 0 && <em>{asks.problems}</em>}
+          <Chev />
+        </button>
+      </div>
+      <div className={editor ? "g" : undefined}>
         {editor && (
           <button className="it" onClick={() => nav.go({ name: "managePage", code })}>
             <div className="tile" style={{ background: "#2a78c0" }}>

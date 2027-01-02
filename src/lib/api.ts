@@ -213,10 +213,21 @@ export type Entry =
         | "day"
         | "messages"
         | "page"
-        | "channels";
+        | "channels"
+        | "problems";
     }
   | { kind: "apply" }
-  | { kind: "admin"; requestId?: number; paymentId?: number; adId?: number }
+  | {
+      kind: "admin";
+      requestId?: number;
+      paymentId?: number;
+      adId?: number;
+      thingId?: number;
+      problemId?: number;
+    }
+  | { kind: "thing"; thingId: string }
+  | { kind: "sell" }
+  | { kind: "question"; questionId: number }
   | { kind: "staffJoin"; token: string }
   | { kind: "computer"; code: string }
   | { kind: "join"; token: string }
@@ -489,7 +500,7 @@ export interface BuyerOrder {
   items: OrderItem[];
   events?: Array<{ status: OrderStatus; at: string }>;
   /** The buyer's own review of this order, if any, and whether they may write one now. */
-  review?: { rating: number; body: string | null; reply: string | null } | null;
+  review?: { rating: number; body: string | null; reply: string | null; photos?: string[] } | null;
   canReview?: boolean;
 }
 export interface StaffOrderRow extends OrderRowItems {
@@ -690,6 +701,9 @@ export interface Dashboard {
   openReports: number;
   /** Verified badge requests waiting for staff. */
   badgeRequests: number;
+  /** Things and IDs to check, and order problems the buyers asked Yene Store to look at. */
+  things: number;
+  problems: number;
   /** Bot messages and timed jobs that gave up in the last 7 days. */
   stuck: number;
 }
@@ -729,7 +743,16 @@ export interface BuyerReport {
   closedAt: string | null;
   reporter: string;
   openOnSame: number;
-  shop: { id: number; name: string; code: string; status: string };
+  /** Null for something a person sells, and for a conversation. */
+  shop: { id: number; name: string; code: string; status: string } | null;
+  thing: { id: number; name: string; status: string | null } | null;
+  talk: boolean;
+  /** On the report's own page: what was written, when it is about a conversation. */
+  thread?: {
+    id: number;
+    name: string;
+    messages: Array<{ id: number; side: "buyer" | "seller"; name: string; body: string; at: string }>;
+  } | null;
   product: {
     id: number;
     name: string;
@@ -1065,7 +1088,7 @@ export type PaymentTab = "waiting" | "refund" | "done";
 export interface PaymentList {
   payments: Array<{
     id: number;
-    kind: "opening" | "plan" | "ad";
+    kind: "opening" | "plan" | "ad" | "thing";
     status: PaymentStatus;
     amountSantim: number;
     method: PayMethod;
@@ -1075,17 +1098,21 @@ export interface PaymentList {
     shopName: string | null;
     applicationId: number | null;
     adId: number | null;
+    thingId: number | null;
+    thingName: string | null;
     createdAt: string;
   }>;
   counts: { waiting: number; refund: number };
 }
 export interface PaymentDetail {
   id: number;
-  kind: "opening" | "plan" | "ad";
+  kind: "opening" | "plan" | "ad" | "thing";
   status: PaymentStatus;
   shopId: number | null;
   applicationId: number | null;
   adId: number | null;
+  thingId: number | null;
+  thingName: string | null;
   planId: number | null;
   months: number | null;
   amountSantim: number;
@@ -1359,6 +1386,7 @@ export interface Review {
   id: number;
   rating: number;
   body: string | null;
+  photos?: string[];
   name: string;
   createdAt: string;
   reply: string | null;

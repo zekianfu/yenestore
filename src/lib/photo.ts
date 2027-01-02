@@ -130,6 +130,12 @@ export async function uploadHouseBanner(file: File) {
   return sendPublic(await api<Upload>("/admin/ads/uploads", { body: { contentType: blob.type } }), blob);
 }
 
+/** Shrinks a photo and sends it where the given address of ours says (lib/sell.ts, reviews, problems). */
+export async function uploadTo(path: string, file: File, body: Record<string, unknown> = {}) {
+  const blob = await shrink(file);
+  return sendTo(await api<Upload>(path, { body: { ...body, contentType: blob.type } }), blob);
+}
+
 /** How long one photo may take to reach storage before it counts as failed (slow mobile data). */
 const UPLOAD_MS = 90_000;
 

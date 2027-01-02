@@ -9,6 +9,7 @@ import { askToMessage, hapticNotify } from "../lib/telegram";
 import { Chev, Failed, ItemThumb, Loading, Notice, OrderItemRow, PageTitle } from "./common";
 import { stepTime, useLoad, useRefresh, when } from "../lib/load";
 import { OrderReviewPart } from "./MarketViews";
+import { OrderProblemPart } from "./ProblemViews";
 
 interface Props {
   code: string;
@@ -252,6 +253,7 @@ export function OrderView({
         <p className="p1note">{w.toldShopGotIt}</p>
       )}
 
+      <OrderProblemPart code={code} id={id} status={o.status} nav={nav} />
       <OrderReviewPart o={o} code={code} shopName={shopName} nav={nav} />
 
       {o.canCancel ? (

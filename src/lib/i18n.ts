@@ -902,6 +902,8 @@ const en = {
     verified: "Verified badge",
     ads: "Ads",
     channels: "Posting in channels and groups",
+    questions: "Questions to shops and sellers",
+    sell_one: "Sell one thing without a shop",
     foryou: "For you",
   } as Record<string, string>,
   switchNote: {
@@ -941,6 +943,9 @@ const en = {
     ads: "Off: no banners or paid places show, and shops can't send new ads. Running ads get back the days they miss.",
     channels:
       "Off: nothing is posted in the shops' channels and groups, and nobody can connect one. They stay connected.",
+    questions: "Off: nobody can write. What was written can still be read.",
+    sell_one:
+      "Off: things people sell are hidden, and nobody can add one. They come back when it's on again.",
     foryou:
       "Off for everyone: nothing is learned, For you shows popular items, and ads take turns. What was learned is kept for 90 days.",
   } as Record<string, string>,
@@ -1005,6 +1010,18 @@ const en = {
     "application.resend": "Sent a shop request again",
     "application.ask": "Asked for more on a request",
     "application.decline": "Declined a shop request",
+    "platform.sell_settings": "Changed the free and paid places to sell",
+    "platform.thing_approve": "Approved something a person sells",
+    "platform.thing_decline": "Refused something a person sells",
+    "platform.thing_take_off": "Took off something a person sells",
+    "platform.id_open": "Opened an ID photo",
+    "platform.id_approve": "Approved an ID",
+    "platform.id_ask": "Asked for another ID photo",
+    "platform.id_decline": "Declined an ID",
+    "platform.problem_close": "Decided an order problem",
+    "order.problem_answer": "Answered an order problem",
+    "question.show": "Showed an answer on an item's page",
+    "question.hide": "Took an answer off an item's page",
   } as Record<string, string>,
   excelNeedsMessages: "Allow Yene Store to message you, so the bot can send you the file.",
   // The three-line menu and Settings (25 Dec, like the Peace Ride apps).

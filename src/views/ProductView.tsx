@@ -15,6 +15,9 @@ import { SimilarRow } from "./MarketViews";
 import { priceWithUnit } from "../lib/requests";
 import { AskBar } from "./RequestViews";
 import { fieldLabel } from "../lib/kinds";
+import type { ItemTalk } from "../lib/sell";
+import { ItemReviewsPart, ItemStars } from "./ItemReviewViews";
+import { ItemQuestions } from "./QuestionViews";
 
 interface Props {
   code: string;
@@ -59,6 +62,8 @@ export function ProductView({
   const w = t();
   const shopData = useLoad(() => (page ? Promise.resolve(page) : loadShop(code)), [code]);
   const product = useLoad(() => api<Product>(`/shops/${code}/products/${id}`), [code, id]);
+  // Its reviews and questions come on their own: the item never waits for them.
+  const talk = useLoad(() => api<ItemTalk>(`/shops/${code}/products/${id}/talk`), [code, id]).data;
   const [picked, setPicked] = useState<string[]>([]);
   const [toast, setToast] = useState("");
   const [photo, setPhoto] = useState(0);
@@ -180,6 +185,7 @@ export function ProductView({
             </>
           )}
         </div>
+        <ItemStars talk={talk} />
         {ask ? null : chosen?.inStock ? (
           <span className="cap2 ok">{chosen.left ? w.inStockLeft(chosen.left) : w.inStock}</span>
         ) : (
@@ -258,6 +264,33 @@ export function ProductView({
       )}
 
       {p.description && <p className="desc">{p.description}</p>}
+
+      {talk && (
+        <>
+          {/* Cars, rentals and houses already have their own way to ask, at the bottom. */}
+          <ItemQuestions
+            talk={talk}
+            about={
+              onReport && !ask
+                ? {
+                    kind: "item",
+                    id: p.publicId,
+                    shop: shop.code,
+                    name: p.name,
+                    photo: p.photos[0] ?? null,
+                    who: shop.name,
+                  }
+                : undefined
+            }
+            nav={nav}
+          />
+          <ItemReviewsPart
+            talk={talk}
+            shopName={shop.name}
+            onAll={() => nav.go({ name: "itemReviews", code, id })}
+          />
+        </>
+      )}
 
       <SimilarRow code={code} id={id} fromMarket={fromMarket} nav={nav} />
 

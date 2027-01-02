@@ -32,6 +32,7 @@ export function routeFor(entry: Entry, me: Me): Route {
         return { name: "managePage", code: shop.code };
       if (shop && entry.page === "channels" && shop.role !== "staff")
         return { name: "manageChannels", code: shop.code };
+      if (shop && entry.page === "problems") return { name: "manageProblems", code: shop.code };
       if (shop && entry.page === "messages" && shop.role === "owner")
         return { name: "manageMessages", code: shop.code };
       // "See all" under new requests: that list, not Home.
@@ -57,11 +58,19 @@ export function routeFor(entry: Entry, me: Me): Route {
       return { name: "apply" };
     case "alerts":
       return entry.alertId ? { name: "alert", id: entry.alertId } : { name: "alerts" };
+    case "thing":
+      return { name: "marketThing", id: entry.thingId };
+    case "sell":
+      return { name: "marketSell" };
+    case "question":
+      return { name: "marketQuestion", id: entry.questionId };
     case "admin":
       // The server checks the role on every request; this only picks the first page.
       if (!me.isAdmin) return { name: "message", title: t().notAvailable };
       if (entry.paymentId) return { name: "adminPayment", id: entry.paymentId };
       if (entry.adId) return { name: "adminAd", id: entry.adId };
+      if (entry.thingId) return { name: "adminThing", id: entry.thingId };
+      if (entry.problemId) return { name: "adminProblem", id: entry.problemId };
       return entry.requestId ? { name: "adminRequest", id: entry.requestId } : { name: "adminHome" };
     default:
       return { name: "message", title: t().shopNotFound };
@@ -89,13 +98,20 @@ export function stackFor(entry: Entry, me: Me): Route[] {
     case "manageMessages":
     case "manageChannels":
     case "managePage":
+    case "manageProblems":
       return shop ? [manageHome(shop), top] : [top];
     case "adminRequest":
     case "adminPayment":
     case "adminAd":
+    case "adminThing":
+    case "adminProblem":
       return [{ name: "adminHome" }, top];
     case "alerts":
+    case "marketThing":
+    case "marketSell":
       return [{ name: "market" }, top];
+    case "marketQuestion":
+      return [{ name: "market" }, { name: "marketQuestions" }, top];
     case "alert":
       return [{ name: "market" }, { name: "alerts" }, top];
     default:

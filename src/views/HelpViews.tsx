@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Icon } from "../components/Icon";
 import { api, type ReportReason } from "../lib/api";
 import { t } from "../lib/i18n";
+import { ts } from "../lib/i18n-sell";
 import { useLoad } from "../lib/load";
 import { haptic, hapticNotify, openTelegram } from "../lib/telegram";
 import { Center, Chev, Notice, PageTitle } from "./common";
@@ -56,7 +57,18 @@ export function HelpView() {
 }
 
 /** Reporting a shop, or one of its items: a reason, optional words, Send. */
-export function ReportView({ code, product, title }: { code: string; product?: string; title: string }) {
+export function ReportView({
+  code,
+  product,
+  title,
+  path = `/shops/${code}/reports`,
+}: {
+  code?: string;
+  product?: string;
+  title: string;
+  /** Something a person sells, or a conversation: these have an address of their own. */
+  path?: string;
+}) {
   const w = t();
   const [reason, setReason] = useState<ReportReason | null>(null);
   const [note, setNote] = useState("");
@@ -64,15 +76,16 @@ export function ReportView({ code, product, title }: { code: string; product?: s
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<"sent" | "already" | null>(null);
   useLeaveGuard(!busy && !done && note.trim() !== "");
+  const secret = code ? w.reportPrivate : ts().reportSecret;
 
-  if (done) return <Center title={done === "sent" ? w.reportSent : w.reportAlready} text={w.reportPrivate} />;
+  if (done) return <Center title={done === "sent" ? w.reportSent : w.reportAlready} text={secret} />;
 
   const send = async () => {
     if (!reason || busy) return;
     setBusy(true);
     setError(null);
     try {
-      const res = await api<{ already: boolean }>(`/shops/${code}/reports`, {
+      const res = await api<{ already: boolean }>(path, {
         method: "POST",
         body: { reason, ...(product ? { product } : {}), ...(note.trim() ? { note: note.trim() } : {}) },
       });
@@ -120,7 +133,7 @@ export function ReportView({ code, product, title }: { code: string; product?: s
           onChange={(e) => setNote(e.target.value)}
         />
       </div>
-      <p className="gl">{w.reportPrivate}</p>
+      <p className="gl">{secret}</p>
       {error && <Notice text={error} error />}
       <div className="bar">
         <button className="pill blue" disabled={!reason || busy} onClick={() => void send()}>

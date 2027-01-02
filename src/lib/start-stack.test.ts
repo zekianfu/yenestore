@@ -92,6 +92,21 @@ describe("stackFor: a deep link gets its hub underneath, so Back leads somewhere
     ).toEqual(["manageHome"]);
   });
 
+  it("a thing, the person's own things and a question open over the marketplace", () => {
+    expect(names(stackFor({ kind: "thing", thingId: "Ab3dE9" }, me()))).toEqual(["market", "marketThing"]);
+    expect(names(stackFor({ kind: "sell" }, me()))).toEqual(["market", "marketSell"]);
+    expect(names(stackFor({ kind: "question", questionId: 12 }, me()))).toEqual([
+      "market",
+      "marketQuestions",
+      "marketQuestion",
+    ]);
+  });
+  it("things to check and order problems open for the team only", () => {
+    const admin = me({ isAdmin: true });
+    expect(names(stackFor({ kind: "admin", thingId: 7 }, admin))).toEqual(["adminHome", "adminThing"]);
+    expect(names(stackFor({ kind: "admin", problemId: 7 }, admin))).toEqual(["adminHome", "adminProblem"]);
+    expect(names(stackFor({ kind: "admin", thingId: 7 }, me()))).toEqual(["message"]);
+  });
   it("admin request and payment links open over the admin home", () => {
     const admin = me({ isAdmin: true });
     expect(names(stackFor({ kind: "admin", requestId: 7 }, admin))).toEqual(["adminHome", "adminRequest"]);

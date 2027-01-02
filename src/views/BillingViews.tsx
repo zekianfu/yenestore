@@ -20,6 +20,7 @@ import {
 import { dateLocale, t } from "../lib/i18n";
 import { tc } from "../lib/i18n-channels";
 import { tp } from "../lib/i18n-page";
+import { ts } from "../lib/i18n-sell";
 import { useLoad, when } from "../lib/load";
 import { amount, etb } from "../lib/money";
 import { uploadReceipt } from "../lib/photo";
@@ -942,20 +943,29 @@ export function AdminPaymentsView({ nav, tab: start }: { nav: Nav; tab?: Payment
               <div
                 className="tile"
                 style={{
-                  background: p.kind === "opening" ? "#5856d6" : p.kind === "ad" ? "#2a78c0" : "#34c759",
+                  background:
+                    p.kind === "opening"
+                      ? "#5856d6"
+                      : p.kind === "ad"
+                        ? "#2a78c0"
+                        : p.kind === "thing"
+                          ? "#ff9500"
+                          : "#34c759",
                 }}
               >
-                <Icon name={p.kind === "ad" ? "megaphone" : "cash"} size={18} />
+                <Icon name={p.kind === "ad" ? "megaphone" : p.kind === "thing" ? "tag" : "cash"} size={18} />
               </div>
               <div className="m">
-                <b>{p.shopName ?? w.requestNumber(p.applicationId ?? 0)}</b>
+                <b>{p.thingName ?? p.shopName ?? w.requestNumber(p.applicationId ?? 0)}</b>
                 <div className="v">
                   {[
                     p.kind === "opening"
                       ? w.openingFee
                       : p.kind === "ad"
                         ? w.adPayment
-                        : [p.planName, p.months ? w.nMonths(p.months) : null].filter(Boolean).join(", "),
+                        : p.kind === "thing"
+                          ? ts().oneMorePayment
+                          : [p.planName, p.months ? w.nMonths(p.months) : null].filter(Boolean).join(", "),
                     w.payMethod[p.method],
                     when(p.createdAt),
                   ].join(" · ")}
@@ -1079,14 +1089,16 @@ export function AdminPaymentView({ id, me, nav }: { id: number; me: Me; nav: Nav
     );
 
   const isPlan = p.kind === "plan";
-  const canCheck = p.status === "waiting" && isPlan;
+  // A fee for one more thing (views/ThingViews.tsx) is confirmed here too, like a plan.
+  const isThing = p.kind === "thing";
+  const canCheck = p.status === "waiting" && (isPlan || isThing);
   const canRefund = p.status === "to_refund" && me.platformRole === "super_admin";
   return (
     <div className="app" style={{ paddingBottom: canCheck || canRefund ? 190 : 40 }}>
       <PageTitle text={etb(p.amountSantim)} />
       {error && <Notice text={error} error />}
       <div className="g nt lvs">
-        {p.shopName ? (
+        {isThing ? null : p.shopName ? (
           <button className="it kv" onClick={() => p.shopId && nav.go({ name: "adminShop", id: p.shopId })}>
             <span>{w.shopWord}</span>
             <em>{p.shopName}</em>
@@ -1102,7 +1114,17 @@ export function AdminPaymentView({ id, me, nav }: { id: number; me: Me; nav: Nav
             <Chev />
           </button>
         )}
-        {p.kind === "ad" && p.adId ? (
+        {isThing ? (
+          <button
+            className="it kv"
+            disabled={!p.thingId}
+            onClick={() => p.thingId && nav.go({ name: "adminThing", id: p.thingId })}
+          >
+            <span>{ts().oneMorePayment}</span>
+            <em>{p.thingName ?? "–"}</em>
+            <Chev />
+          </button>
+        ) : p.kind === "ad" && p.adId ? (
           <button className="it kv" onClick={() => nav.go({ name: "adminAd", id: p.adId! })}>
             <span>{w.forWord}</span>
             <em>{w.openAd}</em>
@@ -1167,7 +1189,7 @@ export function AdminPaymentView({ id, me, nav }: { id: number; me: Me; nav: Nav
         </button>
       </div>
       <p className="gl" style={{ marginTop: -10 }}>
-        {isPlan || p.kind === "ad" ? w.checkStatementNote : w.openingFeeNote}
+        {isPlan || isThing || p.kind === "ad" ? w.checkStatementNote : w.openingFeeNote}
       </p>
       {canCheck && (
         <div className="bar col">
