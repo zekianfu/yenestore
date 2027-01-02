@@ -539,7 +539,7 @@ export function AdminProblemView({ id, nav }: { id: number; nav: Nav }) {
           <Chev />
         </button>
         <div className="it kv">
-          <span>{s.buyerTold}</span>
+          <span>{w.buyer}</span>
           <em>{[p.buyer, p.phone].filter(Boolean).join(" · ")}</em>
         </div>
         {p.items.map((i, n) => (

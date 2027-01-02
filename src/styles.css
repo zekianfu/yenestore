@@ -823,6 +823,10 @@ textarea,
   border-radius: 9px;
   padding: 2px 8px;
 }
+/* Inside a row, a badge keeps its own size. */
+.it span.cp {
+  font-size: 11.5px;
+}
 .stats {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
