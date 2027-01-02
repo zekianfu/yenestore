@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { Nav } from "../App";
-import { api, type OwnerVerify, type PayMethod, type PayTo } from "../lib/api";
+import { api, type Me, type OwnerVerify, type PayMethod, type PayTo } from "../lib/api";
 import {
   coveredBy,
   depositFor,
@@ -20,11 +20,13 @@ import { uploadDealReceipt, uploadTo } from "../lib/photo";
 import { useReceipt } from "../lib/receipt";
 import { haptic, hapticNotify } from "../lib/telegram";
 import { toSantim } from "../lib/variants";
+import { useWherePhone } from "../lib/where-phone";
 import { PayForm } from "./BillingViews";
-import { Failed, ItemThumb, Loading, NeedLetters, Notice, PageTitle } from "./common";
+import { Chev, Failed, ItemThumb, Loading, NeedLetters, Notice, PageTitle } from "./common";
 import { Field } from "./FormParts";
 import { Ask, Row } from "./MoneyParts";
 import { RuleRow } from "./VerifyViews";
+import { PhoneRow } from "./WherePart";
 
 /**
  * The deposit to bid and the fee to host an auction (picture 9, 2 Jan 2027). Both are paid by hand
@@ -35,6 +37,8 @@ const says = (err: unknown) => (err instanceof Error ? err.message : t().errSome
 
 /** Picture 9a: how much they want to be able to bid, and what that costs. */
 export function DepositSheet({
+  me,
+  setMe,
   pct,
   hasSantim,
   waitingSantim,
@@ -42,6 +46,8 @@ export function DepositSheet({
   onPay,
   onClose,
 }: {
+  me: Me;
+  setMe: (m: Me) => void;
   pct: number;
   hasSantim: number;
   waitingSantim: number;
@@ -51,6 +57,7 @@ export function DepositSheet({
   onClose: () => void;
 }) {
   const d = tdp();
+  const where = useWherePhone(me, setMe);
   const [text, setText] = useState(startSantim ? String(startSantim / 100) : "");
   const most = toSantim(text);
   const whole = most !== null && most > 0 && most % 100 === 0;
@@ -91,7 +98,9 @@ export function DepositSheet({
               </div>
             </>
           )}
+          {!me.phone && <PhoneRow f={where} />}
         </div>
+        {where.error && <Notice text={where.error} error />}
         <div className="au-safe">
           <b>{d.backTitle}</b>
           {d.backText}
@@ -100,7 +109,7 @@ export function DepositSheet({
         <div style={{ padding: "0 16px" }}>
           <button
             className="pill blue"
-            disabled={pay === 0}
+            disabled={pay === 0 || !me.phone}
             onClick={() => {
               haptic("medium");
               onPay({ santim: pay, upToSantim: coveredBy(hasSantim + pay, pct) });
@@ -203,7 +212,7 @@ const MOVE = {
 };
 
 /** Picture 9c: one deposit for every auction, what is in use and what is free. */
-export function MyDepositView({ nav }: { nav: Nav }) {
+export function MyDepositView({ me, setMe, nav }: { me: Me; setMe: (m: Me) => void; nav: Nav }) {
   const d = tdp();
   const page = useLoad(() => api<MyDeposit>("/deposit"), []);
   const [sheet, setSheet] = useState<null | "more" | "back">(null);
@@ -287,7 +296,14 @@ export function MyDepositView({ nav }: { nav: Nav }) {
         </>
       )}
       <div className="g">
-        {x.pct > 0 && <Row icon="plus" colour="#2a78c0" label={d.more} onClick={() => setSheet("more")} />}
+        {x.pct > 0 && (
+          <Row
+            icon="plus"
+            colour="#2a78c0"
+            label={x.balanceSantim > 0 ? d.more : d.title}
+            onClick={() => setSheet("more")}
+          />
+        )}
         {x.balanceSantim > 0 && (
           <Row
             icon="cash"
@@ -326,6 +342,8 @@ export function MyDepositView({ nav }: { nav: Nav }) {
       )}
       {sheet === "more" && (
         <DepositSheet
+          me={me}
+          setMe={setMe}
           pct={x.pct}
           hasSantim={x.freeSantim}
           waitingSantim={waiting}
@@ -513,7 +531,11 @@ export function AdminReturnView({ id, nav }: { id: number; nav: Nav }) {
       </div>
       {error && <Notice text={error} error />}
       <div className="g">
-        <Row label={r.name} sub={d.person} onClick={() => nav.go({ name: "adminBuyer", id: r.userId })} />
+        <button className="it kv" onClick={() => nav.go({ name: "adminBuyer", id: r.userId })}>
+          <span>{d.person}</span>
+          <em>{r.name}</em>
+          <Chev />
+        </button>
         {line(d.sendTo, r.phone ?? "–")}
         {line(d.askedBack, when(r.at))}
         {r.reference && line(w.transactionNumber, r.reference)}

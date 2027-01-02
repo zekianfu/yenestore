@@ -175,7 +175,7 @@ export function PickItem({
         </label>
       )}
       {list.length === 0 ? (
-        <p className="empty">{w.noResults}</p>
+        <p className="empty">{items.length ? w.noResults : ta().noItems}</p>
       ) : (
         <div className="g">
           {list.slice(0, many).map((i) => (
@@ -586,6 +586,19 @@ export function ShopAuctionView({
           {d.checking && <span>{a.teamLooks}</span>}
           {paying && <span>{tdp().hostWaits}</span>}
           {d.stopReason && <span>{a.ownWords(d.stopReason)}</span>}
+        </div>
+      )}
+      {paying && (
+        <div className="g">
+          <div className="ci">
+            <ItemThumb src={d.photoUrl} type={d.shop.type} />
+            <div className="m">
+              <div className="n">{d.name}</div>
+              <div className="v">
+                {[a.startsAt(etb(d.firstSantim)), a.ends(soonAt(d.endsAt, now))].join(" · ")}
+              </div>
+            </div>
+          </div>
         </div>
       )}
       {!paying && (

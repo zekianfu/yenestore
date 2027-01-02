@@ -738,6 +738,10 @@ export interface Dashboard {
   /** Things and IDs to check, and order problems the buyers asked Yene Store to look at. */
   things: number;
   problems: number;
+  /** Payments to check and deposits to send back. */
+  payments?: number;
+  /** Warnings, and wins that weren't bought, that wait for a person. */
+  toDecide?: number;
   /** Bot messages and timed jobs that gave up in the last 7 days. */
   stuck: number;
 }

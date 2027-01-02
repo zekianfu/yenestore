@@ -37,7 +37,7 @@ const en = {
   before: "Before",
   move: {
     paid: "Deposit checked",
-    back: "Sent back to you",
+    back: "You asked for it back",
     kept: "Couldn't be sent, so it's here again",
     lost: "Won and didn't buy",
   } as Record<string, string>,
@@ -99,6 +99,8 @@ const en = {
   depositHeld: (p: string) => `Deposit: ${p}`,
   keepDeposit: "Yene Store keeps it",
   giveBack: "Give it back",
+  paymentsWait: "Payments to check",
+  decideWait: "Warnings to decide",
   onlyDeposit: "It counts already. Only the deposit is left to decide.",
 };
 
@@ -131,7 +133,7 @@ const am: typeof en = {
   before: "ከዚህ በፊት",
   move: {
     paid: "መያዣው ተረጋግጧል",
-    back: "ወደ እርስዎ ተልኳል",
+    back: "እንዲመለስ ጠይቀዋል",
     kept: "መላክ ስላልተቻለ እንደገና እዚህ ነው",
     lost: "አሸንፈው አልገዙም",
   },
@@ -185,6 +187,8 @@ const am: typeof en = {
   depositHeld: (p) => `መያዣ፦ ${p}`,
   keepDeposit: "የኔ ስቶር ያስቀረው",
   giveBack: "ይመለስላቸው",
+  paymentsWait: "የሚጣሩ ክፍያዎች",
+  decideWait: "የሚወሰኑ ማስጠንቀቂያዎች",
   onlyDeposit: "ቀድሞ ተቆጥሯል። የቀረው የመያዣው ውሳኔ ብቻ ነው።",
 };
 

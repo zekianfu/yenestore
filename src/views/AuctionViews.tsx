@@ -24,7 +24,7 @@ import { kindName, useKinds } from "../lib/kinds";
 import { stepTime, useKeptLoad, useLoad, useRefresh } from "../lib/load";
 import { amount, etb } from "../lib/money";
 import { useNow } from "../lib/now";
-import { sharePhone } from "../lib/phone";
+import { useWherePhone } from "../lib/where-phone";
 import { shareCard } from "../lib/share";
 import { askToMessage, haptic, hapticNotify } from "../lib/telegram";
 import { toSantim } from "../lib/variants";
@@ -454,6 +454,8 @@ export function AuctionView({
       )}
       {sheet === "deposit" && d.deposit && canBid && (
         <DepositSheet
+          me={me}
+          setMe={setMe}
           pct={d.deposit.pct}
           hasSantim={d.deposit.hasSantim}
           waitingSantim={d.deposit.waitingSantim}
@@ -690,28 +692,6 @@ function BidSheet({
       )}
     </Sheet>
   );
-}
-
-/** Only the phone part of `useWhere`, without reading the shop. */
-function useWherePhone(me: Me, setMe: (m: Me) => void) {
-  const [phoneWait, setWait] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  return {
-    phone: me.phone,
-    phoneWait,
-    error,
-    askPhone: async () => {
-      setWait(true);
-      setError(null);
-      try {
-        const r = await sharePhone(me);
-        if (r && "me" in r) setMe(r.me);
-        else if (r) setError(r.error);
-      } finally {
-        setWait(false);
-      }
-    },
-  };
 }
 
 /** The winner says where it goes; the price is the one they won with. */

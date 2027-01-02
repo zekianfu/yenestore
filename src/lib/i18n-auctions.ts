@@ -81,6 +81,7 @@ const en = {
   // For the shop
   newAuction: "New auction",
   chooseItem: "Choose an item",
+  noItems: "Nothing to choose: your items are out of stock, hidden or already here.",
   chooseVersion: "Which one",
   cost: (p: string) => `It cost you ${p}`,
   usual: (p: string) => `Usual price ${p}`,
@@ -367,6 +368,7 @@ const am: typeof en = {
   finishShort: "አጠናቅቅ",
   newAuction: "አዲስ ጨረታ",
   chooseItem: "ዕቃ ይምረጡ",
+  noItems: "የሚመረጥ የለም፦ ዕቃዎችዎ አልቀዋል፣ ተደብቀዋል ወይም ቀድሞውኑ እዚህ አሉ።",
   chooseVersion: "የትኛው",
   cost: (p) => `የገዙት በ${p}`,
   usual: (p) => `መደበኛ ዋጋ ${p}`,

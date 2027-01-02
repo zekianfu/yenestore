@@ -4,6 +4,7 @@ import { Icon } from "../components/Icon";
 import { api, type AdminShop, type AdminShopRow, type Dashboard, type Me, type ShopFilter } from "../lib/api";
 import { t } from "../lib/i18n";
 import { ta } from "../lib/i18n-auctions";
+import { tdp } from "../lib/i18n-deposit";
 import { ts } from "../lib/i18n-sell";
 import { useLoad, useRefresh, when } from "../lib/load";
 import { amount, etb } from "../lib/money";
@@ -115,6 +116,20 @@ export function AdminHomeView({ me, nav }: { me: Me; nav: Nav }) {
               <button className="it kv" onClick={() => nav.go({ name: "adminVerifyList" })}>
                 <span>{w.badgeRequests}</span>
                 <em>{x.badgeRequests}</em>
+                <Chev />
+              </button>
+            )}
+            {reviews && Boolean(x.payments) && (
+              <button className="it kv" onClick={() => nav.go({ name: "adminPayments" })}>
+                <span>{tdp().paymentsWait}</span>
+                <em>{x.payments}</em>
+                <Chev />
+              </button>
+            )}
+            {Boolean(x.toDecide) && (
+              <button className="it kv" onClick={() => nav.go({ name: "adminBans" })}>
+                <span>{tdp().decideWait}</span>
+                <em>{x.toDecide}</em>
                 <Chev />
               </button>
             )}

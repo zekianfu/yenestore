@@ -1511,7 +1511,7 @@ export function App() {
       case "myBids":
         return <MyBidsView nav={nav} />;
       case "myDeposit":
-        return <MyDepositView nav={nav} />;
+        return <MyDepositView me={me} setMe={setMe} nav={nav} />;
       case "depositPay":
         return <DepositPayView {...route} nav={nav} />;
       case "adminReturn":
