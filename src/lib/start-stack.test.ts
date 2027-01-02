@@ -101,6 +101,10 @@ describe("stackFor: a deep link gets its hub underneath, so Back leads somewhere
 
   it("alert links open over the marketplace", () => {
     expect(names(stackFor({ kind: "alerts" }, me()))).toEqual(["market", "alerts"]);
+    expect(stackFor({ kind: "search", q: "white shoes" }, me())).toEqual([
+      { name: "market" },
+      { name: "marketSearch", look: "q=white+shoes" },
+    ]);
     expect(names(stackFor({ kind: "alerts", alertId: 4 }, me()))).toEqual(["market", "alerts", "alert"]);
   });
 

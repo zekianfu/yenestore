@@ -1,5 +1,6 @@
 import type { Route } from "../App";
 import type { Entry, Me } from "./api";
+import { writeLook } from "./find";
 import { t } from "./i18n";
 
 /** Where the link the app was opened with should land (plan section 3.2). */
@@ -57,6 +58,8 @@ export function routeFor(entry: Entry, me: Me): Route {
       return { name: "apply" };
     case "alerts":
       return entry.alertId ? { name: "alert", id: entry.alertId } : { name: "alerts" };
+    case "search":
+      return { name: "marketSearch", look: writeLook({ q: entry.q }) };
     case "admin":
       // The server checks the role on every request; this only picks the first page.
       if (!me.isAdmin) return { name: "message", title: t().notAvailable };
@@ -95,6 +98,7 @@ export function stackFor(entry: Entry, me: Me): Route[] {
     case "adminAd":
       return [{ name: "adminHome" }, top];
     case "alerts":
+    case "marketSearch":
       return [{ name: "market" }, top];
     case "alert":
       return [{ name: "market" }, { name: "alerts" }, top];

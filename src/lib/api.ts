@@ -219,6 +219,7 @@ export type Entry =
   | { kind: "admin"; requestId?: number; paymentId?: number; adId?: number }
   | { kind: "staffJoin"; token: string }
   | { kind: "computer"; code: string }
+  | { kind: "search"; q: string }
   | { kind: "join"; token: string }
   | { kind: "alerts"; alertId?: number }
   | { kind: "unknown" };
