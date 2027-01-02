@@ -1185,6 +1185,8 @@ export interface PaymentDetail {
   planName: string | null;
   shopName: string | null;
   shopCode: string | null;
+  /** A hosting fee that waits: what it costs now. */
+  feeNowSantim?: number | null;
 }
 export interface ShopBillingPage {
   enabled: boolean;

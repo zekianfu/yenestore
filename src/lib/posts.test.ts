@@ -11,8 +11,6 @@ const item = (id: number, needs: PostItem["needs"]): PostItem => ({
   pieces: null,
   sameAs: null,
   postedAt: null,
-  words: "",
-  marks: [],
   photos: [],
 });
 

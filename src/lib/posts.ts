@@ -17,8 +17,6 @@ export interface PostItem {
   /** Null: ready. */
   needs: Needs | null;
   postedAt: string | null;
-  words: string;
-  marks: PostMark[];
   photos: { key: string; url: string | null }[];
 }
 export interface PostList {
@@ -29,7 +27,14 @@ export interface PostList {
   takesSizes: boolean;
   counted: boolean;
   maxPhotos: number;
+  /** Another one from "posts/count" means the list changed. */
+  version: string;
   items: PostItem[];
+}
+/** The post itself comes only with the item that is open. */
+export interface PostWords {
+  words: string;
+  marks: PostMark[];
 }
 export type Tab = "ready" | "needs";
 

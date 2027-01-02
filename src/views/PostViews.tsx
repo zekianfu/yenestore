@@ -4,7 +4,7 @@ import { Icon } from "../components/Icon";
 import { api, type Channel } from "../lib/api";
 import { dateLocale, t } from "../lib/i18n";
 import { tpo } from "../lib/i18n-posts";
-import { allowLeave, useLeaveGuard } from "../lib/leave-guard";
+import { allowLeave, confirmLeave, leaveBlocked, useLeaveGuard } from "../lib/leave-guard";
 import { useLoad, useOffFeatures, useRefresh } from "../lib/load";
 import { amount, etb } from "../lib/money";
 import { uploadPhoto } from "../lib/photo";
@@ -18,6 +18,7 @@ import {
   unticked,
   type PostItem,
   type PostList,
+  type PostWords,
   type Tab,
 } from "../lib/posts";
 import { haptic, hapticNotify, openTelegram } from "../lib/telegram";
@@ -43,8 +44,17 @@ export function FromPostsView({ code, nav }: { code: string; nav: Nav }) {
   const [asking, setAsking] = useState(false);
   const [done, setDone] = useState<number | null>(null);
   const [said, setSaid] = useState<{ text: string; error?: boolean } | null>(null);
-  // Posts are still being read when the bot's answer isn't there yet.
-  useRefresh(() => done === null && !asking && page.reload(), 15_000);
+  // Posts are still being read when the bot's answer isn't there yet. Only the count is asked for;
+  // the list itself, which can be long, comes again when something in it is another.
+  useRefresh(() => {
+    if (done !== null || asking) return;
+    void api<{ version: string }>(`/manage/${code}/posts/count`).then(
+      (r) => {
+        if (page.data && page.data.version !== r.version) page.reload();
+      },
+      () => {},
+    );
+  }, 15_000);
   const d = page.data;
   if (page.error && !d) return <Failed text={page.error} retry={page.reload} />;
   if (!d) return <Loading />;
@@ -67,18 +77,21 @@ export function FromPostsView({ code, nav }: { code: string; nav: Nav }) {
     let why: string | null = null;
     try {
       for (const some of chunks(ticked.map((i) => i.id))) {
-        const r = await api<{ sold: number; left: number; why: string | null }>(
-          `/manage/${code}/posts/sell`,
-          {
-            body: { ids: some, pieces: each },
-            timeoutMs: 60_000,
-          },
-        );
+        const r = await api<{
+          sold: number;
+          left: number;
+          why: string | null;
+          which: string | null;
+          stopped: boolean;
+        }>(`/manage/${code}/posts/sell`, {
+          body: { ids: some, pieces: each },
+          timeoutMs: 60_000,
+        });
         sold += r.sold;
-        why ??= r.why;
+        if (r.why && (why === null || r.stopped)) why = r.which ? `${r.which}: ${r.why}` : r.why;
         setDone(sold);
         // The plan is full, or adding was switched off: the rest would hear the same.
-        if (r.left) break;
+        if (r.stopped) break;
       }
     } catch (e) {
       why = says(e);
@@ -268,6 +281,7 @@ function OneItem({
 }) {
   const w = tpo();
   const u = t();
+  const post = useLoad(() => api<PostWords>(`/manage/${code}/posts/${item.id}`), [code, item.id]);
   const [name, setName] = useState(item.name);
   const [price, setPrice] = useState(item.priceSantim === null ? "" : amount(item.priceSantim));
   const [sizes, setSizes] = useState(item.sizes.join(", "));
@@ -353,9 +367,11 @@ function OneItem({
       {item.needs === "prices" && <Notice text={w.pricesNote} />}
       <div className="po-post">
         {day && <small>{w.yourPost(day)}</small>}
-        {item.words ? (
+        {!post.data ? (
+          <p className="none">{post.error ?? u.loading}</p>
+        ) : post.data.words ? (
           <p>
-            {pieces(item.words, item.marks).map((p, i) =>
+            {pieces(post.data.words, post.data.marks).map((p, i) =>
               p.kind === "left" ? (
                 <s key={i}>{p.text}</s>
               ) : p.kind ? (
@@ -490,7 +506,11 @@ function OneItem({
         </button>
       </div>
       <div className="bar po-bar">
-        <button className="pill po-skip" disabled={busy} onClick={onNext}>
+        <button
+          className="pill po-skip"
+          disabled={busy}
+          onClick={() => (leaveBlocked() ? confirmLeave(onNext) : onNext())}
+        >
           {w.skip}
         </button>
         <button

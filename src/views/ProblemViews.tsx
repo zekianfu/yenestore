@@ -21,6 +21,7 @@ import {
   type TeamProblemRow,
 } from "../lib/sell";
 import { haptic, hapticNotify } from "../lib/telegram";
+import { Switch } from "./DeliveryView";
 import { Choices, Row, Seg } from "./MoneyParts";
 import { PhotoPicks, PrivatePhotos, type Picked } from "./PhotoParts";
 import { Chev, Failed, Loading, NeedLetters, Notice, PageTitle } from "./common";
@@ -504,6 +505,8 @@ export function AdminProblemView({ id, nav }: { id: number; nav: Nav }) {
   const w = t();
   const load = useLoad(() => api<TeamProblem>(`/admin/problems/${id}`), [id]);
   const [deciding, setDeciding] = useState(false);
+  /** Null: as the shop had answered, until someone taps. */
+  const [back, setBack] = useState<boolean | null>(null);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -515,7 +518,9 @@ export function AdminProblemView({ id, nav }: { id: number; nav: Nav }) {
     setBusy(true);
     setError(null);
     try {
-      await api(`/admin/problems/${id}/close`, { body: { outcome: text.trim() } });
+      await api(`/admin/problems/${id}/close`, {
+        body: { outcome: text.trim(), moneyBack: back ?? p.answer === "refund" },
+      });
       hapticNotify("success");
       setDeciding(false);
       setText("");
@@ -580,6 +585,20 @@ export function AdminProblemView({ id, nav }: { id: number; nav: Nav }) {
                 onChange={(e) => setText(e.target.value)}
               />
               <NeedLetters text={text} min={5} />
+              <div className="g nt">
+                <div className="it tall">
+                  <span>
+                    {s.moneyBack}
+                    <small className="sub">{s.moneyBackNote}</small>
+                  </span>
+                  <Switch
+                    on={back ?? p.answer === "refund"}
+                    label={s.moneyBack}
+                    disabled={busy}
+                    onChange={setBack}
+                  />
+                </div>
+              </div>
               <div className="pair">
                 <button className="pill grey" disabled={busy} onClick={() => setDeciding(false)}>
                   {w.cancel}

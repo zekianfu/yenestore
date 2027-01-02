@@ -1002,6 +1002,7 @@ function Editor({
       {canEdit && product && (
         <CopyProduct
           code={code}
+          hidden={product.hiddenByYeneStore}
           id={product.publicId}
           changed={snapshot !== opened}
           nav={nav}

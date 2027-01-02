@@ -8035,6 +8035,9 @@ p.foot.bad {
 }
 
 /* Search with a photo (2 Jan 2027, design-renders-2027-01-01-search/3-telegram.png) */
+.pf-none {
+  display: contents;
+}
 .pf-box {
   position: relative;
   display: flex;

@@ -179,11 +179,14 @@ export function CopyProduct({
   code,
   id,
   changed,
+  hidden,
   nav,
   onError,
 }: {
   code: string;
   id: string;
+  /** Taken off by Yene Store: a copy would bring it back. */
+  hidden: boolean;
   /** Something on the page isn't saved yet: the copy would be without it. */
   changed: boolean;
   nav: Nav;
@@ -209,6 +212,7 @@ export function CopyProduct({
       setBusy(false);
     }
   };
+  if (hidden) return null;
   return (
     <div className="g">
       <button className="it tall" disabled={busy || changed} onClick={() => void copy()}>

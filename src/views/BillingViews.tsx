@@ -1268,6 +1268,12 @@ export function AdminPaymentView({ id, me, nav }: { id: number; me: Me; nav: Nav
             </em>
           </div>
         )}
+        {p.feeNowSantim != null && p.feeNowSantim !== p.amountSantim && (
+          <div className="it kv">
+            <span>{tdp().feeNow}</span>
+            <em>{etb(p.feeNowSantim)}</em>
+          </div>
+        )}
         <div className="it kv">
           <span>{w.paidBy}</span>
           <em>{w.payMethod[p.method]}</em>

@@ -67,16 +67,22 @@ function Pick({
   );
 }
 
-/** A search field with the camera at its end, when photo search works now. */
-export function PhotoBox({ nav, children }: { nav: Nav; children: ReactNode }) {
+/**
+ * A search field with the camera at its end, when photo search works now. What it finds is of every
+ * shop, so `hidden` keeps it out of a shop that shows no others.
+ */
+export function PhotoBox({ nav, hidden, children }: { nav: Nav; hidden?: boolean; children: ReactNode }) {
   const on = useKeptLoad("find:photo", () => api<{ on: boolean }>("/find/photo")).data?.on;
-  if (!on) return children;
+  const shown = on && !hidden;
+  // The box is there from the start: the field isn't made anew under someone who is typing.
   return (
-    <div className="pf-box">
+    <div className={shown ? "pf-box" : "pf-none"}>
       {children}
-      <Pick className="pf-cam" onPick={() => nav.go({ name: "photoSearch" })}>
-        <Icon name="camera" size={23} stroke={1.9} />
-      </Pick>
+      {shown && (
+        <Pick className="pf-cam" onPick={() => nav.go({ name: "photoSearch" })}>
+          <Icon name="camera" size={23} stroke={1.9} />
+        </Pick>
+      )}
     </div>
   );
 }
@@ -85,6 +91,8 @@ export function PhotoBox({ nav, children }: { nav: Nav; children: ReactNode }) {
 
 /** What the server looks at is 224 wide: a little more keeps it sharp, and it stays a small request. */
 const SENT = 320;
+/** The most the server takes, in letters. */
+const MOST_SENT = 60_000;
 
 function cut(img: HTMLImageElement, from: { x: number; y: number; side: number }, side: number) {
   const canvas = document.createElement("canvas");
@@ -93,7 +101,19 @@ function cut(img: HTMLImageElement, from: { x: number; y: number; side: number }
   ctx.fillStyle = "#fff";
   ctx.fillRect(0, 0, side, side);
   ctx.drawImage(img, from.x, from.y, from.side, from.side, 0, 0, side, side);
-  return canvas.toDataURL("image/jpeg", 0.82);
+  return canvas;
+}
+const jpeg = (canvas: HTMLCanvasElement, quality = 0.82) => canvas.toDataURL("image/jpeg", quality);
+
+/** For the server. Grass or a pattern takes more room than a plain thing: then a little less sharp. */
+function small(img: HTMLImageElement, from: { x: number; y: number; side: number }) {
+  const canvas = cut(img, from, SENT);
+  const sizes = [0.82, 0.6, 0.35, 0.15].map((q) => () => jpeg(canvas, q).split(",")[1]!);
+  for (const make of sizes) {
+    const photo = make();
+    if (photo.length <= MOST_SENT) return photo;
+  }
+  return jpeg(cut(img, from, SENT / 2)).split(",")[1]!;
 }
 
 export function PhotoSearchView({ nav }: { nav: Nav }) {
@@ -148,10 +168,10 @@ export function PhotoSearchView({ nav }: { nav: Nav }) {
     try {
       const part = inFrame(lie, box, size);
       const r = await api<{ v: string; category: { key: string; label: Both } | null }>("/find/photo", {
-        body: { photo: cut(img.current, part, SENT).split(",")[1] },
+        body: { photo: small(img.current, part) },
         timeoutMs: 45_000,
       });
-      rememberPhoto(r.v, { thumb: cut(img.current, part, 160), category: r.category });
+      rememberPhoto(r.v, { thumb: jpeg(cut(img.current, part, 160)), category: r.category });
       nav.replace({
         name: "marketSearch",
         look: writeLook({ v: r.v, tags: r.category ? [`cat:${r.category.key}`] : [] }),

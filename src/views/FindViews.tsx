@@ -86,6 +86,7 @@ function FindField({
   onGo,
   onFocus,
   onCancel,
+  noCamera,
 }: {
   nav: Nav;
   input: RefObject<HTMLInputElement | null>;
@@ -98,6 +99,8 @@ function FindField({
   onFocus: () => void;
   /** Back to the results under it. */
   onCancel?: () => void;
+  /** In a shop that shows no other shops. */
+  noCamera: boolean;
 }) {
   const f = tf();
   return (
@@ -110,7 +113,7 @@ function FindField({
         onGo();
       }}
     >
-      <PhotoBox nav={nav}>
+      <PhotoBox nav={nav} hidden={noCamera}>
         <label className="sf">
           <Icon name="search" size={19} stroke={2} />
           <input
@@ -276,6 +279,7 @@ function FindPage({
         value={q}
         placeholder={placeholder}
         auto={!look && !shop}
+        noCamera={!!shop && !shop.canAll}
         onText={(v) => {
           setQ(v);
           setTyping(true);
