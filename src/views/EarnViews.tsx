@@ -751,7 +751,7 @@ export function EarnPayView({ code, refId, nav }: { code: string; refId: number;
         />
       </div>
       <p className="gl tight">{d.payNote(p.name)}</p>
-      <Notice text={d.payLate(p.payWithinDays)} />
+      <div className="notice warn">{d.payLate(p.payWithinDays)}</div>
       <input
         ref={file}
         type="file"

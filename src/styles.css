@@ -6076,7 +6076,6 @@ select.pc-b {
 .inbox-w {
   display: flex;
   align-items: center;
-  gap: 2px;
   flex: none;
   height: 38px;
   padding-right: 12px;
@@ -6102,40 +6101,46 @@ select.pc-b {
   color: var(--grey);
   font-weight: 400;
 }
+:root[data-theme="dark"] :is(.inbox, .inbox-w, .stp-q input) {
+  background: var(--card2);
+}
+:root[data-theme="dark"] .inbox-w .inbox {
+  background: none;
+}
 .inbox:disabled {
   opacity: 0.5;
 }
 
 /* Wholesale: the price for each amount. */
-.steps {
+.amounts {
   display: flex;
   margin: 4px 16px 14px;
   border-radius: 18px;
   overflow: hidden;
   background: var(--fill);
 }
-.steps button {
+.amounts button {
   flex: 1;
   min-width: 0;
   padding: 11px 4px;
   text-align: center;
 }
-.steps button + button {
+.amounts button + button {
   border-left: 0.5px solid var(--hairline);
 }
-.steps small {
+.amounts small {
   display: block;
   font-size: 13px;
   color: var(--grey2);
 }
-.steps b {
+.amounts b {
   font-size: 17px;
 }
-.steps .s {
+.amounts .s {
   background: var(--at);
 }
-.steps .s small,
-.steps .s b {
+.amounts .s small,
+.amounts .s b {
   color: var(--a-ink, var(--a));
 }
 .howmany,
@@ -6159,7 +6164,11 @@ select.pc-b {
   color: var(--green);
 }
 .step.big input {
+  align-self: stretch;
   width: 46px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
   border: 0;
   background: none;
   outline: none;
