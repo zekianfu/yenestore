@@ -11,7 +11,7 @@ import { shareCard } from "../lib/share";
 import { haptic } from "../lib/telegram";
 import { Failed, Loading, PageTitle, Toast } from "./common";
 import { useLoad, when } from "../lib/load";
-import { stepAt } from "../lib/deals";
+import { stepAt, stepsAt } from "../lib/deals";
 import { tds } from "../lib/i18n-deals";
 import { EarnSheet } from "./EarnViews";
 import { QtyStepper, StepTable } from "./WholesaleViews";
@@ -38,7 +38,8 @@ interface Props {
   me: Me;
   setMe: (me: Me) => void;
   /** `max`: this item's own most in one order (wholesale), when it isn't the shop's. */
-  onAdd: (item: CartItem, max?: number) => void;
+  /** False when the cart is full. */
+  onAdd: (item: CartItem, max?: number) => boolean;
   /** Opened from the marketplace: similar items show even if this shop's plan hides other shops. */
   fromMarket?: boolean;
   /** The words that found it: only counted, for "What people search for". */
@@ -139,22 +140,29 @@ export function ProductView({
     return f ? fieldLabel(f) : (FACT_LABELS[k] ?? k);
   };
   const ask = kind?.mode === "ask";
-  const offer = extras?.together?.offer;
   const closed = shop.status !== "open";
   const shown = chosen ?? base;
   const photos = p.photos.length ? p.photos : [null];
   const d = tds();
   // Wholesale: what one costs at the amount chosen, by the server's own rule (the cheapest wins).
-  const bulk = ask ? null : (p.wholesale ?? null);
-  const least = bulk?.only ? bulk.steps[0]!.qty : 1;
-  const qty = bulk ? Math.max(least, typedQty) : 1;
   const normal = shown.normalSantim ?? shown.priceSantim;
+  const all = ask ? null : (p.wholesale ?? null);
+  // Only the steps this version can have at its price now.
+  const steps = all ? stepsAt(all.steps, normal) : [];
+  const bulk = all && (steps.length > 0 || all.only) ? { ...all, steps } : null;
+  const least = all?.only ? all.steps[0]!.qty : 1;
+  const qty = bulk ? Math.max(least, typedQty) : 1;
   const unit = Math.min(shown.priceSantim, normal - (bulk ? (stepAt(bulk.steps, qty)?.offSantim ?? 0) : 0));
+  // Buying together costs less than buying alone now, or it isn't offered (a deal can be cheaper).
+  const together = extras?.together?.offer;
+  const offer = together && normal - together.offSantim < shown.priceSantim ? together : null;
+  // What one costs at the smallest amount that can be bought.
+  const from = all?.only
+    ? Math.min(shown.priceSantim, normal - (stepAt(steps, least)?.offSantim ?? 0))
+    : shown.priceSantim;
   // What someone who shares this earns on one piece. Never offered to the shop's own people.
   const earn =
-    p.earnPercent && !me.shops.some((s) => s.code === code)
-      ? Math.floor((shown.priceSantim * p.earnPercent) / 100)
-      : 0;
+    p.earnPercent && !me.shops.some((s) => s.code === code) ? Math.floor((from * p.earnPercent) / 100) : 0;
 
   // How a choice is shown (picture 1): colour dots, size tiles, one segmented control for a
   // few short choices (storage), or words that wrap for anything else.
@@ -408,7 +416,7 @@ export function ProductView({
             onClick={() => {
               if (!chosen) return;
               haptic("medium");
-              onAdd(
+              const fits = onAdd(
                 {
                   variantId: chosen.id,
                   qty,
@@ -419,7 +427,7 @@ export function ProductView({
                 },
                 bulk?.maxQty,
               );
-              setToast(qty > 1 ? d.addedN(qty) : w.added);
+              setToast(!fits ? w.cartFull : qty > 1 ? d.addedN(qty) : w.added);
             }}
           >
             {!chosen?.inStock
@@ -439,7 +447,7 @@ export function ProductView({
                 nav.go({ name: "groupJoin", code, id, variantId: chosen!.id });
               }}
             >
-              {ta().startGroup(amount(shown.priceSantim - offer.offSantim))}
+              {ta().startGroup(amount(normal - offer.offSantim))}
             </button>
           )}
         </div>
@@ -448,7 +456,7 @@ export function ProductView({
         <EarnSheet
           code={shop.code}
           shopName={shop.name}
-          item={{ publicId: p.publicId, name: p.name, priceSantim: shown.priceSantim }}
+          item={{ publicId: p.publicId, name: p.name, priceSantim: from }}
           earnSantim={earn}
           me={me}
           setMe={setMe}

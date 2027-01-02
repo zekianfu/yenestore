@@ -1,6 +1,6 @@
 import { createContext, useContext } from "react";
 import { api, type Shop, type ShopPage } from "./api";
-import { addToCart, type CartItem } from "./cart";
+import { addToCart, cartFull, type CartItem } from "./cart";
 import type { QuoteLine } from "./deals";
 import { useDebounced, useLoad } from "./load";
 
@@ -131,10 +131,18 @@ export async function orderAgain(
   code: string,
   orderId: string,
   update: (code: string, fn: (items: CartItem[]) => CartItem[]) => void,
-): Promise<{ added: number; missing: string[] }> {
+  inCart: CartItem[],
+): Promise<{ added: number; missing: string[]; full?: boolean }> {
   const r = await api<{ lines: CartItem[]; missing: string[] }>(`/shops/${code}/orders/${orderId}/again`, {
     method: "POST",
   });
+  if (
+    cartFull(
+      inCart,
+      r.lines.map((l) => l.variantId),
+    )
+  )
+    return { added: 0, missing: r.missing, full: true };
   for (const l of r.lines) unticked.delete(l.variantId);
   if (r.lines.length)
     update(code, (items) =>

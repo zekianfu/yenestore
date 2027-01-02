@@ -43,14 +43,19 @@ export function TogetherPart({
   extras: NonNullable<Extras>;
   code: string;
   id: string;
-  variant: { id: number; priceSantim: number };
+  variant: { id: number; priceSantim: number; normalSantim?: number };
   nav: Nav;
 }) {
   const a = ta();
   const now = useNow(1000) + extras.gap;
   const [all, setAll] = useState(false);
   const { together: g, auction } = extras;
-  const groups = g?.groups.filter((x) => Date.parse(x.endsAt) > now && x.left > 0) ?? [];
+  // The group's price comes off the normal one; where a deal is as cheap alone, it isn't offered.
+  const normal = variant.normalSantim ?? variant.priceSantim;
+  const cheaper = (off: number) => normal - off < variant.priceSantim;
+  const groups =
+    g?.groups.filter((x) => Date.parse(x.endsAt) > now && x.left > 0 && (x.mine || cheaper(x.offSantim))) ??
+    [];
   return (
     <>
       {auction && Date.parse(auction.endsAt) > now && (
@@ -64,7 +69,7 @@ export function TogetherPart({
           />
         </div>
       )}
-      {g?.offer && (
+      {g?.offer && cheaper(g.offer.offSantim) && (
         <div className="au-opt">
           <div>
             <small>{a.alone}</small>
@@ -75,8 +80,8 @@ export function TogetherPart({
               <Icon name="people" size={17} stroke={2} />
               {a.nTogether(g.offer.people)}
             </small>
-            <b>{etb(variant.priceSantim - g.offer.offSantim)}</b>
-            <em>{a.youSave(etb(g.offer.offSantim))}</em>
+            <b>{etb(normal - g.offer.offSantim)}</b>
+            <em>{a.youSave(etb(variant.priceSantim - (normal - g.offer.offSantim)))}</em>
           </div>
         </div>
       )}
@@ -151,9 +156,13 @@ export function GroupJoinView({
   const [picked, setPicked] = useState<number | null>(variantId ?? null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const can = item.data?.variants.filter((v) => v.inStock && v.priceSantim > (offer.data?.off ?? 0)) ?? [];
+  // As the server counts it: off the normal price, and cheaper than buying alone today.
+  const inGroup = (v: Product["variants"][number]) =>
+    (v.normalSantim ?? v.priceSantim) - (offer.data?.off ?? 0);
+  const can =
+    item.data?.variants.filter((v) => v.inStock && inGroup(v) >= 1_00 && inGroup(v) < v.priceSantim) ?? [];
   const v = can.find((x) => x.id === picked) ?? can[0];
-  const unit = v && offer.data ? v.priceSantim - offer.data.off : 0;
+  const unit = v && offer.data ? inGroup(v) : 0;
   const where = useWhere(code, me, setMe, unit);
   const failed = item.error ?? offer.error ?? where.error;
   if (!item.data || !offer.data || !where.page)

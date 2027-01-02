@@ -16,7 +16,7 @@ import { allowLeave, useLeaveGuard } from "../lib/leave-guard";
 import { letters, referenceOk } from "../lib/letters";
 import { useLoad, when } from "../lib/load";
 import { amount, etb } from "../lib/money";
-import { uploadDealReceipt, uploadTo } from "../lib/photo";
+import { uploadTo } from "../lib/photo";
 import { useReceipt } from "../lib/receipt";
 import { haptic, hapticNotify } from "../lib/telegram";
 import { toSantim } from "../lib/variants";
@@ -61,7 +61,9 @@ export function DepositSheet({
   const [text, setText] = useState(startSantim ? String(startSantim / 100) : "");
   const most = toSantim(text);
   const whole = most !== null && most > 0 && most % 100 === 0;
-  const pay = whole ? depositToPay(most, pct, hasSantim) : 0;
+  // What is being checked counts: nobody should send the same deposit twice.
+  const pay = whole ? depositToPay(most, pct, hasSantim + waitingSantim) : 0;
+  const waits = whole && depositToPay(most, pct, hasSantim) > 0;
   return (
     <div className="sheet-bg" onClick={onClose}>
       <div className="sheet au-sheet" role="dialog" aria-label={d.title} onClick={(e) => e.stopPropagation()}>
@@ -86,12 +88,20 @@ export function DepositSheet({
             <span>{d.line(pct)}</span>
             <em>{etb(whole ? depositFor(most, pct) : 0)}</em>
           </div>
-          {hasSantim > 0 && (
+          {hasSantim + waitingSantim > 0 && (
             <>
-              <div className="it kv">
-                <span>{d.have}</span>
-                <em>{etb(hasSantim)}</em>
-              </div>
+              {hasSantim > 0 && (
+                <div className="it kv">
+                  <span>{d.have}</span>
+                  <em>{etb(hasSantim)}</em>
+                </div>
+              )}
+              {waitingSantim > 0 && (
+                <div className="it kv">
+                  <span>{d.waiting}</span>
+                  <em>{etb(waitingSantim)}</em>
+                </div>
+              )}
               <div className="it kv sum">
                 <span>{d.toPay}</span>
                 <em>{etb(pay)}</em>
@@ -105,14 +115,14 @@ export function DepositSheet({
           <b>{d.backTitle}</b>
           {d.backText}
         </div>
-        {whole && pay === 0 && <p className="foot">{d.enough}</p>}
+        {whole && pay === 0 && <p className="foot">{waits ? d.enoughSoon : d.enough}</p>}
         <div style={{ padding: "0 16px" }}>
           <button
             className="pill blue"
             disabled={pay === 0 || !me.phone}
             onClick={() => {
               haptic("medium");
-              onPay({ santim: pay, upToSantim: coveredBy(hasSantim + pay, pct) });
+              onPay({ santim: pay, upToSantim: coveredBy(hasSantim + waitingSantim + pay, pct) });
             }}
           >
             {d.pay(etb(pay))}
@@ -371,6 +381,7 @@ export function HostStep({
   code,
   item,
   auctions,
+  pay,
   busy,
   error,
   onPay,
@@ -380,6 +391,8 @@ export function HostStep({
   code: string;
   item: { name: string; photo: string | null; firstSantim: number };
   auctions: ShopAuctions;
+  /** Kept by the page around it, so going back to change the auction loses nothing typed here. */
+  pay: ReturnType<typeof useReceipt>;
   busy: boolean;
   error: string | null;
   onPay: (fee: { method: PayMethod; reference: string; receiptKey: string; amountSantim: number }) => void;
@@ -399,7 +412,6 @@ export function HostStep({
     [code, byBadge],
   );
   const fee = auctions.feeSantim;
-  const pay = useReceipt(auctions.methods, (f) => uploadDealReceipt(code, f));
   const bad = error ?? pay.error;
   const rules = badge.data?.progress.rules ?? [];
   return (

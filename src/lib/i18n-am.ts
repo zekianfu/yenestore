@@ -72,6 +72,7 @@ export const am: Partial<Words> = {
   pickupNote: "ሱቁ ላይ",
   addToCart: "ወደ ጋሪ ጨምር",
   added: "ወደ ጋሪ ተጨምሯል",
+  cartFull: "የዚህ ሱቅ ጋሪዎ ሞልቷል፦ 20 የተለያዩ ዕቃዎች። መጀመሪያ እነዚህን ይዘዙ፣ ከዚያ ሌላ ይጨምሩ።",
   details: "ዝርዝር",
   cartEmpty: "ጋሪዎ ባዶ ነው።",
   keepShopping: "መገብየት ይቀጥሉ",

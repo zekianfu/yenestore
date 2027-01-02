@@ -53,6 +53,13 @@ export interface WholesaleItem extends MarketItem {
 export const stepAt = (steps: Step[], qty: number): Step | null =>
   steps.reduce<Step | null>((best, s) => (qty >= s.qty ? s : best), null);
 
+/**
+ * The steps that can be had at this normal price, as the server counts them: a cheap version, or a
+ * price lowered later, can leave less than one birr after the step.
+ */
+export const stepsAt = (steps: Step[], priceSantim: number): Step[] =>
+  steps.filter((s) => priceSantim - s.offSantim >= 1_00);
+
 // ── Deals day ────────────────────────────────────────────────
 
 export interface DealDay {

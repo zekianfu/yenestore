@@ -19,7 +19,16 @@ import {
   type Setup,
   type ShopPage,
 } from "./lib/api";
-import { addToCart, cartCount, loadCart, loadCarts, saveCart, setQty, type CartItem } from "./lib/cart";
+import {
+  addToCart,
+  cartCount,
+  cartFull,
+  loadCart,
+  loadCarts,
+  saveCart,
+  setQty,
+  type CartItem,
+} from "./lib/cart";
 import { CartCount } from "./lib/basket";
 import {
   MarketCartView,
@@ -992,7 +1001,7 @@ export function App() {
       case "marketOrders":
         return (
           <>
-            <MarketOrdersView nav={nav} onUpdate={updateCart} />
+            <MarketOrdersView nav={nav} onUpdate={updateCart} carts={carts} />
             <MarketTabBar active="marketOrders" nav={nav} />
           </>
         );
@@ -1001,7 +1010,7 @@ export function App() {
       case "saved":
         return (
           <>
-            <SavedView nav={nav} onAdd={updateCart} />
+            <SavedView nav={nav} onAdd={updateCart} carts={carts} />
             <MarketTabBar active="market" nav={nav} />
           </>
         );
@@ -1348,11 +1357,13 @@ export function App() {
             }
             me={me}
             setMe={setMe}
-            onAdd={(item, max) =>
+            onAdd={(item, max) => {
+              if (cartFull(carts[route.code] ?? [], [item.variantId])) return false;
               updateCart(route.code, (items) =>
                 addToCart(items, item, max ?? shopPage?.shop.maxQtyPerItem ?? 10),
-              )
-            }
+              );
+              return true;
+            }}
           />
         );
       case "request":

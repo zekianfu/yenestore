@@ -581,8 +581,11 @@ function BidSheet({
   const where = useWherePhone(me, setMe);
   // Already the highest: only the secret limit is left to change.
   const leading = d.mine.leading;
-  const choices = bidChoices(d);
-  const [pick, setPick] = useState(0);
+  // The amount they chose stays theirs while the page follows the auction.
+  const [pick, setPick] = useState(d.nextSantim);
+  const passed = pick < d.nextSantim;
+  const usual = bidChoices(d);
+  const choices = passed || usual.includes(pick) ? usual : [pick, ...usual.slice(0, 2)].sort((x, y) => x - y);
   const [other, setOther] = useState<string | null>(null);
   const [auto, setAuto] = useState(leading || d.mine.maxSantim !== null);
   const [most, setMost] = useState(
@@ -590,12 +593,12 @@ function BidSheet({
   );
   const [sure, setSure] = useState<number | null>(null);
   const typed = other === null ? null : toSantim(other);
-  const bid = leading ? d.priceSantim! : (typed ?? choices[Math.min(pick, choices.length - 1)]!);
+  const bid = leading ? d.priceSantim! : (typed ?? pick);
   const max = auto ? toSantim(most) : null;
   const whole = (v: number | null) => v !== null && v % 100 === 0;
   const ok =
     Boolean(me.phone) &&
-    (other === null || (whole(typed) && typed! >= d.nextSantim)) &&
+    (leading || (other === null ? !passed : whole(typed) && typed! >= d.nextSantim)) &&
     (!auto || (whole(max) && max! >= bid)) &&
     (!leading || auto);
   const needs = Math.max(bid, max ?? 0);
@@ -623,7 +626,7 @@ function BidSheet({
             <button className="pill grey" onClick={() => setSure(null)}>
               {a.change}
             </button>
-            <button className="pill blue" disabled={busy} onClick={() => void send(true)}>
+            <button className="pill blue" disabled={busy || !ok} onClick={() => void send(true)}>
               {a.yesBid}
             </button>
           </div>
@@ -635,11 +638,11 @@ function BidSheet({
               {choices.map((v, i) => (
                 <button
                   key={i}
-                  className={other === null && i === pick ? "s" : ""}
-                  aria-pressed={other === null && i === pick}
+                  className={other === null && v === pick ? "s" : ""}
+                  aria-pressed={other === null && v === pick}
                   onClick={() => {
                     haptic("light");
-                    setPick(i);
+                    setPick(v);
                     setOther(null);
                   }}
                 >
@@ -648,6 +651,7 @@ function BidSheet({
               ))}
             </div>
           )}
+          {!leading && other === null && passed && <p className="au-note no">{a.pickAgain}</p>}
           <div className="g">
             {!leading && (
               <label className="it">

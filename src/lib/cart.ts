@@ -15,6 +15,12 @@ export interface CartItem {
   options: string[];
 }
 
+/** CloudStorage keeps at most 4096 characters per key, which is about this many different items. */
+export const CART_LINES = 20;
+/** True when one more different item wouldn't fit. Adding to an item that is there always fits. */
+export const cartFull = (items: CartItem[], variantIds: number[]) =>
+  new Set([...items.map((i) => i.variantId), ...variantIds]).size > Math.max(CART_LINES, items.length);
+
 const key = (shopCode: string) => `cart_${shopCode}`;
 
 export async function loadCart(shopCode: string): Promise<CartItem[]> {
@@ -38,8 +44,7 @@ function read(raw: string | null): CartItem[] {
 }
 
 export function saveCart(shopCode: string, items: CartItem[]): Promise<void> {
-  // CloudStorage keeps at most 4096 characters per key: keep only what checkout needs.
-  return storageSet(key(shopCode), JSON.stringify(items.slice(0, 20)));
+  return storageSet(key(shopCode), JSON.stringify(items.slice(0, CART_LINES)));
 }
 
 export function addToCart(items: CartItem[], item: CartItem, max: number): CartItem[] {
@@ -50,6 +55,20 @@ export function addToCart(items: CartItem[], item: CartItem, max: number): CartI
     );
   }
   return [...items, { ...item, qty: Math.min(max, item.qty) }];
+}
+
+/**
+ * After an order: only what is in it leaves the cart. A checkout sent again after a lost answer gets
+ * the first order back, which may not have what was added since.
+ */
+export function afterOrder(
+  items: CartItem[],
+  sent: CartItem[],
+  ordered: Array<{ variantId?: number }>,
+): CartItem[] {
+  const known = ordered.every((o) => o.variantId !== undefined);
+  const gone = new Set((known ? ordered : sent).map((o) => o.variantId));
+  return items.filter((i) => !gone.has(i.variantId));
 }
 
 export function setQty(items: CartItem[], variantId: number, qty: number): CartItem[] {

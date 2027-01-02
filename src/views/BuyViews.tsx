@@ -17,6 +17,8 @@ import {
 } from "../lib/basket";
 import {
   addToCart,
+  afterOrder,
+  cartFull,
   afterNoStock,
   checkoutKey,
   forgetCheckoutKey,
@@ -55,7 +57,7 @@ type Update = (code: string, fn: (items: CartItem[]) => CartItem[]) => void;
 
 // ── Saved ────────────────────────────────────────────────────
 
-export function SavedView({ nav, onAdd }: { nav: Nav; onAdd: Update }) {
+export function SavedView({ nav, onAdd, carts }: { nav: Nav; onAdd: Update; carts: Carts }) {
   const b = tb();
   const w = t();
   const kinds = useKinds();
@@ -78,6 +80,7 @@ export function SavedView({ nav, onAdd }: { nav: Nav; onAdd: Update }) {
   const add = (p: SavedItem) => {
     haptic("medium");
     const only = p.only!;
+    if (cartFull(carts[p.shop.code] ?? [], [only.id])) return setToast(w.cartFull);
     unticked.delete(only.id);
     onAdd(p.shop.code, (items) =>
       addToCart(
@@ -582,8 +585,7 @@ export function MarketCheckoutView({
         },
       });
       await forgetCheckoutKey(code);
-      const bought = new Set(r.sent.map((i) => i.variantId));
-      onUpdate(code, (items) => items.filter((i) => !bought.has(i.variantId)));
+      onUpdate(code, (items) => afterOrder(items, r.sent, order.items));
       return { order };
     } catch (err) {
       const lost = err instanceof ApiError && err.status === 0;
@@ -1013,7 +1015,7 @@ const inFilter: Record<Filter, (o: MarketOrder) => boolean> = {
   problems: (o) => o.problem !== null,
 };
 
-export function MarketOrdersView({ nav, onUpdate }: { nav: Nav; onUpdate: Update }) {
+export function MarketOrdersView({ nav, onUpdate, carts }: { nav: Nav; onUpdate: Update; carts: Carts }) {
   const w = t();
   const b = tb();
   const [filter, setFilter] = useRemembered<Filter>("orders:filter", "all");
@@ -1025,8 +1027,9 @@ export function MarketOrdersView({ nav, onUpdate }: { nav: Nav; onUpdate: Update
     setBusy(o.publicId);
     setNotice("");
     try {
-      const r = await orderAgain(o.shop.code, o.publicId, onUpdate);
-      if (r.added === 0) setNotice(b.noneLeft);
+      const r = await orderAgain(o.shop.code, o.publicId, onUpdate, carts[o.shop.code] ?? []);
+      if (r.full) setNotice(w.cartFull);
+      else if (r.added === 0) setNotice(b.noneLeft);
       else nav.go({ name: "marketCart", ...(r.missing.length ? { missing: r.missing } : {}) });
     } catch (err) {
       hapticNotify("error");

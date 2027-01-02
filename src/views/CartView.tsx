@@ -6,6 +6,7 @@ import { api, ApiError, type BuyerOrder, type CartLine, type Me, type ShopPage }
 import { sharePhone } from "../lib/phone";
 import {
   afterNoStock,
+  afterOrder,
   cartTotal,
   checkoutKey,
   forgetCheckoutKey,
@@ -254,7 +255,7 @@ export function CartView({ code, page, loadShop, nav, items, me, setMe, onQty, o
       if (fulfilment === "delivery" && remember && order.address)
         setMe({ ...nextMe, savedAddress: order.address });
       await forgetCheckoutKey(code);
-      onReplace([]);
+      onReplace(afterOrder(items, sent, order.items));
       nav.replace({ name: "order", code, id: order.publicId, fresh: true });
     } catch (err) {
       hapticNotify("error");

@@ -18,6 +18,8 @@ import { toSantim } from "../lib/variants";
 import { PersonDot, PricePanel } from "./AuctionViews";
 import { ChannelRows } from "./ChannelViews";
 import { Chev, Fab, Failed, ItemThumb, Loading, NeedLetters, Notice, PageTitle } from "./common";
+import { uploadDealReceipt } from "../lib/photo";
+import { useReceipt } from "../lib/receipt";
 import { HostStep } from "./DepositViews";
 import { Ask, Row } from "./MoneyParts";
 
@@ -249,6 +251,7 @@ export function NewAuctionView({
   const [post, setPost] = useState<number[] | null>(null);
   // The second step: paying to host it, for shops without the badge.
   const [hosting, setHosting] = useState(false);
+  const pay = useReceipt(rules.data?.methods ?? [], (p) => uploadDealReceipt(code, p));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   if (stock.error && !stock.data) return <Failed text={stock.error} retry={stock.reload} />;
@@ -285,23 +288,40 @@ export function NewAuctionView({
     fromBox(ends) !== null &&
     (!later || fromBox(starts) !== null);
   const fee = rules.data.feeSantim;
+  const auction = (paid: object | null) => ({
+    productId: item.publicId,
+    variantId: item.variantId,
+    firstSantim: first,
+    stepSantim: step,
+    reserveSantim: reserve,
+    buyNowSantim: buyNow,
+    startsAt: later ? fromBox(starts) : null,
+    endsAt: fromBox(ends),
+    channels: posting,
+    fee: paid,
+  });
+  /** Nobody pays for an auction that would be refused anyway: the server looks at it first. */
+  const toPay = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await api(`/manage/${code}/auctions/check`, { body: auction(null) });
+      setHosting(true);
+      window.scrollTo(0, 0);
+    } catch (err) {
+      hapticNotify("error");
+      setError(says(err));
+      rules.reload();
+    } finally {
+      setBusy(false);
+    }
+  };
   const start = async (paid: object | null = null) => {
     setBusy(true);
     setError(null);
     try {
       const r = await api<{ number: number; notPosted: string | null }>(`/manage/${code}/auctions`, {
-        body: {
-          productId: item.publicId,
-          variantId: item.variantId,
-          firstSantim: first,
-          stepSantim: step,
-          reserveSantim: reserve,
-          buyNowSantim: buyNow,
-          startsAt: later ? fromBox(starts) : null,
-          endsAt: fromBox(ends),
-          channels: posting,
-          fee: paid,
-        },
+        body: auction(paid),
       });
       hapticNotify("success");
       nav.replace({
@@ -324,6 +344,7 @@ export function NewAuctionView({
         code={code}
         item={{ name: fullName(item), photo: item.photo, firstSantim: first ?? 0 }}
         auctions={rules.data}
+        pay={pay}
         busy={busy}
         error={error}
         onPay={(f) => void start(f)}
@@ -419,10 +440,7 @@ export function NewAuctionView({
           className="pill blue"
           disabled={!ready || busy}
           onClick={() => {
-            if (fee === 0) return void start();
-            setError(null);
-            setHosting(true);
-            window.scrollTo(0, 0);
+            void (fee === 0 ? start() : toPay());
           }}
         >
           {busy ? w.loading : fee > 0 ? tdp().next : a.startIt}

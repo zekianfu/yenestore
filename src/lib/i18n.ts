@@ -81,6 +81,7 @@ const en = {
   pickupNote: "At the shop",
   addToCart: "Add to cart",
   added: "Added to cart",
+  cartFull: "Your cart for this shop is full: 20 different items. Order those first, then add more.",
   details: "Details",
   cartEmpty: "Your cart is empty.",
   keepShopping: "Keep shopping",

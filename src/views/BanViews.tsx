@@ -26,7 +26,7 @@ import { hapticNotify } from "../lib/telegram";
 import { PersonDot } from "./AuctionViews";
 import { Failed, ItemThumb, Loading, NeedLetters, Notice, PageTitle } from "./common";
 import { Switch } from "./DeliveryView";
-import { Row, Seg } from "./MoneyParts";
+import { Ask, Row, Seg } from "./MoneyParts";
 
 const says = (err: unknown) => (err instanceof Error ? err.message : t().errSomething);
 const untilWords = (until: string | null) => (until ? ta().until(soonAt(until)) : ta().forEver);
@@ -136,6 +136,7 @@ export function AdminBansView({
   }, [tab, before, user, shop]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [keeping, setKeeping] = useState<Mark | null>(null);
   const run = async (path: string, body: object, method: "POST" | "PUT" = "POST") => {
     setBusy(true);
     setError(null);
@@ -278,7 +279,11 @@ export function AdminBansView({
                   <button
                     className="pill grey danger"
                     disabled={busy}
-                    onClick={() => void run(`/admin/strikes/${m.id}`, { counts: true })}
+                    onClick={() =>
+                      m.depositSantim > 0
+                        ? setKeeping(m)
+                        : void run(`/admin/strikes/${m.id}`, { counts: true })
+                    }
                   >
                     {m.counted ? tdp().keepDeposit : a.counts}
                   </button>
@@ -293,6 +298,18 @@ export function AdminBansView({
               )}
             </div>
           ))}
+          {keeping && (
+            <Ask
+              text={tdp().keepAsk(etb(keeping.depositSantim), keeping.name ?? `#${keeping.userId}`)}
+              yes={tdp().yesKeep}
+              no={tdp().notNow}
+              busy={busy}
+              onYes={() =>
+                void run(`/admin/strikes/${keeping.id}`, { counts: true }).then(() => setKeeping(null))
+              }
+              onNo={() => setKeeping(null)}
+            />
+          )}
           <div className="gl">{a.rules}</div>
           <div className="g nt">
             {rule("noBuyTimes", a.noBuyTimes, "")}

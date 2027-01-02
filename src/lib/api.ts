@@ -496,6 +496,7 @@ export interface CartLine {
 export type OrderStatus =
   "new" | "confirmed" | "out_for_delivery" | "ready_for_pickup" | "delivered" | "cancelled";
 export interface OrderItem {
+  variantId?: number;
   productName: string;
   options: string[];
   unitPriceSantim: number;
