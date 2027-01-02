@@ -316,7 +316,7 @@ export function DealDaysView({ code, nav, tabs }: { code: string; nav: Nav; tabs
                   icon="clock"
                   colour="var(--dealtile)"
                   label={dayName(x)}
-                  sub={[daySpan(x), d.sentN(x.waiting, x.approved) || d.atLeastOff(x.minPercent)].join(" · ")}
+                  sub={[daySpan(x), d.sentN(x.waiting, x.approved)].filter(Boolean).join(" · ")}
                   value={d.dayState[x.state]}
                   onClick={() => nav.go({ name: "manageDeal", code, id: x.id })}
                 />
@@ -443,6 +443,7 @@ export function DealDayView({ code, id, nav }: { code: string; id: number; nav: 
                 key={i.id}
                 left={<ItemThumb src={i.photo} />}
                 label={i.name}
+                sub={priceWords(i)}
                 onClick={() => buyTop(i.id)}
               />
             ))}
@@ -653,7 +654,8 @@ export function DealAddView({ code, id, nav }: { code: string; id: number; nav: 
         </div>
       )}
       <p className="gl tight">
-        {d.lowestNote} {d.atMostItems(p.day.maxItems)}.
+        {d.lowestNote} {d.atMostItems(p.day.maxItems)}
+        {language() === "am" ? "።" : "."}
       </p>
       <div className="bar">
         <button

@@ -46,7 +46,7 @@ export function StepTable({
   const rows = [...(only ? [] : [{ qty: 1, offSantim: 0 }]), ...steps];
   const at = stepAt(rows, qty);
   return (
-    <div className="steps">
+    <div className="amounts">
       {rows.map((s, i) => (
         <button
           key={s.qty}
