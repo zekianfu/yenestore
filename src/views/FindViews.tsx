@@ -46,6 +46,7 @@ import {
 } from "../lib/find";
 import { t } from "../lib/i18n";
 import { tf } from "../lib/i18n-find";
+import { tph } from "../lib/i18n-photo";
 import { useDebounced, useKeptLoad, useLoad } from "../lib/load";
 import { etb } from "../lib/money";
 import { haptic, hapticNotify } from "../lib/telegram";
@@ -53,6 +54,7 @@ import { Toggle } from "./BillingViews";
 import { Chev, Failed, Loading, PageTitle } from "./common";
 import { ItemCard, ShopRow } from "./MarketViews";
 import { PeopleSearchLink } from "./ThingViews";
+import { PhotoBox, PhotoResults } from "./PhotoFindViews";
 
 const idOf = (p: MarketItem) => `${p.shop.code}/${p.publicId}`;
 
@@ -75,6 +77,7 @@ export function FindBox({ text, onOpen }: { text: string; onOpen: () => void }) 
 }
 
 function FindField({
+  nav,
   input,
   value,
   placeholder,
@@ -84,6 +87,7 @@ function FindField({
   onFocus,
   onCancel,
 }: {
+  nav: Nav;
   input: RefObject<HTMLInputElement | null>;
   value: string;
   placeholder: string;
@@ -106,39 +110,41 @@ function FindField({
         onGo();
       }}
     >
-      <label className="sf">
-        <Icon name="search" size={19} stroke={2} />
-        <input
-          ref={input}
-          value={value}
-          onChange={(e) => onText(e.target.value)}
-          onFocus={onFocus}
-          placeholder={placeholder}
-          aria-label={placeholder}
-          enterKeyHint="search"
-          autoComplete="off"
-          autoCorrect="off"
-          autoCapitalize="off"
-          spellCheck={false}
-          autoFocus={auto}
-          maxLength={MOST_LETTERS}
-        />
-        {value && (
-          <button
-            type="button"
-            className="sf-x"
-            aria-label={f.clearField}
-            onClick={() => {
-              onText("");
-              input.current?.focus();
-            }}
-          >
-            <i>
-              <Icon name="x" size={12} stroke={3} />
-            </i>
-          </button>
-        )}
-      </label>
+      <PhotoBox nav={nav}>
+        <label className="sf">
+          <Icon name="search" size={19} stroke={2} />
+          <input
+            ref={input}
+            value={value}
+            onChange={(e) => onText(e.target.value)}
+            onFocus={onFocus}
+            placeholder={placeholder}
+            aria-label={placeholder}
+            enterKeyHint="search"
+            autoComplete="off"
+            autoCorrect="off"
+            autoCapitalize="off"
+            spellCheck={false}
+            autoFocus={auto}
+            maxLength={MOST_LETTERS}
+          />
+          {value && (
+            <button
+              type="button"
+              className="sf-x"
+              aria-label={f.clearField}
+              onClick={() => {
+                onText("");
+                input.current?.focus();
+              }}
+            >
+              <i>
+                <Icon name="x" size={12} stroke={3} />
+              </i>
+            </button>
+          )}
+        </label>
+      </PhotoBox>
       {onCancel && (
         <button type="button" className="sf-no" onClick={onCancel}>
           {f.cancel}
@@ -153,16 +159,14 @@ function FindField({
 /** The search across every open shop. */
 export function MarketFindView({ look = "", me, nav }: { look?: string; me: Me; nav: Nav }) {
   const f = tf();
-  return (
-    <FindPage
-      look={look}
-      me={me}
-      nav={nav}
-      title={t().search}
-      placeholder={f.example}
-      route={(next) => ({ name: "marketSearch", ...(next ? { look: next } : {}) })}
-    />
-  );
+  const route = (next: string): FindRoute => ({ name: "marketSearch", ...(next ? { look: next } : {}) });
+  if (readLook(look).v)
+    return (
+      <PhotoResults key={readLook(look).q} look={look} nav={nav}>
+        <Results key={look} look={look} code={undefined} nav={nav} route={route} />
+      </PhotoResults>
+    );
+  return <FindPage look={look} me={me} nav={nav} title={t().search} placeholder={f.example} route={route} />;
 }
 
 /** A shop's Search tab: its own items, or every shop's. `idle` is what it shows before typing. */
@@ -267,6 +271,7 @@ function FindPage({
     <div className="app plain find">
       <PageTitle text={title} />
       <FindField
+        nav={nav}
         input={input}
         value={q}
         placeholder={placeholder}
@@ -727,7 +732,7 @@ function Results({
   };
   // Saved with the spelling that was fixed, not the mistake.
   const wanted = d.fixed ? { ...look, q: d.fixed.to } : look;
-  const tell = (
+  const tell = !look.v && (
     <>
       <TellMe look={wanted} chips={d.chips} text={d.total > 0 ? f.tellMeMore : f.tellMe} nav={nav} />
       {/* The same words among the things people sell without a shop. */}
@@ -793,7 +798,7 @@ function Results({
               setSorting(true);
             }}
           >
-            {f.sorts[d.sort]}
+            {look.v && d.sort === "best" ? tph().mostAlike : f.sorts[d.sort]}
             <Icon name="down" size={16} stroke={2.4} />
           </button>
           <button onClick={openFilters}>
@@ -817,7 +822,11 @@ function Results({
         <>
           {!(shop && code) && (
             <p className="hint">
-              {d.near.length || d.shops.length ? f.nothing : `${f.nothing} ${f.tryOther}`}
+              {look.v
+                ? tph().nothing
+                : d.near.length || d.shops.length
+                  ? f.nothing
+                  : `${f.nothing} ${f.tryOther}`}
             </p>
           )}
           {d.others && (
@@ -860,6 +869,7 @@ function Results({
       {sorting && (
         <SortSheet
           now={d.sort}
+          best={look.v ? tph().mostAlike : f.sorts.best}
           onClose={() => setSorting(false)}
           onPick={(sort) => {
             setSorting(false);
@@ -908,10 +918,12 @@ function More({
 
 function SortSheet({
   now,
+  best,
   onPick,
   onClose,
 }: {
   now: Found["sort"];
+  best: string;
   onPick: (sort: Found["sort"]) => void;
   onClose: () => void;
 }) {
@@ -931,7 +943,7 @@ function SortSheet({
                 onPick(s);
               }}
             >
-              <span>{f.sorts[s]}</span>
+              <span>{s === "best" ? best : f.sorts[s]}</span>
               {s === now && (
                 <span className="ck">
                   <Icon name="check" size={20} stroke={2.4} />
@@ -1098,7 +1110,7 @@ export function FiltersView({
           disabled={filtersOn(look) === 0}
           onClick={() => {
             haptic();
-            setLook((l) => ({ ...NO_LOOK, q: l.q, sort: l.sort }));
+            setLook((l) => ({ ...NO_LOOK, q: l.q, sort: l.sort, v: l.v }));
           }}
         >
           {f.clear}

@@ -203,6 +203,10 @@ import {
 import { GroupJoinView, GroupOfferView, GroupView, ShopGroupsView } from "./views/GroupViews";
 import { AdminAuctionsView, AdminBanChangeView, AdminBansView, AdminBanView } from "./views/BanViews";
 import type { Ban, BanArea } from "./lib/auctions";
+import type { Tab } from "./lib/posts";
+import { ShopCategoriesView } from "./views/CategoryViews";
+import { PhotoSearchView } from "./views/PhotoFindViews";
+import { FromPostsView, FromPostView } from "./views/PostViews";
 import { CreditAddView, CreditPersonView, CreditView } from "./views/CreditViews";
 import { DayView, SellView, StockItemView, StockView, type StockShow } from "./views/SellViews";
 import { AdminIdsView, AdminIdView, AdminThingsView, AdminThingView } from "./views/AdminThingViews";
@@ -265,6 +269,10 @@ export type Route =
   | { name: "manageChannel"; code: string; id: number }
   | { name: "manageChannelFollow"; code: string; id: number }
   | { name: "manageChannelPosts"; code: string; id?: number }
+  | { name: "manageCategories"; code: string }
+  /** Items read from the shop's posts (2 Jan 2027). */
+  | { name: "manageFromPosts"; code: string }
+  | { name: "manageFromPost"; code: string; id: number; tab: Tab }
   /** Auctions, buy together and bans (2 Jan 2027). */
   | { name: "auctions" }
   | { name: "auction"; id: string }
@@ -298,7 +306,7 @@ export type Route =
   | { name: "computers" }
   | { name: "manageOrder"; code: string; number: number }
   | { name: "manageProducts"; code: string }
-  | { name: "manageProduct"; code: string; id?: string; setup?: true; start?: string }
+  | { name: "manageProduct"; code: string; id?: string; setup?: true; start?: string; copied?: number }
   | { name: "manageEasyFind"; code: string; id: string; title: string }
   | { name: "manageSearches"; code: string }
   | { name: "manageShop"; code: string }
@@ -367,6 +375,7 @@ export type Route =
   | { name: "message"; title: string; text?: string }
   | { name: "market" }
   | { name: "marketSearch"; look?: string }
+  | { name: "photoSearch" }
   | { name: "marketCategories" }
   | { name: "marketShops" }
   | { name: "marketOrders" }
@@ -985,6 +994,8 @@ export function App() {
             <MarketTabBar active="marketSearch" nav={nav} />
           </>
         );
+      case "photoSearch":
+        return <PhotoSearchView nav={nav} />;
       case "marketCategories":
         return <CategoriesView nav={nav} />;
       case "findFilters":
@@ -1558,6 +1569,12 @@ export function App() {
         return <AdminBanView {...route} nav={nav} />;
       case "adminBanChange":
         return <AdminBanChangeView ban={route.ban} nav={nav} />;
+      case "manageCategories":
+        return <ShopCategoriesView code={route.code} />;
+      case "manageFromPosts":
+        return <FromPostsView code={route.code} nav={nav} />;
+      case "manageFromPost":
+        return <FromPostView code={route.code} id={route.id} tab={route.tab} nav={nav} />;
       case "manageChannels":
         return <ChannelsView code={route.code} nav={nav} />;
       case "manageChannel":
@@ -1579,9 +1596,11 @@ export function App() {
       case "manageProduct":
         return (
           <ProductEditView
+            key={route.id ?? "new"}
             code={route.code}
             id={route.id}
             start={route.start}
+            copied={route.copied}
             me={me}
             nav={nav}
             onDone={route.setup ? () => goSetupNext(route.code, "product") : undefined}
@@ -1838,6 +1857,7 @@ export function App() {
             route.name.startsWith("myEarnings") ||
             route.name === "following" ||
             route.name === "saved" ||
+            route.name === "photoSearch" ||
             route.name === "findFilters"
           ? "market"
           : "home";

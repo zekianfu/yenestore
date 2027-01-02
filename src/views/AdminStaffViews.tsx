@@ -551,6 +551,7 @@ const SWITCH_LOOK: Record<string, { icon: string; colour: string }> = {
   wholesale: { icon: "box", colour: "#ff9500" },
   sell_one: { icon: "camera", colour: "#8e8e93" },
   auctions: { icon: "gavel", colour: "#af52de" },
+  photo_search: { icon: "camera", colour: "#2a78c0" },
 };
 
 /** Feature switches (step 3d-4b): super admin only. Turning one off asks first, with a note. */

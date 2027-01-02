@@ -7928,3 +7928,213 @@ p.foot.bad {
   gap: 8px;
   padding: 10px 0 2px 72px;
 }
+/* ── Posts become items (picture 1, 2 Jan 2027) ── */
+.po-row {
+  padding-left: 0;
+}
+.po-tick {
+  flex: none;
+  align-self: stretch;
+  padding: 0 2px 0 16px;
+  display: grid;
+  place-items: center;
+}
+.po-open {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+}
+.po-open:first-child {
+  padding-left: 16px;
+}
+.po-row .v.low {
+  color: var(--wa-ink);
+}
+.po-post {
+  margin: 4px 16px 18px;
+  border-radius: 22px;
+  background: var(--card2);
+  padding: 14px 16px;
+}
+.po-post small {
+  font-size: 14px;
+  color: var(--grey2);
+}
+.po-post p {
+  font-size: 17px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin-top: 4px;
+}
+.po-post .none,
+.po-post s {
+  color: var(--grey2);
+}
+.po-post mark {
+  border-radius: 7px;
+  padding: 1px 5px;
+  margin: 0 -1px;
+  font-weight: 600;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+.po-post .name {
+  background: var(--at);
+  color: var(--a-ink, var(--a));
+}
+.po-post .size {
+  background: var(--wa-bg);
+  color: var(--wa-ink);
+}
+.po-post .price {
+  background: var(--ok-bg);
+  color: var(--green);
+}
+.po-add {
+  color: var(--a-ink, var(--a));
+}
+.it .po-k {
+  flex: none;
+}
+.po-bar .po-skip {
+  flex: none;
+  width: 112px;
+  background: var(--at);
+  color: var(--a-ink, var(--a));
+}
+.po-step {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 8px 16px 18px;
+}
+.po-step button {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--fill);
+  font-size: 24px;
+}
+.po-step button:disabled {
+  opacity: 0.4;
+}
+.po-step input {
+  width: 120px;
+  border: 0;
+  outline: none;
+  background: none;
+  text-align: center;
+  font-size: 34px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+/* Search with a photo (2 Jan 2027, design-renders-2027-01-01-search/3-telegram.png) */
+.pf-box {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+.pf-box .sf {
+  padding-right: 52px;
+}
+.pf-cam {
+  position: absolute;
+  top: 12px;
+  right: 18px;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  color: var(--a-ink, var(--a));
+}
+.pf-photo {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 4 / 5;
+  max-width: 460px;
+  margin: 12px auto 0;
+  width: calc(100% - 32px);
+  border-radius: 22px;
+  background: var(--fill);
+  touch-action: none;
+}
+.pf-photo.none {
+  display: grid;
+  place-items: center;
+  color: var(--grey);
+}
+.pf-photo img {
+  position: absolute;
+  max-width: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+.pf-photo i {
+  position: absolute;
+  aspect-ratio: 1;
+  border: 3px solid #fff;
+  border-radius: 20px;
+  pointer-events: none;
+}
+.pf-say {
+  margin: 18px 24px;
+  text-align: center;
+  font-size: 16px;
+  color: var(--grey);
+}
+.pf-acts {
+  display: grid;
+  gap: 10px;
+  max-width: 492px;
+  margin: 0 auto;
+  padding: 0 16px;
+}
+.pf-foot {
+  margin: 16px 24px 24px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--grey);
+}
+.pf-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 16px 18px;
+}
+.pf-head > span {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 78px;
+  height: 78px;
+  overflow: hidden;
+  border-radius: 18px;
+  background: var(--fill);
+  color: var(--grey);
+}
+.pf-head img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.pf-head b {
+  display: block;
+  font-size: 19px;
+  letter-spacing: -0.3px;
+}
+.pf-head button {
+  min-height: 32px;
+  font-size: 15px;
+  color: var(--grey);
+  text-align: left;
+}
+.pf-say.red-text {
+  color: var(--red);
+}

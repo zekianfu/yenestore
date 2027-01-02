@@ -9,6 +9,7 @@ import { useTheme } from "../lib/theme";
 import { t } from "../lib/i18n";
 import { td } from "../lib/i18n-desk";
 import { tc } from "../lib/i18n-channels";
+import { tca } from "../lib/i18n-catalogue";
 import { tw } from "../lib/i18n-find-team";
 import { tds } from "../lib/i18n-deals";
 import { tp } from "../lib/i18n-page";
@@ -121,6 +122,15 @@ export function ManageShopView({ code, me, nav }: { code: string; me: Me; nav: N
               <Icon name="search" size={18} />
             </div>
             <span>{tw().title}</span>
+            <Chev />
+          </button>
+        )}
+        {editor && (
+          <button className="it" onClick={() => nav.go({ name: "manageCategories", code })}>
+            <div className="tile" style={{ background: "#ff2d55" }}>
+              <Icon name="grid" size={18} />
+            </div>
+            <span>{tca().categories}</span>
             <Chev />
           </button>
         )}

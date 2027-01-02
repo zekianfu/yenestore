@@ -7,6 +7,7 @@ import type { Nav, Route } from "../App";
 import { lastLook, writeLook } from "../lib/find";
 import { tf } from "../lib/i18n-find";
 import { FindBox, HomeFind } from "./FindViews";
+import { PhotoBox } from "./PhotoFindViews";
 import { Icon, ProductArt } from "../components/Icon";
 import { CardPrice, SaleTag } from "../components/Price";
 import {
@@ -272,7 +273,9 @@ export function MarketHomeView({ me, nav }: { me: Me; nav: Nav }) {
   return (
     <div className="app plain">
       <PageTitle text={w.yeneStore} />
-      <FindBox text={tf().looking} onOpen={() => nav.go({ name: "marketSearch" })} />
+      <PhotoBox nav={nav}>
+        <FindBox text={tf().looking} onOpen={() => nav.go({ name: "marketSearch" })} />
+      </PhotoBox>
       {d?.banners && <AdBanners banners={d.banners} timing={d.bannerTiming} nav={nav} />}
       <DealsHomeBlock nav={nav} />
       {d && <HomeFind nav={nav} />}

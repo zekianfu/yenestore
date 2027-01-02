@@ -148,4 +148,10 @@ describe("stackFor: a deep link gets its hub underneath, so Back leads somewhere
     expect(names(stackFor({ kind: "home" }, me()))).toEqual(["market"]);
     expect(names(stackFor({ kind: "apply" }, me()))).toEqual(["apply"]);
   });
+
+  it("the bot's Check them opens the list of posts, for those who add items", () => {
+    const entry = { kind: "manage", code: "bole", page: "posts" } as const;
+    expect(names(stackFor(entry, me({ shops: [shop()] })))).toEqual(["manageHome", "manageFromPosts"]);
+    expect(names(stackFor(entry, me({ shops: [shop({ role: "staff" })] })))).toEqual(["manageHome"]);
+  });
 });

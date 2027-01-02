@@ -39,6 +39,8 @@ export function routeFor(entry: Entry, me: Me): Route {
         return { name: "manageChannels", code: shop.code };
       if (shop && entry.auctionId) return { name: "manageAuction", code: shop.code, id: entry.auctionId };
       if (shop && entry.page === "auctions") return { name: "manageAuctions", code: shop.code };
+      if (shop && entry.page === "posts" && shop.role !== "staff")
+        return { name: "manageFromPosts", code: shop.code };
       if (shop && entry.page === "groups") return { name: "manageGroups", code: shop.code };
       if (shop && entry.page === "deals" && shop.role !== "staff")
         return { name: "manageDeals", code: shop.code };
@@ -122,6 +124,7 @@ export function stackFor(entry: Entry, me: Me): Route[] {
     case "manageMessages":
     case "manageChannels":
     case "managePage":
+    case "manageFromPosts":
     case "manageAuctions":
     case "manageGroups":
     case "manageDeals":
