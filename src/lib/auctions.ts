@@ -322,7 +322,9 @@ export interface Mark {
 }
 export const areaNames = (areas: BanArea[]) => areas.map((a) => ta().area[a] ?? a).join(", ");
 /** "no_shop" → its words; an unknown warning still says something readable. */
-export const flagName = (kind: string) => ta().flag[kind] ?? kind.replace(/_/g, " ");
+/** Nobody bids on a used thing, so a new account is only that there. */
+export const flagName = (kind: string, area?: string) =>
+  (area === "sell" && ta().flag[`${kind}_sell`]) || (ta().flag[kind] ?? kind.replace(/_/g, " "));
 
 /** One colour for a person's circle, always the same for the same name. */
 const COLOURS = ["#ff9500", "#5856d6", "#34c759", "#af52de", "#2a78c0", "#ff2d55", "#30b0c7"];

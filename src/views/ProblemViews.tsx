@@ -486,11 +486,10 @@ export function AdminProblemsView({ nav }: { nav: Nav }) {
               <span>
                 {s.reasons[p.reason]}
                 <small className="sub">{[p.shop, s.order(p.orderNumber), p.buyer].join(" · ")}</small>
-                <small className="sub">{p.teamAt ? s.teamAskedAt(stepTime(p.teamAt)) : stepTime(p.at)}</small>
+                <small className="sub">
+                  {p.teamAt ? s.teamAskedAt(stepTime(p.teamAt)) : stepTime(p.at)} <StatusChip p={p} />
+                </small>
               </span>
-              <em>
-                <StatusChip p={p} />
-              </em>
               <Chev />
             </button>
           ))}

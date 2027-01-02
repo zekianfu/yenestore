@@ -198,7 +198,7 @@ export function AdminBansView({
                 <Row
                   icon="warn"
                   colour="#ff3b30"
-                  label={flagName(f.kind)}
+                  label={flagName(f.kind, f.area)}
                   sub={`${a.area[f.area]} · ${shortWhen(f.at)}`}
                 />
                 {f.userId !== null && (
